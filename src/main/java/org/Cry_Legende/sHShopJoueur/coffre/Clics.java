@@ -144,7 +144,7 @@ public final class Clics implements Listener {
         }
         ServiceEchanges.Resultat r = achat ? this.plugin.echanges().acheter(joueur, shop, 1, null)
                 : this.plugin.echanges().vendre(joueur, shop, 1, null);
-        Retours.annoncer(joueur, shop, achat, r, Creation.nom(ServiceEchanges.modele(shop)), true, this.plugin.messages(),
+        Retours.annoncer(joueur, shop, achat, r, this.plugin.nomObjet(shop), true, this.plugin.messages(),
                 this.plugin.settings(), this.plugin.noms());
     }
 

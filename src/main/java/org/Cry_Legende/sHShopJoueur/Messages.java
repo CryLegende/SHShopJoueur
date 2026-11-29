@@ -43,6 +43,11 @@ public final class Messages {
         return new Messages(serveur);
     }
 
+    /** Clé à employer pour un nombre : « clé-un » quand il vaut 1 et que cette clé existe (singulier), sinon la clé. */
+    public String accord(String cle, long n) {
+        return n == 1 && this.fichier.contains(cle + "-un") ? cle + "-un" : cle;
+    }
+
     /** Texte d'une clé, variables remplacées, codes & laissés tels quels ("" si la clé n'existe nulle part). */
     public String brut(String cle, Map<String, String> variables) {
         String texte = this.fichier.getString(cle);

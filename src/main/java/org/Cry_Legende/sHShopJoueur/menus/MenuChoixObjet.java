@@ -49,7 +49,7 @@ public final class MenuChoixObjet extends Menu {
             ItemMeta meta = icone.getItemMeta();
             meta.itemName(m.texte("menus.choix.dernier-nom", Map.of()));
             meta.customName(null);
-            meta.lore(m.lignes("menus.choix.dernier-description", Map.of("objet", Creation.nom(dernier.get()))));
+            meta.lore(m.lignes("menus.choix.dernier-description", Map.of("objet", this.plugin.nomObjet(dernier.get()))));
             icone.setItemMeta(meta);
             poser(13, icone, e -> this.creation.objetChoisi(joueur, this.bloc, this.niveau, dernier.get()));
         } else {

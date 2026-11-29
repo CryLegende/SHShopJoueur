@@ -42,10 +42,17 @@ public final class Restitution implements Listener {
     private final DepotRetours depot;
     private final Set<UUID> enCours = ConcurrentHashMap.newKeySet();
     private final Set<UUID> enAttente = ConcurrentHashMap.newKeySet();
+    /** Objets qui attendent encore chaque joueur connecté, mis à jour à chaque passage. */
+    private final Map<UUID, Integer> objetsRestants = new ConcurrentHashMap<>();
 
     public Restitution(SHShopJoueur plugin, DepotRetours depot) {
         this.plugin = plugin;
         this.depot = depot;
+    }
+
+    /** Objets qui attendent ce joueur (connu dès le premier passage après sa connexion ; 0 sinon). */
+    public int objetsEnAttente(UUID joueur) {
+        return this.objetsRestants.getOrDefault(joueur, 0);
     }
 
     public void demarrer() {
@@ -72,6 +79,7 @@ public final class Restitution implements Listener {
     @EventHandler
     public void depart(PlayerQuitEvent evenement) {
         this.enAttente.remove(evenement.getPlayer().getUniqueId());
+        this.objetsRestants.remove(evenement.getPlayer().getUniqueId());
     }
 
     /** Rend à ce joueur ce qui l'attend, autant que son inventaire en prend ; « annoncer » : dire ce qui reste. */
@@ -93,6 +101,7 @@ public final class Restitution implements Listener {
             }
             if (retours.isEmpty()) {
                 this.enAttente.remove(id);
+                this.objetsRestants.remove(id);
                 this.enCours.remove(id);
                 return;
             }
@@ -193,11 +202,18 @@ public final class Restitution implements Listener {
         int encore = restants + pasRentres.stream().mapToInt(ItemStack::getAmount).sum();
         if (joueur.isOnline()) {
             if (rendus > 0) {
-                this.plugin.messages().envoyer(joueur, "succes.objets-rendus", Map.of("objets", String.valueOf(rendus)));
+                this.plugin.messages().envoyer(joueur, this.plugin.messages().accord("succes.objets-rendus", rendus),
+                        Map.of("objets", String.valueOf(rendus)));
             }
             if (encore > 0 && (annoncer || rendus > 0)) {
-                this.plugin.messages().envoyer(joueur, "info.objets-en-attente", Map.of("objets", String.valueOf(encore)));
+                this.plugin.messages().envoyer(joueur, this.plugin.messages().accord("info.objets-en-attente", encore),
+                        Map.of("objets", String.valueOf(encore)));
             }
+        }
+        if (encore > 0 && joueur.isOnline()) {
+            this.objetsRestants.put(id, encore);
+        } else {
+            this.objetsRestants.remove(id);
         }
         if (encore > 0 || !toutEcrit) {
             this.enAttente.add(id);

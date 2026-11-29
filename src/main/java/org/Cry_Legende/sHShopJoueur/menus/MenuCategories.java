@@ -35,7 +35,8 @@ public final class MenuCategories extends Menu {
             Categories.Categorie c = ordre.get(i);
             int caseMenu = ordre.size() <= 9 ? depart + i : i < 9 ? i + 9 : i + 9;
             poser(caseMenu, MenuAnnuaire.bouton(c.icone(), Messages.depuisTexte(c.nom()),
-                    m.lignes("menus.categories.description", Map.of("n", String.valueOf(comptes.getOrDefault(c.id(), 0))))), clic -> {
+                    m.lignes(m.accord("menus.categories.description", comptes.getOrDefault(c.id(), 0)),
+                            Map.of("n", String.valueOf(comptes.getOrDefault(c.id(), 0))))), clic -> {
                 plugin.settings().sonNavigation().jouer(joueur);
                 new MenuAnnuaire(plugin, joueur, MenuAnnuaire.Mode.CATEGORIE, c.id(), 0).ouvrir(joueur);
             });

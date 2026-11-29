@@ -145,11 +145,11 @@ public final class MenuAnnuaire extends Menu {
         Shop rachat = ligne.meilleurRachat() == null ? null : this.plugin.registre().parId(ligne.meilleurRachat()).orElse(null);
         if (vente != null) {
             description.add(m.texte("menus.annuaire.ligne-vente", Map.of("prix", Prix.ecrire(Lots.prixAchat(vente.prixVente(), vente.lot(), 1)),
-                    "n", String.valueOf(ligne.shopsVente()))));
+                    "shops", shops(m, ligne.shopsVente()))));
         }
         if (rachat != null) {
             description.add(m.texte("menus.annuaire.ligne-rachat", Map.of("prix", Prix.ecrire(Lots.prixRachat(rachat.prixRachat(), rachat.lot(), 1)),
-                    "n", String.valueOf(ligne.shopsRachat()))));
+                    "shops", shops(m, ligne.shopsRachat()))));
         }
         if (vente == null && rachat == null) {
             description.add(m.texte("menus.annuaire.ligne-aucun", Map.of()));
@@ -213,6 +213,11 @@ public final class MenuAnnuaire extends Menu {
 
     static String sansAccents(String texte) {
         return java.text.Normalizer.normalize(texte.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+    }
+
+    /** « 1 shop », « 3 shops ». */
+    static String shops(Messages m, long n) {
+        return m.brut(m.accord("menus.annuaire.shops", n), Map.of("n", String.valueOf(n)));
     }
 
     static ItemStack bouton(Material materiau, Component nom, List<Component> description) {

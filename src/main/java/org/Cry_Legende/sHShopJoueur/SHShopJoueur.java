@@ -51,6 +51,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
     private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml",
+            "menus/mes-shops.yml",
             "assets/noms.yml", "assets/largeurs.yml", "assets/icones.yml", "categories.yml", "menus/annuaire.yml");
 
     private static SHShopJoueur instance;
@@ -59,6 +60,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile Messages messages;
     private volatile ConfigBoutique configBoutique;
     private volatile ConfigMenu configMonShop;
+    private volatile ConfigMenu configMesShops;
     private volatile ConfigMenu configAnnuaire;
     private volatile org.Cry_Legende.sHShopJoueur.annuaire.Categories categories;
     private org.Cry_Legende.sHShopJoueur.annuaire.Annuaire annuaire;
@@ -166,12 +168,33 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.configMonShop;
     }
 
+    public ConfigMenu configMesShops() {
+        return this.configMesShops;
+    }
+
     public ConfigMenu configAnnuaire() {
         return this.configAnnuaire;
     }
 
     public org.Cry_Legende.sHShopJoueur.annuaire.Categories categories() {
         return this.categories;
+    }
+
+    /** Nom de l'objet d'un shop dans les messages : le même nom français que son étiquette et la liste des shops. */
+    public String nomObjet(Shop shop) {
+        return nomObjet(shop.identite(), ServiceEchanges.modele(shop));
+    }
+
+    /** Nom d'un objet dans les messages : le même nom français que les étiquettes et la liste des shops. */
+    public String nomObjet(org.bukkit.inventory.ItemStack objet) {
+        return nomObjet(this.lecteur.identite(objet).cle(), objet);
+    }
+
+    private String nomObjet(String identite, org.bukkit.inventory.ItemStack modele) {
+        if (this.annuaire == null) {
+            return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(modele.effectiveName());
+        }
+        return this.annuaire.nomSimple(identite, modele);
     }
 
     public org.Cry_Legende.sHShopJoueur.annuaire.Annuaire annuaire() {
@@ -290,7 +313,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.ecrivain.demarrer(this.settings.ecritureSecondes());
         this.economie = Economie.depuis(getServer());
         this.echanges = new ServiceEchanges(this.economie, this.stocks, this.lecteur, this.journal, this.noms,
-                this.settings.serveur(), () -> this.settings.ventesPartielles(), getLogger());
+                this.settings.serveur(), () -> this.settings.ventesPartielles(), this::nomObjet, getLogger());
         getServer().getPluginManager().registerEvents(this, this);
         this.commandeAdmin = new CommandeAdmin(this);
         getCommand("shshopjoueur").setExecutor(this.commandeAdmin);
@@ -480,8 +503,13 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }
     }
 
+    /** Nombre de fichiers relus par /shsj reload : config.yml et ceux copiés dans le dossier du plugin. */
+    public static int fichiersRelus() {
+        return FICHIERS.size() + 1;
+    }
+
     /**
-     * Relit config.yml, messages.yml et objets.yml. Un fichier illisible lève une exception qui nomme le fichier ; la
+     * Relit config.yml et les fichiers de {@link #FICHIERS}. Un fichier illisible lève une exception qui nomme le fichier ; la
      * configuration en place reste alors active.
      */
     public void recharger() throws Exception {
@@ -529,6 +557,17 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("menus/mon-shop.yml : " + e.getMessage(), e);
         }
+        ConfigMenu nouveauMesShops;
+        try (InputStream copie = getResource("menus/mes-shops.yml")) {
+            YamlConfiguration fichier = new YamlConfiguration();
+            fichier.load(new File(getDataFolder(), "menus/mes-shops.yml"));
+            if (copie != null) {
+                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
+            }
+            nouveauMesShops = ConfigMenu.lire(fichier, org.Cry_Legende.sHShopJoueur.menus.MenuMesShops.BOUTONS);
+        } catch (Exception e) {
+            throw new Exception("menus/mes-shops.yml : " + e.getMessage(), e);
+        }
         org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nouveauxNoms;
         org.Cry_Legende.sHShopJoueur.etiquette.Largeurs nouvellesLargeurs;
         org.Cry_Legende.sHShopJoueur.objets.Icones nouvellesIcones;
@@ -542,13 +581,17 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }
         ConfigMenu nouvelAnnuaire;
         org.Cry_Legende.sHShopJoueur.annuaire.Categories nouvellesCategories;
-        try (InputStream copie = getResource("menus/annuaire.yml"); InputStream copieCategories = getResource("categories.yml")) {
+        try (InputStream copie = getResource("menus/annuaire.yml")) {
             YamlConfiguration fichier = new YamlConfiguration();
             fichier.load(new File(getDataFolder(), "menus/annuaire.yml"));
             if (copie != null) {
                 fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
             }
             nouvelAnnuaire = ConfigMenu.lire(fichier, org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire.BOUTONS);
+        } catch (Exception e) {
+            throw new Exception("menus/annuaire.yml : " + e.getMessage(), e);
+        }
+        try {
             YamlConfiguration categoriesFichier = new YamlConfiguration();
             categoriesFichier.load(new File(getDataFolder(), "categories.yml"));
             nouvellesCategories = org.Cry_Legende.sHShopJoueur.annuaire.Categories.lire(categoriesFichier, nom -> {
@@ -556,7 +599,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 return materiau != null && materiau.isBlock();
             });
         } catch (Exception e) {
-            throw new Exception("menus/annuaire.yml ou categories.yml : " + e.getMessage(), e);
+            throw new Exception("categories.yml : " + e.getMessage(), e);
         }
         MoteurIdentite moteur;
         try (InputStreamReader lecteurFichier = new InputStreamReader(
@@ -580,6 +623,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             this.etiquettes.toutRedessiner();
         }
         this.configMonShop = nouveauMonShop;
+        this.configMesShops = nouveauMesShops;
         this.configAnnuaire = nouvelAnnuaire;
         this.categories = nouvellesCategories;
         if (this.annuaire != null) {

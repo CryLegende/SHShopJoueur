@@ -2,7 +2,6 @@ package org.Cry_Legende.sHShopJoueur.coffre;
 
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
-import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
 import org.Cry_Legende.sHShopJoueur.stock.Stock;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -144,7 +143,7 @@ public final class VueStock implements Listener {
     private void refuser(org.bukkit.entity.HumanEntity qui, Shop shop) {
         if (qui instanceof Player joueur) {
             this.plugin.messages().envoyer(joueur, "erreur.stock-autre-objet",
-                    Map.of("objet", Creation.nom(ServiceEchanges.modele(shop))));
+                    Map.of("objet", this.plugin.nomObjet(shop)));
             this.plugin.settings().sonRefus().jouer(joueur);
         }
     }

@@ -59,7 +59,7 @@ public final class Fermeture {
         // le stock et sa copie mise de côté n'existent jamais en même temps : rien à prendre pendant la fermeture
         stock.getInventory().clear();
         ItemStack modele = ServiceEchanges.modele(shop);
-        String nomObjet = Creation.nom(modele);
+        String nomObjet = this.plugin.nomObjet(shop);
         ReglagesSauves reglages;
         int niveau;
         synchronized (shop) {

@@ -1,0 +1,49 @@
+# ======================================================================== #
+# « Mes shops » : les shops du joueur dans les lignes du haut (un clic y emmène), son historique, ses objets à
+# récupérer et ses réglages de messages. Les boutons vont dans la dernière ligne ; au-delà d'une page de shops, les
+# flèches tournent les pages. Les textes sont dans messages.yml (menus.mes-shops). Rechargé par /shsj reload.
+# Un interrupteur prend la couleur de son état : objet-active quand l'option marche, objet-eteint sinon.
+# ======================================================================== #
+
+lignes: 6
+fond: BLACK_STAINED_GLASS_PANE
+
+boutons:
+  # Page précédente / suivante (plus de shops que de cases)
+  precedent:
+    case: 45
+    objet: ARROW
+  suivant:
+    case: 53
+    objet: ARROW
+  # Revenir à la liste « Shops joueurs »
+  retour:
+    case: 46
+    objet: PAPER
+  # Les derniers échanges de ses shops
+  historique:
+    case: 47
+    objet: WRITABLE_BOOK
+  # Chaque vente affichée dans le chat
+  direct:
+    case: 48
+    objet-active: LIME_DYE
+    objet-eteint: RED_DYE
+  # Rupture, stock plein, plus de SHCoins pour racheter
+  alertes:
+    case: 49
+    objet-active: LIME_DYE
+    objet-eteint: RED_DYE
+  # Ce que ses shops ont fait pendant son absence
+  resume:
+    case: 50
+    objet-active: LIME_DYE
+    objet-eteint: RED_DYE
+  # Ce que ses shops fermés lui ont rendu et qui n'avait pas la place
+  retours:
+    case: 51
+    objet: CHEST_MINECART
+  # Obtenir un Coffre boutique
+  coffre:
+    case: 52
+    objet: CHEST

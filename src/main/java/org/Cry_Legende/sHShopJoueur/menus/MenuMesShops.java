@@ -21,69 +21,114 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * « Mes shops » : les shops du joueur (état, prix, niveau, endroit ; un clic y emmène), son historique, les objets qui
- * l'attendent, et ses réglages de messages (interrupteurs vert ACTIVÉ / rouge ÉTEINT qui basculent sans fermer).
+ * « Mes shops » : les shops du joueur (état, prix, stock, niveau, endroit ; un clic y emmène), page par page, son
+ * historique, les objets qui l'attendent, et ses réglages de messages (interrupteurs vert ACTIVÉ / rouge ÉTEINT qui
+ * basculent sans fermer). Cases et objets dans menus/mes-shops.yml.
  */
 public final class MenuMesShops extends Menu {
 
-    private static final int PAR_PAGE = 36;
+    public static final List<String> BOUTONS = List.of("precedent", "suivant", "retour", "historique", "direct", "alertes", "resume",
+            "retours", "coffre");
 
     private final SHShopJoueur plugin;
     private final Player joueur;
+    private final ConfigMenu config;
+    private int page;
 
     public MenuMesShops(SHShopJoueur plugin, Player joueur) {
-        super(6, plugin.messages().texte("menus.mes-shops.titre", Map.of()));
+        this(plugin, joueur, 0);
+    }
+
+    public MenuMesShops(SHShopJoueur plugin, Player joueur, int page) {
+        super(plugin.configMesShops().lignes(), plugin.messages().texte("menus.mes-shops.titre", Map.of()));
         this.plugin = plugin;
         this.joueur = joueur;
+        this.config = plugin.configMesShops();
+        this.page = Math.max(0, page);
         construire();
+    }
+
+    /** Cases des shops : les lignes au-dessus de la dernière, sans les cases des boutons. */
+    private List<Integer> casesShops() {
+        java.util.Set<Integer> boutons = new java.util.HashSet<>();
+        for (String bouton : BOUTONS) {
+            boutons.add(this.config.caseDe(bouton));
+        }
+        List<Integer> cases = new ArrayList<>();
+        for (int i = 0; i < (this.config.lignes() - 1) * 9; i++) {
+            if (!boutons.contains(i)) {
+                cases.add(i);
+            }
+        }
+        return cases;
     }
 
     private void construire() {
         vider();
         Messages m = this.plugin.messages();
-        ItemStack fond = MenuAnnuaire.bouton(this.plugin.configAnnuaire().fond(), Component.text(" "), List.of());
-        for (int i = PAR_PAGE; i < 54; i++) {
+        ItemStack fond = MenuAnnuaire.bouton(this.config.fond(), Component.text(" "), List.of());
+        for (int i = (this.config.lignes() - 1) * 9; i < this.config.lignes() * 9; i++) {
             poser(i, fond, null);
         }
         List<Shop> shops = new ArrayList<>(this.plugin.registre().deProprietaire(this.joueur.getUniqueId()));
         shops.sort(Comparator.comparingLong(Shop::creeLe));
-        if (shops.isEmpty()) {
-            poser(13, MenuAnnuaire.bouton(Material.GRAY_DYE, m.texte("menus.mes-shops.aucun", Map.of()),
+        List<Integer> cases = casesShops();
+        int parPage = Math.max(1, cases.size());
+        int pages = Math.max(1, (shops.size() + parPage - 1) / parPage);
+        this.page = Math.min(this.page, pages - 1);
+        if (shops.isEmpty() && !cases.isEmpty()) {
+            poser(cases.get(Math.min(13, cases.size() - 1)), MenuAnnuaire.bouton(Material.GRAY_DYE, m.texte("menus.mes-shops.aucun", Map.of()),
                     m.lignes("menus.mes-shops.aucun-description", Map.of())), null);
         }
-        for (int i = 0; i < PAR_PAGE && i < shops.size(); i++) {
-            Shop shop = shops.get(i);
-            poser(i, icone(shop, m), clic -> {
+        for (int i = 0; i < cases.size() && this.page * parPage + i < shops.size(); i++) {
+            Shop shop = shops.get(this.page * parPage + i);
+            poser(cases.get(i), icone(shop, m), clic -> {
                 this.joueur.closeInventory();
                 this.plugin.teleportation().envoyer(this.joueur, shop);
             });
         }
-        poser(45, MenuAnnuaire.bouton(Material.WRITABLE_BOOK, m.texte("menus.mes-shops.historique-nom", Map.of()),
-                m.lignes("menus.mes-shops.historique-description", Map.of())), clic -> {
+        if (this.page > 0) {
+            poser(this.config.caseDe("precedent"), MenuAnnuaire.bouton(this.config.objet("precedent", "objet"),
+                    m.texte("menus.annuaire.precedent-nom", Map.of()), List.of()), clic -> tourner(this.page - 1));
+        }
+        if (this.page < pages - 1) {
+            poser(this.config.caseDe("suivant"), MenuAnnuaire.bouton(this.config.objet("suivant", "objet"),
+                    m.texte("menus.annuaire.suivant-nom", Map.of()), List.of()), clic -> tourner(this.page + 1));
+        }
+        poser(this.config.caseDe("historique"), MenuAnnuaire.bouton(this.config.objet("historique", "objet"),
+                m.texte("menus.mes-shops.historique-nom", Map.of()), m.lignes("menus.mes-shops.historique-description", Map.of())), clic -> {
             this.plugin.settings().sonNavigation().jouer(this.joueur);
             MenuHistorique.ouvrir(this.plugin, this.joueur);
         });
-        poser(46, MenuAnnuaire.bouton(Material.CHEST_MINECART, m.texte("menus.mes-shops.retours-nom", Map.of()),
-                m.lignes("menus.mes-shops.retours-description", Map.of())), clic -> {
+        poser(this.config.caseDe("retours"), MenuAnnuaire.bouton(this.config.objet("retours", "objet"),
+                m.texte("menus.mes-shops.retours-nom", Map.of()), m.lignes("menus.mes-shops.retours-description", Map.of())), clic -> {
             this.plugin.settings().sonClic().jouer(this.joueur);
             this.plugin.restitution().rendre(this.joueur, true);
         });
         DepotReglages.Reglages r = this.plugin.notifications().reglages(this.joueur.getUniqueId());
-        interrupteur(48, "direct", r.direct(), () -> new DepotReglages.Reglages(!r.direct(), r.alertes(), r.resume()));
-        interrupteur(49, "alertes", r.alertes(), () -> new DepotReglages.Reglages(r.direct(), !r.alertes(), r.resume()));
-        interrupteur(50, "resume", r.resume(), () -> new DepotReglages.Reglages(r.direct(), r.alertes(), !r.resume()));
-        poser(52, MenuAnnuaire.bouton(Material.CHEST, m.texte("menus.annuaire.coffre-nom", Map.of()), this.plugin.stand().description()),
-                clic -> this.plugin.stand().acheter(this.joueur));
-        poser(53, MenuAnnuaire.bouton(Material.SPECTRAL_ARROW, m.texte("menus.mes-shops.annuaire-nom", Map.of()), List.of()), clic -> {
+        interrupteur("direct", r.direct(), () -> new DepotReglages.Reglages(!r.direct(), r.alertes(), r.resume()));
+        interrupteur("alertes", r.alertes(), () -> new DepotReglages.Reglages(r.direct(), !r.alertes(), r.resume()));
+        interrupteur("resume", r.resume(), () -> new DepotReglages.Reglages(r.direct(), r.alertes(), !r.resume()));
+        poser(this.config.caseDe("coffre"), MenuAnnuaire.bouton(this.config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
+                this.plugin.stand().description()), clic -> this.plugin.stand().acheter(this.joueur));
+        poser(this.config.caseDe("retour"), MenuAnnuaire.bouton(this.config.objet("retour", "objet"),
+                m.texte("menus.mes-shops.annuaire-nom", Map.of()), List.of()), clic -> {
             this.plugin.settings().sonNavigation().jouer(this.joueur);
             new MenuAnnuaire(this.plugin, this.joueur, MenuAnnuaire.Mode.POPULAIRE, null, 0).ouvrir(this.joueur);
         });
     }
 
-    private void interrupteur(int caseMenu, String cle, boolean actif, java.util.function.Supplier<DepotReglages.Reglages> bascule) {
+    private void tourner(int page) {
+        this.plugin.settings().sonNavigation().jouer(this.joueur);
+        this.page = page;
+        construire();
+    }
+
+    private void interrupteur(String cle, boolean actif, java.util.function.Supplier<DepotReglages.Reglages> bascule) {
         Messages m = this.plugin.messages();
         String etat = actif ? "active" : "eteint";
-        poser(caseMenu, MenuAnnuaire.bouton(actif ? Material.LIME_DYE : Material.RED_DYE,
+        int caseMenu = this.config.caseDe(cle);
+        poser(caseMenu, MenuAnnuaire.bouton(this.config.objet(cle, actif ? "objet-active" : "objet-eteint"),
                 m.texte("menus.mes-shops." + cle + "-" + etat + "-nom", Map.of()),
                 m.lignes("menus.mes-shops." + cle + "-" + etat + "-description", Map.of())), clic -> {
             this.plugin.notifications().changer(this.joueur.getUniqueId(), bascule.get());
@@ -111,6 +156,8 @@ public final class MenuMesShops extends Menu {
                 description.add(m.texte("menus.objet.shop-plein", Map.of()));
             }
         }
+        description.add(m.texte("menus.mes-shops.shop-stock", Map.of("stock",
+                Prix.ecrireEntier(this.plugin.stocks().stock(shop).compter(shop.identite())))));
         if (shop.enPause()) {
             description.add(m.texte("menus.mes-shops.shop-pause", Map.of()));
         }

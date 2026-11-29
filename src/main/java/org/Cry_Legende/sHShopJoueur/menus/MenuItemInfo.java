@@ -46,10 +46,10 @@ public final class MenuItemInfo extends Menu {
             Shop rachat = ligne.meilleurRachat() == null ? null : plugin.registre().parId(ligne.meilleurRachat()).orElse(null);
             description.add(vente == null ? m.texte("menus.iteminfo.personne-ne-vend", Map.of())
                     : m.texte("menus.annuaire.ligne-vente", Map.of("prix", Prix.ecrire(Lots.prixAchat(vente.prixVente(), vente.lot(), 1)),
-                    "n", String.valueOf(ligne.shopsVente()))));
+                    "shops", MenuAnnuaire.shops(m, ligne.shopsVente()))));
             description.add(rachat == null ? m.texte("menus.iteminfo.personne-ne-rachete", Map.of())
                     : m.texte("menus.annuaire.ligne-rachat", Map.of("prix", Prix.ecrire(Lots.prixRachat(rachat.prixRachat(), rachat.lot(), 1)),
-                    "n", String.valueOf(ligne.shopsRachat()))));
+                    "shops", MenuAnnuaire.shops(m, ligne.shopsRachat()))));
             if (ligne.achats() > 0) {
                 description.add(m.texte("menus.annuaire.ligne-achats", Map.of("achats", Prix.ecrireEntier(ligne.achats()))));
             }

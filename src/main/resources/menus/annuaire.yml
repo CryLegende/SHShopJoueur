@@ -37,4 +37,4 @@ boutons:
   # Revenir à la liste
   retour:
     case: 46
-    objet: SPECTRAL_ARROW
+    objet: PAPER

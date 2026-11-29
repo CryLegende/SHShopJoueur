@@ -24,6 +24,7 @@ succes:
   direct-active: "&7Messages de vente en direct &aACTIVÉS&7."
   coffre-obtenu: "&7Vous avez un &6Coffre boutique &8• &f-{prix}&7. Posez-le sur votre île pour ouvrir un shop."
   objets-rendus: "&7Vous récupérez &f{objets} &7objets de vos shops."
+  objets-rendus-un: "&7Vous récupérez &f1 &7objet de vos shops."
   prix-changes: "&7Nouveaux prix enregistrés pour votre shop de &a{objet}&7."
   achat: "&7Vous avez acheté &f{objets} {objet} &7à {proprietaire} &8• &c-{prix} SHCoins"
   vente: "&7Vous avez vendu &f{objets} {objet} &7à {proprietaire} &8• &a+{prix} SHCoins &7(/money)"
@@ -42,8 +43,10 @@ info:
     plusieurs: "&7{n} rachats de &f{objets} {objet} &7à {client} &8• &c-{prix} SHCoins"
   absence:
     ventes: "&7Pendant votre absence, vos shops ont fait &f{n} &7ventes &8• &a+{prix} SHCoins &7(/money)"
+    ventes-un: "&7Pendant votre absence, vos shops ont fait &f1 &7vente &8• &a+{prix} SHCoins &7(/money)"
     rachats: "&7Pendant votre absence, vos shops ont racheté &f{n} &7fois &8• &c-{prix} SHCoins"
   objets-en-attente: "&f{objets} &7objets de vos shops vous attendent, ils arrivent dès que vous faites de la place."
+  objets-en-attente-un: "&f1 &7objet de vos shops vous attend, il arrive dès que vous faites de la place."
   coffre-pas-encore-ouvert: "&7Ce Coffre boutique n'est &epas encore ouvert&7."
   reglage-proprietaire-seul: "&7Seul le &epropriétaire &7règle ce shop."
   copie-cliquez-un-shop: "&7Cliquez le &eshop &7dont vous voulez l'objet, dans les 30 secondes."
@@ -54,6 +57,7 @@ alerte:
   plein: "&7Le stock de votre shop de &f{objet} &7est &cplein&7."
   sans-argent: "&7Votre shop de &f{objet} &7ne peut plus racheter, il vous manque des &cSHCoins&7."
   shops-a-voir: "&f{n} &7de vos shops sont en rupture, pleins ou sans SHCoins pour racheter."
+  shops-a-voir-un: "&7Un de vos shops est en rupture, plein ou sans SHCoins pour racheter."
   pause-serveur: "&7Les échanges des shops joueurs sont &6en pause&7 quelques instants."
   echanges-coupes: "&7Tous les échanges des shops joueurs sont &6coupés&7. Rouvrez-les avec &e/shshopjoueur resume&7."
 
@@ -151,8 +155,10 @@ menus:
     titre-categorie: "&8Shops joueurs, {categorie}"
     titre-rapide: "&8Achat et vente rapides"
     titre-recherche: "&8Recherche « {texte} »"
-    ligne-vente: "&7Vend dès &a{prix} &7l'unité &8({n} shops)"
-    ligne-rachat: "&7Rachète jusqu'à &b{prix} &7l'unité &8({n} shops)"
+    ligne-vente: "&7Vend dès &a{prix} &7l'unité &8({shops})"
+    ligne-rachat: "&7Rachète jusqu'à &b{prix} &7l'unité &8({shops})"
+    shops: "{n} shops"
+    shops-un: "1 shop"
     ligne-aucun: "&8Aucun shop ouvert pour l'instant"
     ligne-achats: "&7Acheté &f{achats} &7fois cette semaine"
     ligne-clic: "&eCliquez pour voir les shops"
@@ -196,6 +202,7 @@ menus:
       - "&7et posez-le sur votre île."
     shop-niveau: "&7Niveau &f{romain} {jauge}"
     shop-pause: "&7Échanges en pause"
+    shop-stock: "&f{stock} &7en stock"
     shop-lieu: "&8{x}, {y}, {z}"
     shop-clic: "&eCliquez pour y aller"
     historique-nom: "&e&lHistorique"
@@ -260,6 +267,8 @@ menus:
     titre: "&8Par catégorie"
     description:
       - "&f{n} &7objets"
+    description-un:
+      - "&f1 &7objet"
   stand:
     description:
       - "&7Posez-le sur votre île pour"

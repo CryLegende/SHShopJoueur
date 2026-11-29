@@ -136,7 +136,7 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
             return;
         }
         if (absence != null && absence.ventes() > 0) {
-            this.plugin.messages().envoyer(joueur, "info.absence.ventes", Map.of("n", String.valueOf(absence.ventes()),
+            this.plugin.messages().envoyer(joueur, this.plugin.messages().accord("info.absence.ventes", absence.ventes()), Map.of("n", String.valueOf(absence.ventes()),
                     "prix", Prix.ecrire(absence.gainVentes())));
         }
         if (absence != null && absence.rachats() > 0) {
@@ -152,7 +152,7 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
                 }
             }
             if (aVoir > 0) {
-                this.plugin.messages().envoyer(joueur, "alerte.shops-a-voir", Map.of("n", String.valueOf(aVoir)));
+                this.plugin.messages().envoyer(joueur, this.plugin.messages().accord("alerte.shops-a-voir", aVoir), Map.of("n", String.valueOf(aVoir)));
             }
         }
     }

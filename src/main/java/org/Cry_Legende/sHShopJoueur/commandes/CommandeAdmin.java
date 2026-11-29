@@ -112,7 +112,8 @@ public final class CommandeAdmin implements TabExecutor {
     private void reload(CommandSender expediteur, String[] args) {
         try {
             this.plugin.recharger();
-            this.plugin.messages().envoyer(expediteur, "succes.rechargement", Map.of("fichiers", "3"));
+            this.plugin.messages().envoyer(expediteur, "succes.rechargement",
+                    Map.of("fichiers", String.valueOf(SHShopJoueur.fichiersRelus())));
         } catch (Exception e) {
             String message = e.getMessage() == null ? "" : e.getMessage();
             int separation = message.indexOf(" : ");

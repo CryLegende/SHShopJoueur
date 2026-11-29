@@ -8,7 +8,6 @@ import org.Cry_Legende.sHShopJoueur.Settings;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.coffre.Amelioration;
 import org.Cry_Legende.sHShopJoueur.coffre.CoffreBoutique;
-import org.Cry_Legende.sHShopJoueur.coffre.Creation;
 import org.Cry_Legende.sHShopJoueur.coffre.Niveaux;
 import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
 import org.Cry_Legende.sHShopJoueur.prix.Prix;
@@ -63,7 +62,7 @@ public final class MenuMonShop extends Menu {
             poser(i, fond, null);
         }
         ItemStack modele = ServiceEchanges.modele(this.shop);
-        String nomObjet = Creation.nom(modele);
+        String nomObjet = this.plugin.nomObjet(this.shop);
         int lot;
         long vente;
         long rachat;

@@ -32,6 +32,35 @@ class ConfigMenuTest {
         assertTrue(c.caseDe("fermer") >= 0 && c.caseDe("fermer") < 27);
     }
 
+    static YamlConfiguration livre(String fichier) throws Exception {
+        try (InputStreamReader r = new InputStreamReader(ConfigMenuTest.class.getResourceAsStream(fichier), StandardCharsets.UTF_8)) {
+            return YamlConfiguration.loadConfiguration(r);
+        }
+    }
+
+    /** « Mes shops » : ses boutons dans la dernière ligne, les shops au-dessus ; pages ARROW, retour PAPER. */
+    @Test
+    void leMenuMesShopsLivreSeLit() throws Exception {
+        ConfigMenu c = ConfigMenu.lire(livre("/menus/mes-shops.yml"), MenuMesShops.BOUTONS);
+        assertEquals(6, c.lignes());
+        for (String bouton : MenuMesShops.BOUTONS) {
+            assertTrue(c.caseDe(bouton) >= 45, bouton + " doit être dans la dernière ligne");
+        }
+        assertEquals(Material.ARROW, c.objet("precedent", "objet"));
+        assertEquals(Material.ARROW, c.objet("suivant", "objet"));
+        assertEquals(Material.PAPER, c.objet("retour", "objet"));
+        assertEquals(Material.LIME_DYE, c.objet("direct", "objet-active"));
+        assertEquals(Material.RED_DYE, c.objet("direct", "objet-eteint"));
+    }
+
+    /** Les boutons de retour sont du papier, les flèches tournent les pages. */
+    @Test
+    void leRetourDeLaListeEstDuPapier() throws Exception {
+        ConfigMenu c = ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS);
+        assertEquals(Material.PAPER, c.objet("retour", "objet"));
+        assertEquals(Material.ARROW, c.objet("precedent", "objet"));
+    }
+
     @Test
     void unBoutonAbsentNommeLaCle() throws Exception {
         YamlConfiguration y = livre();

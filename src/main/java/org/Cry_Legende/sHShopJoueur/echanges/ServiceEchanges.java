@@ -1,6 +1,5 @@
 package org.Cry_Legende.sHShopJoueur.echanges;
 
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.Cry_Legende.sHShopJoueur.FilPrincipal;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.donnees.Journal;
@@ -65,12 +64,14 @@ public final class ServiceEchanges {
     private final Noms noms;
     private final String serveur;
     private final BooleanSupplier ventesPartielles;
+    private final java.util.function.Function<Shop, String> nomObjet;
     private final Logger logger;
     private final List<Ecouteur> ecouteurs = new CopyOnWriteArrayList<>();
     private volatile boolean pause;
 
     public ServiceEchanges(Economie economie, Stocks stocks, LecteurObjet lecteur, Journal journal, Noms noms,
-                           String serveur, BooleanSupplier ventesPartielles, Logger logger) {
+                           String serveur, BooleanSupplier ventesPartielles, java.util.function.Function<Shop, String> nomObjet,
+                           Logger logger) {
         this.economie = economie;
         this.stocks = stocks;
         this.lecteur = lecteur;
@@ -78,6 +79,7 @@ public final class ServiceEchanges {
         this.noms = noms;
         this.serveur = serveur;
         this.ventesPartielles = ventesPartielles;
+        this.nomObjet = nomObjet;
         this.logger = logger;
     }
 
@@ -259,7 +261,7 @@ public final class ServiceEchanges {
         }
         Journal.Echange echange = new Journal.Echange(System.currentTimeMillis(), this.serveur, shop.id(),
                 client.getUniqueId(), client.getName(), shop.proprietaire(), this.noms.nom(shop.proprietaire()), achat,
-                objets, prix, shop.identite(), PlainTextComponentSerializer.plainText().serialize(modele.effectiveName()),
+                objets, prix, shop.identite(), this.nomObjet.apply(shop),
                 shop.bloc(), Bukkit.getPlayer(shop.proprietaire()) != null);
         this.journal.echange(echange);
         for (Ecouteur ecouteur : this.ecouteurs) {

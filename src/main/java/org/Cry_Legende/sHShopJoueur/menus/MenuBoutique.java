@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHShopJoueur.Messages;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
-import org.Cry_Legende.sHShopJoueur.coffre.Creation;
 import org.Cry_Legende.sHShopJoueur.echanges.CalculEchange;
 import org.Cry_Legende.sHShopJoueur.echanges.Retours;
 import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
@@ -49,7 +48,7 @@ public final class MenuBoutique extends Menu {
             poser(i, fond, null);
         }
         ItemStack modele = ServiceEchanges.modele(this.shop);
-        String nomObjet = Creation.nom(modele);
+        String nomObjet = this.plugin.nomObjet(this.shop);
         int lot;
         long prixVente;
         long prixRachat;

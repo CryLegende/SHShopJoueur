@@ -1,7 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.coffre;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.SaisieCreation;
@@ -136,7 +135,7 @@ public final class Creation {
                 shop.prix(resultat.lot(), resultat.prixVente(), resultat.prixRachat());
                 this.dialogue.fermer(qui);
                 this.plugin.etiquettes().redessiner(shop);
-                this.plugin.messages().envoyer(qui, "succes.prix-changes", Map.of("objet", nom(modele)));
+                this.plugin.messages().envoyer(qui, "succes.prix-changes", Map.of("objet", this.plugin.nomObjet(modele)));
             }
             return resultat;
         });
@@ -166,7 +165,7 @@ public final class Creation {
 
     private List<Component> corps(ItemStack modele, Identite identite) {
         List<Component> lignes = new ArrayList<>();
-        Map<String, String> v = Map.of("objet", nom(modele));
+        Map<String, String> v = Map.of("objet", this.plugin.nomObjet(modele));
         lignes.add(this.plugin.messages().texte("dialogues.creation.objet", v));
         String famille = identite.famille() == null ? null : this.plugin.lecteur().moteur().familles().stream()
                 .filter(f -> f.id().equals(identite.famille())).map(RegleFamille::nom).findFirst().orElse(null);
@@ -176,10 +175,6 @@ public final class Creation {
     }
 
     /** Nom lisible d'un objet (en attendant les noms français des étiquettes). */
-    public static String nom(ItemStack objet) {
-        return PlainTextComponentSerializer.plainText().serialize(objet.effectiveName());
-    }
-
     private void enregistrer(Player joueur, CleBloc bloc, int niveau, ItemStack modele, int lot, long vente, long rachat,
                              String cleSucces) {
         World monde = this.plugin.getServer().getWorld(bloc.monde());
@@ -223,7 +218,7 @@ public final class Creation {
                 this.plugin.stocks().stock(shop);
                 this.plugin.etiquettes().afficher(shop);
                 this.dialogue.fermer(joueur);
-                this.plugin.messages().envoyer(joueur, cleSucces, Map.of("objet", nom(modele),
+                this.plugin.messages().envoyer(joueur, cleSucces, Map.of("objet", this.plugin.nomObjet(modele),
                         "vente", vente >= 0 ? Prix.ecrire(vente) : "-", "rachat", rachat >= 0 ? Prix.ecrire(rachat) : "-"));
             });
         });

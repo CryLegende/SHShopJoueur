@@ -35,7 +35,7 @@ public final class MenuHistorique extends Menu {
                     m.texte(e.achat() ? "menus.historique.vente-nom" : "menus.historique.rachat-nom", v),
                     m.lignes(e.achat() ? "menus.historique.vente-description" : "menus.historique.rachat-description", v)), null);
         }
-        poser(49, MenuAnnuaire.bouton(Material.SPECTRAL_ARROW, m.texte("menus.annuaire.retour-nom", Map.of()), List.of()), clic -> {
+        poser(49, MenuAnnuaire.bouton(plugin.configMesShops().objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()), List.of()), clic -> {
             plugin.settings().sonNavigation().jouer(joueur);
             new MenuMesShops(plugin, joueur).ouvrir(joueur);
         });
