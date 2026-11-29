@@ -66,8 +66,9 @@ public final class DepotShops implements EcritureEnAttente.Cible {
         CleBloc bloc = new CleBloc(monde, r.getInt("x"), r.getInt("y"), r.getInt("z"));
         int x2 = r.getInt("x2");
         CleBloc bloc2 = r.wasNull() ? null : new CleBloc(monde, x2, r.getInt("y2"), r.getInt("z2"));
+        org.bukkit.Material conteneur = org.bukkit.Material.matchMaterial(r.getString("conteneur"));
         Shop shop = new Shop(r.getLong("id"), UUID.fromString(r.getString("proprietaire")), bloc, bloc2,
-                BlockFace.valueOf(r.getString("face")), r.getBytes("objet"), r.getString("identite"), r.getInt("lot"),
+                BlockFace.valueOf(r.getString("face")), conteneur, r.getBytes("objet"), r.getString("identite"), r.getInt("lot"),
                 r.getLong("prix_vente"), r.getLong("prix_rachat"), r.getInt("niveau"), r.getBoolean("en_pause"),
                 r.getBoolean("filtre_entree"), r.getBoolean("sortie_bas"), Shop.Type.valueOf(r.getString("type")),
                 r.getTimestamp("cree_le").getTime(), r.getTimestamp("modifie_le").getTime());

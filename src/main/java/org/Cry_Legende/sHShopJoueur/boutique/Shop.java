@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.boutique;
 
+import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 
 import java.util.UUID;
@@ -18,6 +19,7 @@ public final class Shop {
     private final CleBloc bloc;
     private final CleBloc bloc2;
     private final BlockFace face;
+    private final Material conteneur;
     private final Type type;
     private final long creeLe;
 
@@ -41,7 +43,16 @@ public final class Shop {
     public Shop(long id, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
                 int lot, long prixVente, long prixRachat, int niveau, boolean pause, boolean filtreEntree,
                 boolean sortieBas, Type type, long creeLe, long modifieLe) {
+        this(id, proprietaire, bloc, bloc2, face, Material.CHEST, objet, identite, lot, prixVente, prixRachat, niveau, pause,
+                filtreEntree, sortieBas, type, creeLe, modifieLe);
+    }
+
+    /** Avec le bloc qui porte le shop : coffre, ou coffre piégé et tonneau repris de ChestShop. */
+    public Shop(long id, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, Material conteneur, byte[] objet,
+                String identite, int lot, long prixVente, long prixRachat, int niveau, boolean pause, boolean filtreEntree,
+                boolean sortieBas, Type type, long creeLe, long modifieLe) {
         verifierLot(lot);
+        this.conteneur = conteneur == null ? Material.CHEST : conteneur;
         this.id = id;
         this.proprietaire = proprietaire;
         this.bloc = bloc;
@@ -66,6 +77,8 @@ public final class Shop {
     /** Seconde moitié d'un coffre double venu de ChestShop, sinon null. */
     public CleBloc bloc2() { return this.bloc2; }
     public BlockFace face() { return this.face; }
+    /** Coffre, coffre piégé ou tonneau. */
+    public Material conteneur() { return this.conteneur; }
     public Type type() { return this.type; }
     public long creeLe() { return this.creeLe; }
 

@@ -326,7 +326,7 @@ public final class Etiquettes implements Listener {
             contenu = new Composition.Contenu(contenu.niveau(), contenu.niveauMaximum(), contenu.icone(), page.lignes(),
                     contenu.vente(), contenu.rachat());
             Component texte = Composition.etiquette(contenu, this.plugin.textesEtiquettes());
-            Placement placement = Placement.de(shop.bloc(), shop.bloc2(), shop.face());
+            Placement placement = Placement.de(shop.bloc(), shop.bloc2(), shop.face(), shop.conteneur());
             World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
             if (monde == null) {
                 return null;

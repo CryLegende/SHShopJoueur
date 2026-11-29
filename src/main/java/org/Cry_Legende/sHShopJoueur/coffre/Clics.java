@@ -8,7 +8,6 @@ import org.Cry_Legende.sHShopJoueur.echanges.Retours;
 import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
 import org.Cry_Legende.sHShopJoueur.ile.AccesIle;
 import org.Cry_Legende.sHShopJoueur.menus.MenuBoutique;
-import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -53,7 +52,7 @@ public final class Clics implements Listener {
             return;
         }
         Block bloc = evenement.getClickedBlock();
-        if (bloc == null || bloc.getType() != Material.CHEST) {
+        if (bloc == null || !Blocs.porteShop(bloc.getType())) {
             return;
         }
         CleBloc cle = CleBloc.de(bloc);

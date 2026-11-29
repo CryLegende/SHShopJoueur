@@ -44,7 +44,7 @@ public final class Protections implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void casse(BlockBreakEvent evenement) {
         Block bloc = evenement.getBlock();
-        if (bloc.getType() != Material.CHEST) {
+        if (!Blocs.porteShop(bloc.getType())) {
             return;
         }
         Optional<Shop> trouve = this.plugin.registre().parBloc(CleBloc.de(bloc));
@@ -133,7 +133,7 @@ public final class Protections implements Listener {
     }
 
     private boolean protege(Block bloc) {
-        return bloc.getType() == Material.CHEST
+        return Blocs.porteShop(bloc.getType())
                 && (this.plugin.registre().parBloc(CleBloc.de(bloc)).isPresent() || CoffreBoutique.niveauDuBloc(bloc) > 0);
     }
 

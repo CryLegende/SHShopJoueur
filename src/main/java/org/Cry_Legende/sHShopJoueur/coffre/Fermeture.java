@@ -8,9 +8,9 @@ import org.Cry_Legende.sHShopJoueur.stock.Stock;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.Chest;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -111,19 +111,19 @@ public final class Fermeture {
         if (monde == null) {
             return contenu;
         }
-        List<CleBloc> blocs = shop.bloc2() == null ? List.of(shop.bloc()) : List.of(shop.bloc(), shop.bloc2());
-        for (CleBloc cle : blocs) {
+        for (CleBloc cle : Blocs.blocs(shop)) {
             if (!charger && !monde.isChunkLoaded(cle.x() >> 4, cle.z() >> 4)) {
                 continue;
             }
             Block bloc = monde.getBlockAt(cle.x(), cle.y(), cle.z());
-            if (bloc.getType() == Material.CHEST && bloc.getState(false) instanceof Chest coffre) {
-                for (ItemStack objet : coffre.getBlockInventory().getContents()) {
+            Inventory duMonde = Blocs.porteShop(bloc.getType()) ? Blocs.inventaire(bloc) : null;
+            if (duMonde != null) {
+                for (ItemStack objet : duMonde.getContents()) {
                     if (objet != null && !objet.isEmpty()) {
                         contenu.add(objet.clone());
                     }
                 }
-                coffre.getBlockInventory().clear();
+                duMonde.clear();
             }
         }
         return contenu;
@@ -135,8 +135,9 @@ public final class Fermeture {
         }
         World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
         Block bloc = monde == null ? null : monde.getBlockAt(shop.bloc().x(), shop.bloc().y(), shop.bloc().z());
-        if (bloc != null && bloc.getState(false) instanceof Chest coffre) {
-            for (ItemStack reste : coffre.getBlockInventory().addItem(objets.toArray(ItemStack[]::new)).values()) {
+        Inventory duMonde = bloc != null && Blocs.porteShop(bloc.getType()) ? Blocs.inventaire(bloc) : null;
+        if (duMonde != null) {
+            for (ItemStack reste : duMonde.addItem(objets.toArray(ItemStack[]::new)).values()) {
                 monde.dropItemNaturally(bloc.getLocation().add(0.5, 1.0, 0.5), reste);
             }
         }
@@ -148,13 +149,13 @@ public final class Fermeture {
         if (monde == null) {
             return;
         }
-        List<CleBloc> blocs = shop.bloc2() == null ? List.of(shop.bloc()) : List.of(shop.bloc(), shop.bloc2());
-        monde.getChunkAtAsync(shop.bloc().x() >> 4, shop.bloc().z() >> 4).thenAccept(chunk ->
+        List<CleBloc> blocs = Blocs.blocs(shop);
+        Blocs.charger(monde, shop).thenAccept(charges ->
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                     List<ItemStack> restes = viderCoffreDuMonde(shop, true);
                     for (CleBloc cle : blocs) {
                         Block bloc = monde.getBlockAt(cle.x(), cle.y(), cle.z());
-                        if (bloc.getType() == Material.CHEST) {
+                        if (Blocs.porteShop(bloc.getType())) {
                             bloc.setType(Material.AIR);
                         }
                     }

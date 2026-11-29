@@ -8,8 +8,6 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.Chest;
-import org.bukkit.block.DoubleChest;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -74,7 +72,7 @@ public final class PontEntonnoirs implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void recherche(HopperInventorySearchEvent evenement) {
         Block cherche = evenement.getSearchBlock();
-        if (cherche.getType() != Material.CHEST) {
+        if (!org.Cry_Legende.sHShopJoueur.coffre.Blocs.porteShop(cherche.getType())) {
             return;
         }
         Optional<Shop> trouve = this.plugin.registre().parBloc(CleBloc.de(cherche));
@@ -149,11 +147,11 @@ public final class PontEntonnoirs implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void ouverture(InventoryOpenEvent evenement) {
         InventoryHolder titulaire = evenement.getInventory().getHolder(false);
-        if (titulaire instanceof Chest coffre && estShop(coffre.getBlock())) {
-            evenement.setCancelled(true);
-        } else if (titulaire instanceof DoubleChest double_ && (double_.getLeftSide() instanceof Chest gauche && estShop(gauche.getBlock())
-                || double_.getRightSide() instanceof Chest droite && estShop(droite.getBlock()))) {
-            evenement.setCancelled(true);
+        for (Block bloc : org.Cry_Legende.sHShopJoueur.coffre.Blocs.blocsDe(titulaire)) {
+            if (org.Cry_Legende.sHShopJoueur.coffre.Blocs.porteShop(bloc.getType()) && estShop(bloc)) {
+                evenement.setCancelled(true);
+                return;
+            }
         }
     }
 
@@ -178,19 +176,22 @@ public final class PontEntonnoirs implements Listener {
                 continue;
             }
             Block bloc = monde.getBlockAt(shop.bloc().x(), shop.bloc().y(), shop.bloc().z());
-            if (bloc.getType() != Material.CHEST) {
+            if (!org.Cry_Legende.sHShopJoueur.coffre.Blocs.porteShop(bloc.getType())) {
                 // coffre retiré sans évènement (console, WorldEdit, autre plugin) : le shop se ferme pour son propriétaire
                 this.plugin.fermeture().fermer(null, shop, "coffre-disparu");
                 continue;
             }
-            if (!(bloc.getState(false) instanceof Chest coffre)) {
-                continue;
+            for (CleBloc cle : org.Cry_Legende.sHShopJoueur.coffre.Blocs.blocs(shop)) {
+                if (!monde.isChunkLoaded(cle.x() >> 4, cle.z() >> 4)) {
+                    continue;
+                }
+                Block moitie = monde.getBlockAt(cle.x(), cle.y(), cle.z());
+                Inventory duMonde = org.Cry_Legende.sHShopJoueur.coffre.Blocs.porteShop(moitie.getType())
+                        ? org.Cry_Legende.sHShopJoueur.coffre.Blocs.inventaire(moitie) : null;
+                if (duMonde != null && !duMonde.isEmpty()) {
+                    ranger(shop, duMonde);
+                }
             }
-            Inventory duMonde = coffre.getBlockInventory();
-            if (duMonde.isEmpty()) {
-                continue;
-            }
-            ranger(shop, duMonde);
         }
     }
 

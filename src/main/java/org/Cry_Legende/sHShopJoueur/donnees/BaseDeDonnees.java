@@ -53,6 +53,9 @@ public final class BaseDeDonnees implements AutoCloseable {
             for (String requete : schema(this.prefixe)) {
                 s.execute(requete);
             }
+            for (String requete : misesAJour(this.prefixe)) {
+                s.execute(requete);
+            }
         }
     }
 
@@ -61,12 +64,18 @@ public final class BaseDeDonnees implements AutoCloseable {
         this.source.close();
     }
 
+    /** Colonnes ajoutées après la création des premières tables (sans effet si elles existent). */
+    static List<String> misesAJour(String p) {
+        return List.of("ALTER TABLE " + p + "shops ADD COLUMN IF NOT EXISTS conteneur VARCHAR(16) NOT NULL DEFAULT 'CHEST' AFTER face");
+    }
+
     /** Les tables du plugin, préfixe compris. */
     static List<String> schema(String p) {
         return List.of(
                 "CREATE TABLE IF NOT EXISTS " + p + "shops (id BIGINT AUTO_INCREMENT PRIMARY KEY, serveur VARCHAR(32) NOT NULL, "
                         + "monde VARCHAR(64) NOT NULL, x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, x2 INT NULL, y2 INT NULL, "
-                        + "z2 INT NULL, face VARCHAR(16) NOT NULL, proprietaire CHAR(36) NOT NULL, objet MEDIUMBLOB NOT NULL, "
+                        + "z2 INT NULL, face VARCHAR(16) NOT NULL, conteneur VARCHAR(16) NOT NULL DEFAULT 'CHEST', "
+                        + "proprietaire CHAR(36) NOT NULL, objet MEDIUMBLOB NOT NULL, "
                         + "identite VARCHAR(190) NOT NULL, lot INT NOT NULL, prix_vente BIGINT NOT NULL, prix_rachat BIGINT NOT NULL, "
                         + "niveau TINYINT NOT NULL, en_pause TINYINT NOT NULL DEFAULT 0, filtre_entree TINYINT NOT NULL DEFAULT 0, "
                         + "sortie_bas TINYINT NOT NULL DEFAULT 0, type VARCHAR(16) NOT NULL DEFAULT 'JOUEUR', "

@@ -4,7 +4,6 @@ import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHWorldEditJoueur.api.PlayerCutBlocksEvent;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -33,7 +32,7 @@ public final class CoupesShops implements Listener {
         Player coupeur = evenement.getPlayer();
         for (int i = 0; i < blocs.size(); i++) {
             PlayerCutBlocksEvent.CutBlock bloc = blocs.get(i);
-            if (bloc.material() != Material.CHEST) {
+            if (!Blocs.porteShop(bloc.material())) {
                 continue;
             }
             Optional<Shop> trouve = this.plugin.registre().parBloc(new CleBloc(monde, bloc.x(), bloc.y(), bloc.z()));

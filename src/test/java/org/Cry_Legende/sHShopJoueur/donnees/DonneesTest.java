@@ -32,6 +32,14 @@ class DonneesTest {
         assertTrue(url.contains("socketTimeout=30000"), url);
     }
 
+    /** Coffre, coffre piégé ou tonneau (shops repris de ChestShop) : la colonne existe aussi sur une table déjà créée. */
+    @Test
+    void leConteneurDuShopEstEnregistre() {
+        assertTrue(BaseDeDonnees.schema("p_").getFirst().contains("conteneur VARCHAR(16) NOT NULL DEFAULT 'CHEST'"));
+        assertTrue(BaseDeDonnees.misesAJour("p_").stream()
+                .anyMatch(r -> r.startsWith("ALTER TABLE p_shops ADD COLUMN IF NOT EXISTS conteneur VARCHAR(16)")));
+    }
+
     @Test
     void lePremierCoteDUnCoffreTientDansLaColonne() {
         assertTrue(BaseDeDonnees.schema("p_").getFirst().contains("face VARCHAR(16)"));

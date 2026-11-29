@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.etiquette;
 
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
+import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.junit.jupiter.api.Test;
 
@@ -47,5 +48,19 @@ class PlacementTest {
         Placement p = Placement.de(BLOC, new CleBloc("w", 11, 64, -3), BlockFace.SOUTH);
         assertEquals(11.0, p.x(), 1e-9);
         assertEquals(-2.045, p.z(), 1e-9);
+    }
+
+    /** Un tonneau est un bloc plein : sa face est à 0,5 du centre, l'étiquette 0,0175 devant (sinon elle serait dedans). */
+    @Test
+    void tonneauBlocPlein() {
+        Placement p = Placement.de(BLOC, null, BlockFace.SOUTH, Material.BARREL);
+        assertEquals(-1.9825, p.z(), 1e-9);
+        assertEquals(0f, p.yaw());
+        assertEquals(11.0175, Placement.de(BLOC, null, BlockFace.EAST, Material.BARREL).x(), 1e-9);
+    }
+
+    @Test
+    void coffrePiegeCommeUnCoffre() {
+        assertEquals(-2.045, Placement.de(BLOC, null, BlockFace.SOUTH, Material.TRAPPED_CHEST).z(), 1e-9);
     }
 }

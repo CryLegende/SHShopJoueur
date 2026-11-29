@@ -12,9 +12,16 @@ import org.bukkit.block.BlockFace;
 public record Placement(double x, double y, double z, float yaw) {
 
     private static final double DEVANT = 0.455;
+    /** Un tonneau est un bloc plein : sa face est à 0,5 du centre. */
+    private static final double DEVANT_BLOC_PLEIN = 0.5175;
     private static final double BAS = 0.04;
 
     public static Placement de(CleBloc bloc, CleBloc bloc2, BlockFace face) {
+        return de(bloc, bloc2, face, org.bukkit.Material.CHEST);
+    }
+
+    public static Placement de(CleBloc bloc, CleBloc bloc2, BlockFace face, org.bukkit.Material conteneur) {
+        double devant = conteneur == org.bukkit.Material.BARREL ? DEVANT_BLOC_PLEIN : DEVANT;
         double cx = bloc.x() + 0.5;
         double cz = bloc.z() + 0.5;
         if (bloc2 != null) {
@@ -28,6 +35,6 @@ public record Placement(double x, double y, double z, float yaw) {
             case WEST -> 90f;
             default -> 0f;
         };
-        return new Placement(cx + f.getModX() * DEVANT, bloc.y() + BAS, cz + f.getModZ() * DEVANT, yaw);
+        return new Placement(cx + f.getModX() * devant, bloc.y() + BAS, cz + f.getModZ() * devant, yaw);
     }
 }
