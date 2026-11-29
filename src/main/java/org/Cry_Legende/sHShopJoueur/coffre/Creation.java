@@ -95,6 +95,52 @@ public final class Creation {
         this.plugin.messages().envoyer(joueur, "info.copie-cliquez-un-shop");
     }
 
+    /** Vrai si ce joueur doit encore cliquer le shop à copier (le clic lui est réservé). */
+    public boolean enCopie(UUID joueur) {
+        CopieEnAttente copie = this.copies.get(joueur);
+        return copie != null && copie.expire() >= System.currentTimeMillis();
+    }
+
+    /**
+     * Changement des prix d'un shop ouvert : la même fenêtre qu'à la création, remplie avec les réglages actuels.
+     * Seuls le propriétaire et le staff règlent un shop ; un membre qui range le stock ne le peut pas.
+     */
+    public void modifierPrix(Player joueur, Shop shop) {
+        if (!joueur.getUniqueId().equals(shop.proprietaire()) && !joueur.hasPermission(org.Cry_Legende.sHShopJoueur.Permissions.BYPASS)) {
+            this.plugin.messages().envoyer(joueur, "info.reglage-proprietaire-seul");
+            return;
+        }
+        ItemStack modele = ItemStack.deserializeBytes(shop.objet());
+        Identite identite = this.plugin.lecteur().identite(modele);
+        int lot;
+        long vente;
+        long rachat;
+        synchronized (shop) {
+            lot = shop.lot();
+            vente = shop.prixVente();
+            rachat = shop.prixRachat();
+        }
+        SaisieCreation.Mode mode = vente >= 0 && rachat >= 0 ? SaisieCreation.Mode.LES_DEUX
+                : vente >= 0 ? SaisieCreation.Mode.VEND : SaisieCreation.Mode.RACHETE;
+        DialogueCreation.Valeurs valeurs = new DialogueCreation.Valeurs(mode, String.valueOf(lot),
+                vente >= 0 ? Prix.ecrire(vente) : "", rachat >= 0 ? Prix.ecrire(rachat) : "");
+        this.dialogue.ouvrir(joueur, () -> corps(modele, identite), valeurs, true, (qui, m, l, v, r) -> {
+            SaisieCreation.Resultat resultat = SaisieCreation.valider(m, l, v, r, lotMaximum(shop.niveau(), modele),
+                    this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne());
+            if (resultat.ok()) {
+                if (shop.retire()) {
+                    this.dialogue.fermer(qui);
+                    this.plugin.messages().envoyer(qui, "erreur.coffre-disparu");
+                    return resultat;
+                }
+                shop.prix(resultat.lot(), resultat.prixVente(), resultat.prixRachat());
+                this.dialogue.fermer(qui);
+                this.plugin.messages().envoyer(qui, "succes.prix-changes", Map.of("objet", nom(modele)));
+            }
+            return resultat;
+        });
+    }
+
     /** Si ce joueur attend de copier un shop, prend l'objet de celui-ci et rend true. */
     public boolean copierSiEnAttente(Player joueur, Shop source) {
         CopieEnAttente copie = this.copies.remove(joueur.getUniqueId());

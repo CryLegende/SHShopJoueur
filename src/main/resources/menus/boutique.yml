@@ -1,0 +1,48 @@
+# ======================================================================== #
+# Menu d'un shop vu par un visiteur (clic droit sur le coffre).
+# Les textes sont dans messages.yml (menus.boutique). Cases de 0 (en haut à gauche) à 26 (en bas à droite).
+# Rechargé par /shsj reload.
+# ======================================================================== #
+
+lignes: 3
+fond: BLACK_STAINED_GLASS_PANE
+
+# Fiche du shop : propriétaire, prix, stock
+infos:
+  case: 4
+  objet: PAPER
+
+# L'objet du shop, avec toute sa description
+objet: 13
+
+# Boutons d'achat, du plus proche de l'objet au plus loin : 1 lot, 5 lots, 10 lots, puis tout le stock
+acheter:
+  cases:
+    - 12
+    - 11
+    - 10
+    - 9
+  lots:
+    - 1
+    - 5
+    - 10
+  objet: LIME_CONCRETE
+  objet-tout: LIME_SHULKER_BOX
+
+# Boutons de vente au shop : 1 lot, 5 lots, 10 lots, puis tout ce que le joueur a sur lui
+vendre:
+  cases:
+    - 14
+    - 15
+    - 16
+    - 17
+  lots:
+    - 1
+    - 5
+    - 10
+  objet: LIGHT_BLUE_CONCRETE
+  objet-tout: LIGHT_BLUE_SHULKER_BOX
+
+# Bouton impossible pour l'instant (la raison est dans sa description)
+impossible: GRAY_CONCRETE
+impossible-tout: GRAY_SHULKER_BOX

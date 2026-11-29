@@ -2,8 +2,13 @@ package org.Cry_Legende.sHShopJoueur;
 
 import org.Cry_Legende.sHShopJoueur.boutique.Registre;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.coffre.Clics;
 import org.Cry_Legende.sHShopJoueur.coffre.Creation;
 import org.Cry_Legende.sHShopJoueur.coffre.Pose;
+import org.Cry_Legende.sHShopJoueur.coffre.VueStock;
+import org.Cry_Legende.sHShopJoueur.dialogues.DialogueConfirmation;
+import org.Cry_Legende.sHShopJoueur.ile.AccesIle;
+import org.Cry_Legende.sHShopJoueur.menus.ConfigBoutique;
 import org.Cry_Legende.sHShopJoueur.dialogues.DialogBlindness;
 import org.Cry_Legende.sHShopJoueur.dialogues.DialogueCreation;
 import org.Cry_Legende.sHShopJoueur.dialogues.DialogueTexte;
@@ -40,12 +45,13 @@ import java.util.logging.Level;
 public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
-    private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml");
+    private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml");
 
     private static SHShopJoueur instance;
 
     private volatile Settings settings;
     private volatile Messages messages;
+    private volatile ConfigBoutique configBoutique;
     private final Registre registre = new Registre();
     private LecteurObjet lecteur;
     private BaseDeDonnees base;
@@ -61,6 +67,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private DialogueCreation dialogueCreation;
     private DialogueTexte dialogueTexte;
     private Creation creation;
+    private DialogueConfirmation dialogueConfirmation;
+    private VueStock vueStock;
     private final ExecutorService arrierePlan = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "SHShopJoueur-base");
         t.setDaemon(true);
@@ -125,6 +133,18 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     public Creation creation() {
         return this.creation;
+    }
+
+    public ConfigBoutique configBoutique() {
+        return this.configBoutique;
+    }
+
+    public DialogueConfirmation dialogueConfirmation() {
+        return this.dialogueConfirmation;
+    }
+
+    public VueStock vueStock() {
+        return this.vueStock;
     }
 
     public ExecutorService arrierePlan() {
@@ -192,6 +212,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this.dialogueTexte, this);
         getServer().getPluginManager().registerEvents(new Menus(), this);
         getServer().getPluginManager().registerEvents(new Pose(this, this.creation::apresPose), this);
+        this.dialogueConfirmation = new DialogueConfirmation(this.aveuglement, this::surLeFilDuServeur);
+        this.vueStock = new VueStock(this);
+        getServer().getPluginManager().registerEvents(this.dialogueConfirmation, this);
+        getServer().getPluginManager().registerEvents(this.vueStock, this);
+        getServer().getPluginManager().registerEvents(new Clics(this, new AccesIle(getServer())), this);
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
@@ -293,6 +318,17 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("messages.yml : " + e.getMessage(), e);
         }
+        ConfigBoutique nouveauMenuBoutique;
+        try (InputStream copie = getResource("menus/boutique.yml")) {
+            YamlConfiguration fichier = new YamlConfiguration();
+            fichier.load(new File(getDataFolder(), "menus/boutique.yml"));
+            if (copie != null) {
+                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
+            }
+            nouveauMenuBoutique = ConfigBoutique.lire(fichier);
+        } catch (Exception e) {
+            throw new Exception("menus/boutique.yml : " + e.getMessage(), e);
+        }
         MoteurIdentite moteur;
         try (InputStreamReader lecteurFichier = new InputStreamReader(
                 Files.newInputStream(new File(getDataFolder(), "objets.yml").toPath()), StandardCharsets.UTF_8)) {
@@ -302,6 +338,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }
         this.settings = nouveauxReglages;
         this.messages = nouveauxMessages;
+        this.configBoutique = nouveauMenuBoutique;
         if (this.lecteur == null) {
             this.lecteur = new LecteurObjet(moteur);
         } else {

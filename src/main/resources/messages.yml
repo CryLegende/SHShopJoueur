@@ -18,11 +18,16 @@ succes:
   rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
   shop-ouvert: "&7Votre shop de &a{objet} &7est ouvert. Clic droit sur le coffre pour ranger le stock, accroupi et clic droit pour le régler."
   shop-reinstalle: "&7Votre shop de &a{objet} &7est rouvert ici, avec les mêmes prix."
+  prix-changes: "&7Nouveaux prix enregistrés pour votre shop de &a{objet}&7."
+  achat: "&7Vous avez acheté &f{objets} {objet} &7à {proprietaire} &8• &c-{prix} SHCoins"
+  vente: "&7Vous avez vendu &f{objets} {objet} &7à {proprietaire} &8• &a+{prix} SHCoins &7(/money)"
   echanges-rouverts: "&7Les échanges des shops joueurs sont &arouverts&7."
   coffre-donne: "&7Coffre boutique niveau &a{niveau} &7donné à &a{joueur}&7."
 
 info:
   usage: "&7Utilisation &e{usage}&7."
+  coffre-pas-encore-ouvert: "&7Ce Coffre boutique n'est &epas encore ouvert&7."
+  reglage-proprietaire-seul: "&7Seul le &epropriétaire &7règle ce shop."
   copie-cliquez-un-shop: "&7Cliquez le &eshop &7dont vous voulez l'objet, dans les 30 secondes."
   fiche-shop: "&7Shop &e{id} &7de &e{proprietaire}&7, niveau &e{niveau}&7, lot de &e{lot}&7, vend &e{vente}&7, rachète &e{rachat}&7, &e{stock} &7en stock &8({identite})&7."
 
@@ -49,6 +54,8 @@ erreur:
   base: "&7L'enregistrement a &céchoué&7, réessayez dans un instant."
   pas-un-coffre-boutique: "&7Choisissez l'objet à vendre, &cpas un Coffre boutique&7."
   objet-introuvable: "&7Aucun objet ne s'appelle &c{saisie}&7."
+  echange: "{raison}&7."
+  stock-autre-objet: "&7Ce stock ne prend que des &f{objet}&7."
 
 textes:
   console-pret: "SHShopJoueur prêt (base : {base}, économie : {economie}, shops : {shops})"
@@ -86,6 +93,31 @@ menus:
     chercher-nom: "&eChercher un bloc ou un objet"
     chercher-description:
       - "&7Tapez son nom, par exemple « diamond »."
+  boutique:
+    titre: "&8Shop de {proprietaire}"
+    infos-nom: "&fShop de {proprietaire}"
+    infos-vend: "&7Vend &f{lot} {objet} &7pour &a{prix} SHCoins"
+    infos-rachete: "&7Rachète &f{lot} {objet} &7pour &b{prix} SHCoins"
+    infos-unitaire: "&8  soit {unitaire} SHCoins l'unité"
+    infos-stock: "&7En stock &f{stock}"
+    infos-possedes: "&7Sur vous &f{possedes}"
+    infos-accroupi: "&8Accroupi, clic droit achète un lot et clic gauche en vend un"
+    acheter-nom: "&a&lAcheter {objets}"
+    acheter-tout-nom: "&a&lTout acheter"
+    vendre-nom: "&b&lVendre {objets}"
+    vendre-tout-nom: "&b&lTout vendre"
+    acheter-description:
+      - "&7Vous recevez &f{objets} {objet}"
+      - "&7Vous payez &c{prix} SHCoins"
+      - ""
+      - "&eCliquez pour acheter"
+    vendre-description:
+      - "&7Vous donnez &f{objets} {objet}"
+      - "&7Vous recevez &a{prix} SHCoins"
+      - ""
+      - "&eCliquez pour vendre"
+    impossible-description:
+      - "{raison}"
 
 dialogues:
   creation:
@@ -105,6 +137,12 @@ dialogues:
     bouton-ouvrir: "&a&lOuvrir mon shop"
     bouton-enregistrer: "&a&lEnregistrer"
     bouton-annuler: "&c&lAnnuler"
+  confirmation:
+    titre: "&7&l« &6&lSkyHand &8&l»"
+    achat: "&fAcheter &a{objets} {objet} &fpour &c{prix} SHCoins &f?"
+    vente: "&fVendre &a{objets} {objet} &fpour &a{prix} SHCoins &f?"
+    oui: "&a&lConfirmer"
+    non: "&c&lAnnuler"
   recherche:
     lignes:
       - "&7&l« &6&lSkyHand &8&l»"
@@ -113,3 +151,25 @@ dialogues:
     champ: "Nom de l'objet"
     bouton: "&a&lChercher"
     annuler: "&c&lAnnuler"
+
+# Raisons d'un échange refusé : sous le viseur (achat ou vente accroupi), dans le chat et sur les boutons du menu.
+raisons:
+  ne-vend-pas: "&cCe shop ne vend pas"
+  ne-rachete-pas: "&cCe shop ne rachète pas"
+  en-pause: "&cShop en pause"
+  rupture: "&cRupture de stock"
+  plein: "&cLe stock de ce shop est plein"
+  argent-client: "&cIl vous manque des SHCoins"
+  argent-proprietaire: "&cLe propriétaire n'a plus de quoi racheter"
+  inventaire-plein: "&cVotre inventaire est plein"
+  objets-manquants: "&cPas assez de {objet} sur vous"
+  propre-shop: "&cC'est votre shop"
+  economie-absente: "&cÉchanges indisponibles pour le moment"
+  quantite-invalide: "&cQuantité invalide"
+  shop-ferme: "&cCe shop vient de fermer"
+  prix-change: "&cLe prix vient de changer, regardez-le à nouveau"
+
+# Résultat d'un échange accroupi, sous le viseur.
+sous-titres:
+  achat: "&a+{objets} {objet} &8• &c-{prix} SHCoins"
+  vente: "&c-{objets} {objet} &8• &a+{prix} SHCoins"

@@ -1,7 +1,9 @@
 package org.Cry_Legende.sHShopJoueur;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -66,6 +68,17 @@ public final class Messages {
 
     private static Component droit(Component texte) {
         return texte.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+    }
+
+    /** Texte déjà rempli avec ses codes &, jamais en italique. */
+    public static Component depuisTexte(String texte) {
+        return droit(LEGACY.deserialize(texte));
+    }
+
+    /** Le même texte en gris, sans gras ni couleurs (bouton impossible pour l'instant). */
+    public static Component gris(Component texte) {
+        return Component.text(PlainTextComponentSerializer.plainText().serialize(texte), NamedTextColor.GRAY)
+                .decoration(TextDecoration.ITALIC, false);
     }
 
     /** Lignes sans préfixe (description d'un objet de menu). */

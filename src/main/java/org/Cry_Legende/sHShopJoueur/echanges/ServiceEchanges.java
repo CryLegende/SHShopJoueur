@@ -94,6 +94,44 @@ public final class ServiceEchanges {
         return this.pause;
     }
 
+    /** Ce qui limite les échanges d'un client avec un shop à cet instant (boutons du menu). */
+    public record Entrees(int stock, int placeClient, long soldeClient, int objetsClient, int placeShop,
+                          long soldeProprietaire, boolean partiel) {
+    }
+
+    /** Raison qui empêche tout échange de ce client avec ce shop, ou null s'il peut essayer. */
+    public Raison refusGeneral(Player client, Shop shop) {
+        if (this.pause) {
+            return Raison.EN_PAUSE;
+        }
+        if (!this.economie.disponible()) {
+            return Raison.ECONOMIE_ABSENTE;
+        }
+        synchronized (shop) {
+            if (shop.retire()) {
+                return Raison.SHOP_FERME;
+            }
+            if (client.getUniqueId().equals(shop.proprietaire())) {
+                return Raison.PROPRE_SHOP;
+            }
+        }
+        return null;
+    }
+
+    /** Les mêmes limites que celles d'un vrai échange, sans rien toucher. */
+    public Entrees entrees(Player client, Shop shop) {
+        FilPrincipal.verifier("Un aperçu d'échange");
+        synchronized (shop) {
+            Stock stock = this.stocks.stock(shop);
+            List<Pile> objetsDuStock = stock.ordreDeRetrait(shop.identite());
+            List<Pile> objetsDuClient = piles(client.getInventory(), shop.identite());
+            long soldeProprietaire = shop.rachete() ? this.economie.solde(Bukkit.getOfflinePlayer(shop.proprietaire())) : 0;
+            return new Entrees(total(objetsDuStock), Piles.combienRentrent(cases(client.getInventory()), objetsDuStock),
+                    this.economie.solde(client), total(objetsDuClient), Piles.combienRentrent(stock.cases(), objetsDuClient),
+                    soldeProprietaire, this.ventesPartielles.getAsBoolean());
+        }
+    }
+
     /** Le client achète « lots » lots au shop. */
     public Resultat acheter(Player client, Shop shop, int lots, Vu vu) {
         FilPrincipal.verifier("Un achat");

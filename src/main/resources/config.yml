@@ -105,6 +105,29 @@ etiquettes:
 # Aveugler le joueur pendant qu'une fenêtre est affichée (le texte se lit sur fond noir).
 aveugler-pendant-dialogues: true
 
+# Sons (charte SkyHand) : nom du son du jeu, volume et hauteur. Un nom vide coupe le son.
+sons:
+  # Achat ou vente réussi (seul le client l'entend)
+  validation:
+    son: entity.experience_orb.pickup
+    volume: 0.35
+    hauteur: 1.2
+  # Échange refusé, bouton impossible
+  refus:
+    son: entity.villager.no
+    volume: 0.6
+    hauteur: 1.0
+  # Clic sur un bouton qui change un réglage
+  clic:
+    son: ui.button.click
+    volume: 0.25
+    hauteur: 1.0
+  # Passage d'un menu à un autre
+  navigation:
+    son: item.book.page_turn
+    volume: 0.8
+    hauteur: 1.0
+
 ecriture:
   # Délai entre deux enregistrements des shops modifiés, en secondes.
   secondes: 2

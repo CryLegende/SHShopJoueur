@@ -8,6 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class PrixTest {
 
     @Test
+    void nombreDObjetsGroupeParMilliers() {
+        assertEquals("64", Prix.ecrireEntier(64));
+        assertEquals("1 500", Prix.ecrireEntier(1_500));
+        assertEquals("3 456 000", Prix.ecrireEntier(3_456_000));
+    }
+
+    @Test
     void entiers() {
         assertEquals(25_000, Prix.lire("250"));
         assertEquals(100_000, Prix.lire("1 000"));

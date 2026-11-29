@@ -1,7 +1,10 @@
 package org.Cry_Legende.sHShopJoueur;
 
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.sound.Sound;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -17,7 +20,37 @@ import java.util.Map;
 public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, boolean ventesPartielles,
                        long confirmationCentimes, boolean rachatPlafonne, PrixCoffre prixCoffre, List<Niveau> niveaux,
                        int etiquettesDistance, double echelle, double echelleDouble, double echelleMinimum,
-                       int lignesNom, int ecritureSecondes, int ticksParObjet, int balayageTicks) {
+                       int lignesNom, int ecritureSecondes, int ticksParObjet, int balayageTicks, Sons sons) {
+
+    /** Un son de la charte SkyHand ; sans nom, il est coupé. */
+    public record Son(Key cle, float volume, float hauteur) {
+
+        public void jouer(Player joueur) {
+            if (this.cle != null) {
+                joueur.playSound(Sound.sound(this.cle, Sound.Source.MASTER, this.volume, this.hauteur), Sound.Emitter.self());
+            }
+        }
+    }
+
+    /** Échange réussi, refus, clic sur un bouton, page d'un menu. */
+    public record Sons(Son validation, Son refus, Son clic, Son navigation) {
+    }
+
+    public Son sonValidation() {
+        return this.sons.validation();
+    }
+
+    public Son sonRefus() {
+        return this.sons.refus();
+    }
+
+    public Son sonClic() {
+        return this.sons.clic();
+    }
+
+    public Son sonNavigation() {
+        return this.sons.navigation();
+    }
 
     /** Un niveau du Coffre boutique : lignes de stock, coût pour y passer (centimes), couleur de la jauge. */
     public record Niveau(int numero, int lignes, long coutCentimes, String couleur) {
@@ -59,7 +92,23 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
                 positif(c, "etiquettes.lignes-nom"),
                 positif(c, "ecriture.secondes"),
                 positif(c, "entonnoirs.ticks-par-objet"),
-                positif(c, "entonnoirs.balayage-ticks"));
+                positif(c, "entonnoirs.balayage-ticks"),
+                new Sons(son(c, "validation"), son(c, "refus"), son(c, "clic"), son(c, "navigation")));
+    }
+
+    private static Son son(ConfigurationSection c, String nom) {
+        String cle = "sons." + nom;
+        String texte = texte(c, cle + ".son").trim();
+        float volume = (float) c.getDouble(cle + ".volume");
+        float hauteur = (float) c.getDouble(cle + ".hauteur");
+        if (texte.isEmpty()) {
+            return new Son(null, volume, hauteur);
+        }
+        try {
+            return new Son(Key.key(texte), volume, hauteur);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(cle + ".son : nom de son invalide « " + texte + " »");
+        }
     }
 
     private static PrixCoffre prixCoffre(ConfigurationSection c) {

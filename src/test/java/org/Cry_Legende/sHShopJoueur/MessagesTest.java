@@ -9,6 +9,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class MessagesTest {
 
     @Test
+    void unBoutonImpossibleEstGrisEtDroit() {
+        net.kyori.adventure.text.Component gris = Messages.gris(Messages.depuisTexte("&a&lAcheter &f64"));
+        assertEquals("Acheter 64", net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(gris));
+        assertEquals(net.kyori.adventure.text.format.NamedTextColor.GRAY, gris.color());
+        assertEquals(net.kyori.adventure.text.format.TextDecoration.State.FALSE,
+                gris.decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC));
+    }
+
+    @Test
     void remplaceLesVariablesConnues() {
         assertEquals("Prix 1 500 SHCoins", Messages.remplacer("Prix {prix} SHCoins", Map.of("prix", "1 500")));
     }

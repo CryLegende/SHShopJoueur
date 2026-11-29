@@ -20,6 +20,24 @@ class SettingsTest {
     }
 
     @Test
+    void sonsDeLaCharte() throws Exception {
+        Settings s = Settings.lire(livre());
+        assertEquals("minecraft:entity.experience_orb.pickup", s.sonValidation().cle().asString());
+        assertEquals(0.35f, s.sonValidation().volume());
+        assertEquals("minecraft:entity.villager.no", s.sonRefus().cle().asString());
+    }
+
+    @Test
+    void unSonSansNomEstCoupeEtUnNomInvalideNommeLaCle() throws Exception {
+        YamlConfiguration c = livre();
+        c.set("sons.clic.son", "");
+        assertEquals(null, Settings.lire(c).sonClic().cle());
+        c.set("sons.clic.son", "Pas Un Son!");
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Settings.lire(c));
+        assertTrue(e.getMessage().startsWith("sons.clic.son"), e.getMessage());
+    }
+
+    @Test
     void lesSixNiveauxLivres() throws Exception {
         Settings s = Settings.lire(livre());
         assertEquals(6, s.niveaux().size());

@@ -59,6 +59,11 @@ public final class Prix {
         return ecrire(centimes, ' ');
     }
 
+    /** Un nombre d'objets, groupé par milliers : « 1 500 ». */
+    public static String ecrireEntier(long nombre) {
+        return ecrire(nombre * 100, ' ');
+    }
+
     /** Comme ecrire, avec une espace insécable entre les milliers (étiquettes : jamais coupé en deux). */
     public static String ecrireInsecable(long centimes) {
         return ecrire(centimes, ' ');

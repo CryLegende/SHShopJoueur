@@ -4,8 +4,15 @@ import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Les permissions de plugin.yml que le serveur ne connaît pas encore (premier chargement à chaud par PlugMan). */
-final class Permissions {
+/** Les permissions du plugin, et celles de plugin.yml que le serveur ne connaît pas encore (chargement à chaud). */
+public final class Permissions {
+
+    /** Acheter, vendre, ouvrir la liste des shops. */
+    public static final String USE = "shshopjoueur.use";
+    /** Poser un Coffre boutique. */
+    public static final String CREATE = "shshopjoueur.create";
+    /** Ouvrir, régler et retirer n'importe quel shop (staff). */
+    public static final String BYPASS = "shshopjoueur.bypass";
 
     private Permissions() {
     }
