@@ -12,7 +12,7 @@ public final class CalculEchange {
 
     public enum Raison {
         OK, NE_VEND_PAS, NE_RACHETE_PAS, EN_PAUSE, RUPTURE, PLEIN, ARGENT_CLIENT, ARGENT_PROPRIETAIRE, INVENTAIRE_PLEIN,
-        OBJETS_MANQUANTS
+        OBJETS_MANQUANTS, PROPRE_SHOP, ECONOMIE_ABSENTE
     }
 
     public record Decision(boolean ok, Raison raison, int objets, long prix) {

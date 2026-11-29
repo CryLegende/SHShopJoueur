@@ -6,9 +6,16 @@ import org.Cry_Legende.sHShopJoueur.donnees.BaseDeDonnees;
 import org.Cry_Legende.sHShopJoueur.donnees.DepotShops;
 import org.Cry_Legende.sHShopJoueur.donnees.Ecrivain;
 import org.Cry_Legende.sHShopJoueur.donnees.Journal;
+import org.Cry_Legende.sHShopJoueur.donnees.Noms;
+import org.Cry_Legende.sHShopJoueur.echanges.Economie;
+import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
+import org.Cry_Legende.sHShopJoueur.stock.Stocks;
 import org.Cry_Legende.sHShopJoueur.objets.LecteurObjet;
 import org.Cry_Legende.sHShopJoueur.objets.MoteurIdentite;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -18,10 +25,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.logging.Level;
 
 /** Shops des joueurs : Coffre boutique, stock par niveau, étiquette sur le coffre, liste « Shops joueurs ». */
-public final class SHShopJoueur extends JavaPlugin {
+public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
     private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml");
@@ -36,6 +45,15 @@ public final class SHShopJoueur extends JavaPlugin {
     private DepotShops depot;
     private Ecrivain ecrivain;
     private Journal journal;
+    private Noms noms;
+    private Stocks stocks;
+    private Economie economie;
+    private ServiceEchanges echanges;
+    private final ExecutorService arrierePlan = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "SHShopJoueur-base");
+        t.setDaemon(true);
+        return t;
+    });
 
     public static SHShopJoueur instance() {
         return instance;
@@ -69,6 +87,26 @@ public final class SHShopJoueur extends JavaPlugin {
         return this.journal;
     }
 
+    public Noms noms() {
+        return this.noms;
+    }
+
+    public Stocks stocks() {
+        return this.stocks;
+    }
+
+    public Economie economie() {
+        return this.economie;
+    }
+
+    public ServiceEchanges echanges() {
+        return this.echanges;
+    }
+
+    public ExecutorService arrierePlan() {
+        return this.arrierePlan;
+    }
+
     @Override
     public void onEnable() {
         instance = this;
@@ -93,16 +131,27 @@ public final class SHShopJoueur extends JavaPlugin {
             for (Shop shop : this.depot.chargerTous()) {
                 this.registre.ajouter(shop);
             }
+            this.stocks = new Stocks(this.lecteur, niveau -> this.settings.niveau(niveau).lignes(),
+                    () -> this.messages.texte("textes.titre-stock", Map.of()));
+            this.stocks.bruts(this.depot.chargerTousLesStocks());
+            this.noms = new Noms(this.base, this.arrierePlan);
+            this.noms.charger();
         } catch (Exception e) {
             getLogger().log(Level.SEVERE, "Base de données injoignable, le plugin s'arrête : " + e.getMessage(), e);
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
         this.journal = new Journal(new File(getDataFolder(), "ventes.log"), this.base, getLogger());
-        this.ecrivain = new Ecrivain(this, this.registre, this.depot, id -> null);
+        this.ecrivain = new Ecrivain(this, this.registre, this.depot, this.stocks::octetsSiCharge);
+        this.stocks.ecrivain(this.ecrivain);
         this.ecrivain.demarrer(this.settings.ecritureSecondes());
+        this.economie = Economie.depuis(getServer());
+        this.echanges = new ServiceEchanges(this.economie, this.stocks, this.lecteur, this.journal, this.noms,
+                this.settings.serveur(), () -> this.settings.ventesPartielles(), getLogger());
+        getServer().getPluginManager().registerEvents(this, this);
         getLogger().info(this.messages.brut("textes.console-pret",
-                Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()))));
+                Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
+                        "economie", this.economie.disponible() ? "oui" : "non")));
     }
 
     @Override
@@ -113,10 +162,18 @@ public final class SHShopJoueur extends JavaPlugin {
         if (this.journal != null) {
             this.journal.close();
         }
+        this.arrierePlan.shutdown();
         if (this.base != null) {
             this.base.close();
         }
         instance = null;
+    }
+
+    @EventHandler
+    public void connexion(PlayerJoinEvent evenement) {
+        if (this.noms != null) {
+            this.noms.vu(evenement.getPlayer().getUniqueId(), evenement.getPlayer().getName());
+        }
     }
 
     /**

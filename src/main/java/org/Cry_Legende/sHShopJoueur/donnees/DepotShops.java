@@ -71,6 +71,21 @@ public final class DepotShops {
         return shop;
     }
 
+    /** Contenu de tous les stocks de ce serveur, en une requête (démarrage). */
+    public java.util.Map<Long, byte[]> chargerTousLesStocks() throws SQLException {
+        java.util.Map<Long, byte[]> stocks = new java.util.HashMap<>();
+        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT st.shop_id, st.contenu FROM "
+                + this.base.table("stock") + " st JOIN " + this.base.table("shops") + " sh ON sh.id = st.shop_id WHERE sh.serveur = ?")) {
+            s.setString(1, this.serveur);
+            try (ResultSet r = s.executeQuery()) {
+                while (r.next()) {
+                    stocks.put(r.getLong(1), r.getBytes(2));
+                }
+            }
+        }
+        return stocks;
+    }
+
     public byte[] chargerStock(long shopId) throws SQLException {
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement(
                 "SELECT contenu FROM " + this.base.table("stock") + " WHERE shop_id = ?")) {

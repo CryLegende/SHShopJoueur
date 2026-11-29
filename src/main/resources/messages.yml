@@ -34,4 +34,5 @@ erreur:
   prix-decimales: "&7Deux chiffres au plus après la virgule."
 
 textes:
-  console-pret: "SHShopJoueur prêt (base : {base}, shops : {shops})"
+  console-pret: "SHShopJoueur prêt (base : {base}, économie : {economie}, shops : {shops})"
+  titre-stock: "&8Stock du shop"

@@ -1,0 +1,242 @@
+package org.Cry_Legende.sHShopJoueur.echanges;
+
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.donnees.Journal;
+import org.Cry_Legende.sHShopJoueur.donnees.Noms;
+import org.Cry_Legende.sHShopJoueur.objets.LecteurObjet;
+import org.Cry_Legende.sHShopJoueur.prix.Lots;
+import org.Cry_Legende.sHShopJoueur.stock.Stock;
+import org.Cry_Legende.sHShopJoueur.stock.Stocks;
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
+import java.util.logging.Logger;
+
+import static org.Cry_Legende.sHShopJoueur.echanges.CalculEchange.Raison;
+
+/**
+ * Achats et ventes. Chaque échange se fait sur le fil du serveur, sous le verrou du shop, dans cet ordre : l'argent de
+ * celui qui paie d'abord, puis les objets, puis l'argent de celui qui est payé. Ce qui ne trouve pas de place revient
+ * d'où il venait et le prix suit la quantité réellement passée.
+ */
+public final class ServiceEchanges {
+
+    /** Prévenu après chaque échange réussi (notifications, étiquette). */
+    public interface Ecouteur {
+        void apres(Shop shop, Journal.Echange echange);
+    }
+
+    public record Resultat(Raison raison, int objets, long prix) {
+
+        public boolean ok() {
+            return this.raison == Raison.OK;
+        }
+
+        static Resultat refus(Raison raison) {
+            return new Resultat(raison, 0, 0);
+        }
+    }
+
+    private final Economie economie;
+    private final Stocks stocks;
+    private final LecteurObjet lecteur;
+    private final Journal journal;
+    private final Noms noms;
+    private final String serveur;
+    private final BooleanSupplier ventesPartielles;
+    private final Logger logger;
+    private final List<Ecouteur> ecouteurs = new CopyOnWriteArrayList<>();
+    private volatile boolean pause;
+
+    public ServiceEchanges(Economie economie, Stocks stocks, LecteurObjet lecteur, Journal journal, Noms noms,
+                           String serveur, BooleanSupplier ventesPartielles, Logger logger) {
+        this.economie = economie;
+        this.stocks = stocks;
+        this.lecteur = lecteur;
+        this.journal = journal;
+        this.noms = noms;
+        this.serveur = serveur;
+        this.ventesPartielles = ventesPartielles;
+        this.logger = logger;
+    }
+
+    public void ecouter(Ecouteur ecouteur) {
+        this.ecouteurs.add(ecouteur);
+    }
+
+    /** Coupe ou rouvre tous les échanges du serveur (commande du staff). */
+    public void pause(boolean enPause) {
+        this.pause = enPause;
+    }
+
+    public boolean enPause() {
+        return this.pause;
+    }
+
+    /** Le client achète « lots » lots au shop. */
+    public Resultat acheter(Player client, Shop shop, int lots) {
+        if (this.pause) {
+            return Resultat.refus(Raison.EN_PAUSE);
+        }
+        if (!this.economie.disponible()) {
+            return Resultat.refus(Raison.ECONOMIE_ABSENTE);
+        }
+        synchronized (shop) {
+            if (client.getUniqueId().equals(shop.proprietaire())) {
+                return Resultat.refus(Raison.PROPRE_SHOP);
+            }
+            Stock stock = this.stocks.stock(shop);
+            ItemStack modele = modele(shop);
+            int stockObjets = stock.compter(shop.identite());
+            int placeClient = place(client.getInventory(), modele);
+            CalculEchange.Decision d = CalculEchange.achat(shop, lots, stockObjets, placeClient,
+                    this.economie.solde(client), this.ventesPartielles.getAsBoolean());
+            if (!d.ok()) {
+                return Resultat.refus(d.raison());
+            }
+            if (!this.economie.retirer(client, d.prix())) {
+                return Resultat.refus(Raison.ARGENT_CLIENT);
+            }
+            List<ItemStack> pris = stock.retirer(shop.identite(), d.objets());
+            int donnes = 0;
+            for (ItemStack objet : pris) {
+                Map<Integer, ItemStack> reste = client.getInventory().addItem(objet.clone());
+                int nonDonnes = reste.values().stream().mapToInt(ItemStack::getAmount).sum();
+                donnes += objet.getAmount() - nonDonnes;
+                for (ItemStack retour : reste.values()) {
+                    stock.ajouter(retour);
+                }
+            }
+            long prix = donnes == d.objets() ? d.prix() : Lots.prix(shop.prixVente(), shop.lot(), donnes);
+            if (prix < d.prix()) {
+                this.economie.deposer(client, d.prix() - prix);
+            }
+            OfflinePlayer proprietaire = Bukkit.getOfflinePlayer(shop.proprietaire());
+            if (!this.economie.deposer(proprietaire, prix)) {
+                this.logger.severe("Argent non versé au propriétaire du shop " + shop.id() + " (" + prix
+                        + " centimes) après un achat de " + client.getName() + " : à rembourser à la main.");
+            }
+            this.stocks.marquer(shop);
+            terminer(shop, client, true, donnes, prix, modele);
+            return new Resultat(Raison.OK, donnes, prix);
+        }
+    }
+
+    /** Le client vend « lots » lots au shop. */
+    public Resultat vendre(Player client, Shop shop, int lots) {
+        if (this.pause) {
+            return Resultat.refus(Raison.EN_PAUSE);
+        }
+        if (!this.economie.disponible()) {
+            return Resultat.refus(Raison.ECONOMIE_ABSENTE);
+        }
+        synchronized (shop) {
+            if (client.getUniqueId().equals(shop.proprietaire())) {
+                return Resultat.refus(Raison.PROPRE_SHOP);
+            }
+            Stock stock = this.stocks.stock(shop);
+            ItemStack modele = modele(shop);
+            OfflinePlayer proprietaire = Bukkit.getOfflinePlayer(shop.proprietaire());
+            int objetsClient = compter(client.getInventory(), shop.identite());
+            CalculEchange.Decision d = CalculEchange.vente(shop, lots, objetsClient, stock.place(modele),
+                    this.economie.solde(proprietaire), this.ventesPartielles.getAsBoolean());
+            if (!d.ok()) {
+                return Resultat.refus(d.raison());
+            }
+            if (!this.economie.retirer(proprietaire, d.prix())) {
+                return Resultat.refus(Raison.ARGENT_PROPRIETAIRE);
+            }
+            List<ItemStack> pris = retirer(client.getInventory(), shop.identite(), d.objets());
+            int ranges = 0;
+            for (ItemStack objet : pris) {
+                int reste = stock.ajouter(objet);
+                ranges += objet.getAmount() - reste;
+                if (reste > 0) {
+                    client.getInventory().addItem(objet.asQuantity(reste));
+                }
+            }
+            long prix = ranges == d.objets() ? d.prix() : Lots.prix(shop.prixRachat(), shop.lot(), ranges);
+            if (prix < d.prix()) {
+                this.economie.deposer(proprietaire, d.prix() - prix);
+            }
+            if (!this.economie.deposer(client, prix)) {
+                this.logger.severe("Argent non versé à " + client.getName() + " après une vente au shop " + shop.id()
+                        + " (" + prix + " centimes) : à rembourser à la main.");
+            }
+            this.stocks.marquer(shop);
+            terminer(shop, client, false, ranges, prix, modele);
+            return new Resultat(Raison.OK, ranges, prix);
+        }
+    }
+
+    private void terminer(Shop shop, Player client, boolean achat, int objets, long prix, ItemStack modele) {
+        if (objets <= 0) {
+            return;
+        }
+        Journal.Echange echange = new Journal.Echange(System.currentTimeMillis(), this.serveur, shop.id(),
+                client.getUniqueId(), client.getName(), shop.proprietaire(), this.noms.nom(shop.proprietaire()), achat,
+                objets, prix, shop.identite(), PlainTextComponentSerializer.plainText().serialize(modele.effectiveName()),
+                shop.bloc());
+        this.journal.echange(echange);
+        for (Ecouteur ecouteur : this.ecouteurs) {
+            ecouteur.apres(shop, echange);
+        }
+    }
+
+    /** L'objet du shop tel qu'il a été choisi (sa quantité vaut 1). */
+    public static ItemStack modele(Shop shop) {
+        return ItemStack.deserializeBytes(shop.objet());
+    }
+
+    /** Place libre pour cet objet dans l'inventaire (sans l'armure ni la seconde main). */
+    private static int place(PlayerInventory inventaire, ItemStack modele) {
+        int place = 0;
+        int max = modele.getMaxStackSize();
+        for (ItemStack objet : inventaire.getStorageContents()) {
+            if (objet == null || objet.isEmpty()) {
+                place += max;
+            } else if (objet.isSimilar(modele)) {
+                place += Math.max(0, max - objet.getAmount());
+            }
+        }
+        return place;
+    }
+
+    private int compter(PlayerInventory inventaire, String identite) {
+        int total = 0;
+        for (ItemStack objet : inventaire.getStorageContents()) {
+            if (objet != null && !objet.isEmpty() && this.lecteur.identite(objet).cle().equals(identite)) {
+                total += objet.getAmount();
+            }
+        }
+        return total;
+    }
+
+    /** Retire de l'inventaire « quantite » objets de cette identité et les rend. */
+    private List<ItemStack> retirer(PlayerInventory inventaire, String identite, int quantite) {
+        List<ItemStack> pris = new ArrayList<>();
+        ItemStack[] contenu = inventaire.getStorageContents();
+        int reste = quantite;
+        for (int i = 0; i < contenu.length && reste > 0; i++) {
+            ItemStack objet = contenu[i];
+            if (objet == null || objet.isEmpty() || !this.lecteur.identite(objet).cle().equals(identite)) {
+                continue;
+            }
+            int n = Math.min(reste, objet.getAmount());
+            pris.add(objet.asQuantity(n));
+            reste -= n;
+            contenu[i] = objet.getAmount() == n ? null : objet.asQuantity(objet.getAmount() - n);
+        }
+        inventaire.setStorageContents(contenu);
+        return pris;
+    }
+}
