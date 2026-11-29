@@ -1,0 +1,155 @@
+# ======================================================================== #
+# Catégories de « Shops joueurs » (bouton « Par catégorie »).
+# Un objet va dans la première catégorie qui le reconnaît, dans l'ordre du fichier :
+#   familles         familles d'objets.yml (objets SkyHand)
+#   objets           noms d'objets du jeu, * pour « n'importe quoi » (ex. "*_ORE")
+#   tous-les-blocs   tous les blocs qui restent
+#   tout-le-reste    tout ce qui reste (à mettre en dernier)
+# Rechargé par /shsj reload.
+# ======================================================================== #
+
+categories:
+  skyhand:
+    nom: "&6Objets SkyHand"
+    icone: TRIPWIRE_HOOK
+    familles:
+      - cles
+      - lucky-blocks
+      - spawners
+      - fioles-xp
+      - fioles-xp-enchantements
+      - cheques
+      - coffres-ameliores
+      - sellsticks
+      - bons
+      - bons-crazyvouchers
+      - livres-mysteres
+      - etiquettes
+      - blocs-decoratifs
+      - anciennes-decorations
+  equipement:
+    nom: "&dOutils et armures"
+    icone: DIAMOND_SWORD
+    objets:
+      - "*_SWORD"
+      - "*_PICKAXE"
+      - "*_AXE"
+      - "*_SHOVEL"
+      - "*_HOE"
+      - "*_HELMET"
+      - "*_CHESTPLATE"
+      - "*_LEGGINGS"
+      - "*_BOOTS"
+      - "BOW"
+      - "CROSSBOW"
+      - "TRIDENT"
+      - "SHIELD"
+      - "ELYTRA"
+      - "MACE"
+      - "FISHING_ROD"
+  minerais:
+    nom: "&bMinerais et métaux"
+    icone: DIAMOND
+    objets:
+      - "*_ORE"
+      - "RAW_*"
+      - "*_INGOT"
+      - "*_NUGGET"
+      - "DIAMOND"
+      - "DIAMOND_BLOCK"
+      - "EMERALD"
+      - "EMERALD_BLOCK"
+      - "COAL"
+      - "COAL_BLOCK"
+      - "CHARCOAL"
+      - "LAPIS_LAZULI"
+      - "LAPIS_BLOCK"
+      - "REDSTONE"
+      - "REDSTONE_BLOCK"
+      - "QUARTZ"
+      - "QUARTZ_BLOCK"
+      - "AMETHYST_SHARD"
+      - "NETHERITE_SCRAP"
+      - "NETHERITE_BLOCK"
+      - "ANCIENT_DEBRIS"
+      - "IRON_BLOCK"
+      - "GOLD_BLOCK"
+      - "COPPER_BLOCK"
+  agriculture:
+    nom: "&aAgriculture et bois"
+    icone: WHEAT
+    objets:
+      - "WHEAT*"
+      - "*_SEEDS"
+      - "CARROT"
+      - "POTATO"
+      - "BEETROOT"
+      - "MELON*"
+      - "PUMPKIN*"
+      - "SUGAR_CANE"
+      - "CACTUS"
+      - "BAMBOO*"
+      - "COCOA_BEANS"
+      - "NETHER_WART"
+      - "*_BERRIES"
+      - "KELP"
+      - "HAY_BLOCK"
+      - "APPLE"
+      - "*_SAPLING"
+      - "*_LOG"
+      - "*_WOOD"
+      - "*_PLANKS"
+      - "*_STEM"
+      - "*_HYPHAE"
+  mobs:
+    nom: "&cButin des mobs"
+    icone: BONE
+    objets:
+      - "ROTTEN_FLESH"
+      - "BONE*"
+      - "STRING"
+      - "SPIDER_EYE"
+      - "GUNPOWDER"
+      - "ENDER_PEARL"
+      - "BLAZE_ROD"
+      - "BLAZE_POWDER"
+      - "GHAST_TEAR"
+      - "SLIME_BALL"
+      - "MAGMA_CREAM"
+      - "LEATHER"
+      - "FEATHER"
+      - "PHANTOM_MEMBRANE"
+      - "SHULKER_SHELL"
+      - "PRISMARINE_*"
+      - "INK_SAC"
+      - "GLOW_INK_SAC"
+      - "RABBIT_HIDE"
+      - "BREEZE_ROD"
+      - "*_BEEF"
+      - "BEEF"
+      - "PORKCHOP"
+      - "*_PORKCHOP"
+      - "CHICKEN"
+      - "*_CHICKEN"
+      - "MUTTON"
+      - "*_MUTTON"
+  magie:
+    nom: "&5Potions et enchantements"
+    icone: ENCHANTED_BOOK
+    familles:
+      - livres-enchantements
+    objets:
+      - "POTION"
+      - "SPLASH_POTION"
+      - "LINGERING_POTION"
+      - "ENCHANTED_BOOK"
+      - "EXPERIENCE_BOTTLE"
+      - "TIPPED_ARROW"
+  blocs:
+    nom: "&7Blocs"
+    icone: STONE_BRICKS
+    tous-les-blocs: true
+  divers:
+    nom: "&fDivers"
+    icone: CHEST
+    tout-le-reste: true

@@ -149,6 +149,12 @@ public final class Etiquettes implements Listener {
         }
     }
 
+    /** Contenu connu de l'étiquette d'un shop (états de vente et de rachat), ou null s'il n'a pas encore été dessiné. */
+    public Composition.Contenu contenu(long shopId) {
+        Vue vue = this.vues.get(shopId);
+        return vue == null ? null : vue.contenu;
+    }
+
     /** Vrai si l'étiquette connue de ce shop montre une rupture, un stock plein ou plus de SHCoins pour racheter. */
     public boolean aVoir(long shopId) {
         Vue vue = this.vues.get(shopId);

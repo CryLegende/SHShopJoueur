@@ -65,6 +65,10 @@ coffre:
       ECHO_SHARD: 1
     shcoins: 0
 
+# Stand du spawn : blocs (monde, x, y, z) qui proposent d'obtenir un Coffre boutique au prix ci-dessus.
+stand:
+  blocs: []
+
 # Niveaux du Coffre boutique : lignes de stock, coût pour y passer (en SHCoins) et couleur de la jauge.
 niveaux:
   1:

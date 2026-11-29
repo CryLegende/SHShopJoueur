@@ -140,6 +140,11 @@ public final class Composition {
         return ligne.build();
     }
 
+    /** Couleur d'un segment (nom du jeu ou #rrggbb), pour les menus. */
+    public static TextColor couleurPublique(String nom) {
+        return couleur(nom);
+    }
+
     static TextColor couleur(String nom) {
         if (nom != null && nom.startsWith("#")) {
             TextColor hex = TextColor.fromHexString(nom);

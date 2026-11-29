@@ -20,7 +20,7 @@ import java.util.Map;
 public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, boolean ventesPartielles,
                        long confirmationCentimes, boolean rachatPlafonne, PrixCoffre prixCoffre, List<Niveau> niveaux,
                        int etiquettesDistance, double echelle, double echelleDouble, double echelleMinimum,
-                       int lignesNom, int ecritureSecondes, int balayageTicks, Sons sons) {
+                       int lignesNom, int ecritureSecondes, int balayageTicks, Sons sons, java.util.Set<String> standBlocs) {
 
     /** Un son de la charte SkyHand ; sans nom, il est coupé. */
     public record Son(Key cle, float volume, float hauteur) {
@@ -92,7 +92,26 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
                 positif(c, "etiquettes.lignes-nom"),
                 positif(c, "ecriture.secondes"),
                 positif(c, "entonnoirs.balayage-ticks"),
-                new Sons(son(c, "validation"), son(c, "refus"), son(c, "clic"), son(c, "navigation")));
+                new Sons(son(c, "validation"), son(c, "refus"), son(c, "clic"), son(c, "navigation")),
+                standBlocs(c));
+    }
+
+    /** Blocs du stand : « monde, x, y, z » (espaces facultatives). */
+    private static java.util.Set<String> standBlocs(ConfigurationSection c) {
+        java.util.Set<String> blocs = new java.util.HashSet<>();
+        for (String bloc : c.getStringList("stand.blocs")) {
+            String[] m = bloc.split(",");
+            if (m.length != 4) {
+                throw new IllegalArgumentException("stand.blocs : « monde, x, y, z » attendu, « " + bloc + " » lu");
+            }
+            try {
+                blocs.add(m[0].trim() + "," + Integer.parseInt(m[1].trim()) + "," + Integer.parseInt(m[2].trim()) + ","
+                        + Integer.parseInt(m[3].trim()));
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("stand.blocs : coordonnées entières attendues, « " + bloc + " » lu");
+            }
+        }
+        return java.util.Set.copyOf(blocs);
     }
 
     private static Son son(ConfigurationSection c, String nom) {

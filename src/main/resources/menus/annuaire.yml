@@ -1,0 +1,36 @@
+# ======================================================================== #
+# « Shops joueurs » : liste des objets de tous les shops (6 lignes, les 45 premières cases pour les objets).
+# Les textes sont dans messages.yml (menus.annuaire, menus.objet, menus.categories). Rechargé par /shsj reload.
+# ======================================================================== #
+
+lignes: 6
+fond: BLACK_STAINED_GLASS_PANE
+
+boutons:
+  # Page précédente / suivante
+  precedent:
+    case: 45
+    objet: ARROW
+  suivant:
+    case: 53
+    objet: ARROW
+  # Les objets rangés par type
+  categories:
+    case: 47
+    objet: BOOKSHELF
+  # Un objet par son nom
+  chercher:
+    case: 48
+    objet: OAK_SIGN
+  # Obtenir un Coffre boutique
+  coffre:
+    case: 49
+    objet: CHEST
+  # Les objets les plus échangés : un clic emmène devant le meilleur shop
+  rapide:
+    case: 51
+    objet: EMERALD
+  # Revenir à la liste
+  retour:
+    case: 46
+    objet: SPECTRAL_ARROW

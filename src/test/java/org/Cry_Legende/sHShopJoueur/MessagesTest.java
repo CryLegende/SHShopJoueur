@@ -11,7 +11,8 @@ class MessagesTest {
     /** Un fichier livré illisible rendrait tous les messages vides sans autre signe. */
     @Test
     void lesFichiersLivresSontLisibles() throws Exception {
-        for (String fichier : java.util.List.of("/messages.yml", "/config.yml", "/objets.yml", "/menus/boutique.yml", "/menus/mon-shop.yml")) {
+        for (String fichier : java.util.List.of("/messages.yml", "/config.yml", "/objets.yml", "/menus/boutique.yml", "/menus/mon-shop.yml",
+                "/menus/annuaire.yml", "/categories.yml")) {
             String texte = new String(MessagesTest.class.getResourceAsStream(fichier).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             new org.bukkit.configuration.file.YamlConfiguration().loadFromString(texte);
         }

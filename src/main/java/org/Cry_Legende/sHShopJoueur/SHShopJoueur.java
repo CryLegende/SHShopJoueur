@@ -51,7 +51,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
     private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml",
-            "assets/noms.yml", "assets/largeurs.yml", "assets/icones.yml");
+            "assets/noms.yml", "assets/largeurs.yml", "assets/icones.yml", "categories.yml", "menus/annuaire.yml");
 
     private static SHShopJoueur instance;
 
@@ -59,6 +59,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile Messages messages;
     private volatile ConfigBoutique configBoutique;
     private volatile ConfigMenu configMonShop;
+    private volatile ConfigMenu configAnnuaire;
+    private volatile org.Cry_Legende.sHShopJoueur.annuaire.Categories categories;
+    private org.Cry_Legende.sHShopJoueur.annuaire.Annuaire annuaire;
+    private org.Cry_Legende.sHShopJoueur.annuaire.Teleportation teleportation;
+    private org.Cry_Legende.sHShopJoueur.annuaire.Stand stand;
     private volatile org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nomsFrancais;
     private volatile org.Cry_Legende.sHShopJoueur.etiquette.Largeurs largeurs;
     private volatile org.Cry_Legende.sHShopJoueur.objets.Icones icones;
@@ -158,6 +163,26 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     public ConfigMenu configMonShop() {
         return this.configMonShop;
+    }
+
+    public ConfigMenu configAnnuaire() {
+        return this.configAnnuaire;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.annuaire.Categories categories() {
+        return this.categories;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.annuaire.Annuaire annuaire() {
+        return this.annuaire;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.annuaire.Teleportation teleportation() {
+        return this.teleportation;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.annuaire.Stand stand() {
+        return this.stand;
     }
 
     public org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nomsFrancais() {
@@ -310,6 +335,21 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.echanges.ecouter((shop, echange) -> this.etiquettes.redessiner(shop));
         this.stocks.surChangement(shop -> this.etiquettes.redessiner(shop));
         this.etiquettes.demarrer();
+        this.annuaire = new org.Cry_Legende.sHShopJoueur.annuaire.Annuaire(this,
+                new org.Cry_Legende.sHShopJoueur.donnees.DepotStats(this.base, this.settings.serveur()));
+        this.annuaire.demarrer();
+        this.teleportation = new org.Cry_Legende.sHShopJoueur.annuaire.Teleportation(this);
+        this.stand = new org.Cry_Legende.sHShopJoueur.annuaire.Stand(this);
+        getServer().getPluginManager().registerEvents(this.stand, this);
+        getCommand("shopsjoueurs").setExecutor((expediteur, commande, etiquette, arguments) -> {
+            if (!(expediteur instanceof org.bukkit.entity.Player joueur)) {
+                this.messages.envoyer(expediteur, "erreur.console");
+                return true;
+            }
+            new org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire(this, joueur,
+                    org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire.Mode.POPULAIRE, null, 0).ouvrir(joueur);
+            return true;
+        });
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
@@ -471,6 +511,24 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("assets : " + e.getMessage(), e);
         }
+        ConfigMenu nouvelAnnuaire;
+        org.Cry_Legende.sHShopJoueur.annuaire.Categories nouvellesCategories;
+        try (InputStream copie = getResource("menus/annuaire.yml"); InputStream copieCategories = getResource("categories.yml")) {
+            YamlConfiguration fichier = new YamlConfiguration();
+            fichier.load(new File(getDataFolder(), "menus/annuaire.yml"));
+            if (copie != null) {
+                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
+            }
+            nouvelAnnuaire = ConfigMenu.lire(fichier, org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire.BOUTONS);
+            YamlConfiguration categoriesFichier = new YamlConfiguration();
+            categoriesFichier.load(new File(getDataFolder(), "categories.yml"));
+            nouvellesCategories = org.Cry_Legende.sHShopJoueur.annuaire.Categories.lire(categoriesFichier, nom -> {
+                org.bukkit.Material materiau = org.bukkit.Material.matchMaterial(nom);
+                return materiau != null && materiau.isBlock();
+            });
+        } catch (Exception e) {
+            throw new Exception("menus/annuaire.yml ou categories.yml : " + e.getMessage(), e);
+        }
         MoteurIdentite moteur;
         try (InputStreamReader lecteurFichier = new InputStreamReader(
                 Files.newInputStream(new File(getDataFolder(), "objets.yml").toPath()), StandardCharsets.UTF_8)) {
@@ -493,6 +551,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             this.etiquettes.toutRedessiner();
         }
         this.configMonShop = nouveauMonShop;
+        this.configAnnuaire = nouvelAnnuaire;
+        this.categories = nouvellesCategories;
+        if (this.annuaire != null) {
+            this.annuaire.oublierNoms();
+        }
         if (this.lecteur == null) {
             this.lecteur = new LecteurObjet(moteur);
         } else {

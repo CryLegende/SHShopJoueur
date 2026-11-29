@@ -22,6 +22,7 @@ succes:
   niveau: "&7Votre shop passe au niveau &a{romain}&7, avec &f{lignes} &7lignes de stock &8• &c-{cout} SHCoins"
   shop-retire-chef: "&7Shop de &f{proprietaire} &7retiré de votre île, tout ce qu'il contenait lui revient."
   direct-active: "&7Messages de vente en direct &aACTIVÉS&7."
+  coffre-obtenu: "&7Vous avez un &6Coffre boutique &8• &f-{prix}&7. Posez-le sur votre île pour ouvrir un shop."
   objets-rendus: "&7Vous récupérez &f{objets} &7objets de vos shops."
   prix-changes: "&7Nouveaux prix enregistrés pour votre shop de &a{objet}&7."
   achat: "&7Vous avez acheté &f{objets} {objet} &7à {proprietaire} &8• &c-{prix} SHCoins"
@@ -75,6 +76,8 @@ erreur:
   base: "&7L'enregistrement a &céchoué&7, réessayez dans un instant."
   pas-un-coffre-boutique: "&7Choisissez l'objet à vendre, &cpas un Coffre boutique&7."
   objet-introuvable: "&7Aucun objet ne s'appelle &c{saisie}&7."
+  coffre-prix: "&7Un Coffre boutique coûte &c{prix}&7."
+  inventaire-plein: "&7Votre inventaire est &cplein&7."
   ile-fermee: "&7L'île de ce shop est &cfermée aux visiteurs&7."
   pas-de-place-devant: "&7Pas de place pour arriver devant ce shop, &crien n'a bougé&7."
   echange: "{raison}&7."
@@ -142,6 +145,58 @@ menus:
       - "&eCliquez pour vendre"
     impossible-description:
       - "{raison}"
+  annuaire:
+    titre: "&8Shops joueurs"
+    titre-categorie: "&8Shops joueurs, {categorie}"
+    titre-rapide: "&8Achat et vente rapides"
+    titre-recherche: "&8Recherche « {texte} »"
+    ligne-vente: "&7Vend dès &a{prix} &7l'unité &8({n} shops)"
+    ligne-rachat: "&7Rachète jusqu'à &b{prix} &7l'unité &8({n} shops)"
+    ligne-aucun: "&8Aucun shop ouvert pour l'instant"
+    ligne-achats: "&7Acheté &f{achats} &7fois cette semaine"
+    ligne-clic: "&eCliquez pour voir les shops"
+    ligne-rapide-achat: "&eClic gauche &7acheter au meilleur prix"
+    ligne-rapide-vente: "&eClic droit &7vendre au meilleur prix"
+    precedent-nom: "&ePage précédente"
+    suivant-nom: "&ePage suivante"
+    categories-nom: "&6&lPar catégorie"
+    categories-description:
+      - "&7Les objets rangés par type."
+    rapide-nom: "&a&lAchat et vente rapides"
+    rapide-description:
+      - "&7Les objets les plus échangés."
+      - "&7Un clic vous emmène devant le"
+      - "&7meilleur shop, son menu ouvert."
+    chercher-nom: "&e&lChercher"
+    chercher-description:
+      - "&7Un objet par son nom."
+    coffre-nom: "&6&lObtenir un Coffre boutique"
+    retour-nom: "&7Retour"
+    vide: "&7Aucun objet ici pour l'instant."
+  objet:
+    titre: "&8Les shops de cet objet"
+    shop-nom: "&fShop de {proprietaire}"
+    shop-vend: "&7Vend &f{lot} &7pour &a{prix} SHCoins"
+    shop-rachete: "&7Rachète &f{lot} &7pour &b{prix} SHCoins"
+    shop-unitaire: "&8  soit {unitaire} l'unité"
+    shop-rupture: "&cRupture de stock"
+    shop-plein: "&6Ne rachète plus pour l'instant"
+    shop-clic: "&eCliquez pour y aller"
+  categories:
+    titre: "&8Par catégorie"
+    description:
+      - "&f{n} &7objets"
+  stand:
+    description:
+      - "&7Posez-le sur votre île pour"
+      - "&7ouvrir un shop joueur."
+      - ""
+      - "&7Prix &f{prix}"
+      - ""
+      - "&eCliquez pour l'obtenir"
+    gratuit: "gratuit"
+    question: "&fObtenir un Coffre boutique pour &e{prix} &f?"
+    oui: "&a&lObtenir"
   mon-shop:
     titre: "&8Mon shop"
     infos-nom: "&f{objet}"
@@ -223,6 +278,11 @@ dialogues:
     oui-vide: "&c&lFermer et ramasser"
     oui-plein: "&c&lTout récupérer et fermer"
     non: "&7&lAnnuler"
+  recherche-annuaire:
+    lignes:
+      - "&7&l« &6&lSkyHand &8&l»"
+      - "&fChercher dans les shops"
+      - "&7Tapez le nom d'un objet, par exemple « terre » ou « clé »."
   confirmation:
     titre: "&7&l« &6&lSkyHand &8&l»"
     achat: "&fAcheter &a{objets} {objet} &fpour &c{prix} SHCoins &f?"
