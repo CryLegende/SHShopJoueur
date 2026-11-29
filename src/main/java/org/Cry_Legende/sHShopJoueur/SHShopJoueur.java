@@ -80,6 +80,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private final Registre registre = new Registre();
     private LecteurObjet lecteur;
     private BaseDeDonnees base;
+    private volatile org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration reglagesMigration;
+    private org.Cry_Legende.sHShopJoueur.migration.AnnoncesMigration annoncesMigration;
+    private org.Cry_Legende.sHShopJoueur.migration.Conversion conversion;
     private DepotShops depot;
     private Ecrivain ecrivain;
     private Journal journal;
@@ -235,6 +238,23 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     public Fermeture fermeture() {
         return this.fermeture;
+    }
+
+    public BaseDeDonnees base() {
+        return this.base;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration reglagesMigration() {
+        return this.reglagesMigration;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.migration.AnnoncesMigration annoncesMigration() {
+        return this.annoncesMigration;
+    }
+
+    /** La reprise des shops ChestShop, ou null quand ChestShop n'est pas là. */
+    public org.Cry_Legende.sHShopJoueur.migration.Conversion conversion() {
+        return this.conversion;
     }
 
     public Restitution restitution() {
@@ -402,9 +422,34 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new org.Cry_Legende.sHShopJoueur.integration.Placeholders(this).register();
         }
+        demarrerMigration();
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
+    }
+
+    /**
+     * Reprise des shops ChestShop : les shops restés entre les deux étapes sont finis à chaque démarrage ; la reprise
+     * elle-même demande ChestShop (lancée par /shshopjoueur migration start, ou seule si migration.auto).
+     */
+    private void demarrerMigration() {
+        org.Cry_Legende.sHShopJoueur.donnees.DepotMigration depotMigration =
+                new org.Cry_Legende.sHShopJoueur.donnees.DepotMigration(this.base, this.settings.serveur());
+        this.annoncesMigration = new org.Cry_Legende.sHShopJoueur.migration.AnnoncesMigration(this, depotMigration);
+        getServer().getPluginManager().registerEvents(this.annoncesMigration, this);
+        new org.Cry_Legende.sHShopJoueur.migration.Reprise(this, depotMigration).lancer();
+        if (getServer().getPluginManager().isPluginEnabled("ChestShop")) {
+            try {
+                this.conversion = new org.Cry_Legende.sHShopJoueur.migration.Conversion(this, depotMigration);
+                getServer().getPluginManager().registerEvents(this.conversion, this);
+                if (this.reglagesMigration.auto()) {
+                    getServer().getScheduler().runTaskLater(this, () -> this.conversion.demarrer(getServer().getConsoleSender()), 100L);
+                }
+            } catch (LinkageError e) {
+                getLogger().warning("ChestShop sans les classes attendues : pas de reprise de ses shops (" + e.getMessage() + ")");
+                this.conversion = null;
+            }
+        }
     }
 
     /** Chaque étape de l'arrêt se fait même si la précédente a échoué (la base se ferme toujours en dernier). */
@@ -418,6 +463,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                         || titulaire instanceof org.Cry_Legende.sHShopJoueur.stock.Stock) {
                     joueur.closeInventory();
                 }
+            }
+        });
+        arreter("reprise ChestShop", () -> {
+            if (this.conversion != null) {
+                this.conversion.arreter();
             }
         });
         arreter("étiquettes", () -> {
@@ -601,6 +651,12 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("categories.yml : " + e.getMessage(), e);
         }
+        org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration nouvelleMigration;
+        try {
+            nouvelleMigration = org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration.lire(config.getConfigurationSection("migration"));
+        } catch (IllegalArgumentException e) {
+            throw new Exception("config.yml : " + e.getMessage(), e);
+        }
         MoteurIdentite moteur;
         try (InputStreamReader lecteurFichier = new InputStreamReader(
                 Files.newInputStream(new File(getDataFolder(), "objets.yml").toPath()), StandardCharsets.UTF_8)) {
@@ -623,6 +679,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             this.etiquettes.toutRedessiner();
         }
         this.configMonShop = nouveauMonShop;
+        this.reglagesMigration = nouvelleMigration;
         this.configMesShops = nouveauMesShops;
         this.configAnnuaire = nouvelAnnuaire;
         this.categories = nouvellesCategories;

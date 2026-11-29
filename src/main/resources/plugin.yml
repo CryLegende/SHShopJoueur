@@ -7,7 +7,7 @@ description: "Shops joueurs : Coffre boutique, stock par niveau, étiquette sur 
 # Vault : argent des échanges ; SuperiorSkyblock2 : droits d'île ; PlaceholderAPI : placeholders ;
 # ShopGUIPlus : prix de référence du /shop ; ChestShop : lecture des anciens shops pendant la conversion ;
 # AdvancedChests : reconnaître les coffres améliorés ; SHWorldEditJoueur : /cut sur un Coffre boutique.
-softdepend: [Vault, SuperiorSkyblock2, PlaceholderAPI, ShopGUIPlus, ChestShop, AdvancedChests, SHWorldEditJoueur]
+softdepend: [Vault, SuperiorSkyblock2, PlaceholderAPI, ShopGUIPlus, ChestShop, SHCoffres, AdvancedChests, SHWorldEditJoueur]
 # Chargées par Paper dans le classloader du plugin.
 libraries:
   - com.zaxxer:HikariCP:5.1.0

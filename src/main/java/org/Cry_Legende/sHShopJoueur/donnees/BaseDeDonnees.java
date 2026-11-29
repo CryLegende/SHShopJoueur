@@ -100,6 +100,14 @@ public final class BaseDeDonnees implements AutoCloseable {
                         + "alerte_stock TINYINT NOT NULL DEFAULT 1, resume_connexion TINYINT NOT NULL DEFAULT 1, "
                         + "derniere_connexion DATETIME NULL) CHARACTER SET utf8mb4",
                 "CREATE TABLE IF NOT EXISTS " + p + "noms (uuid CHAR(36) PRIMARY KEY, nom VARCHAR(16) NOT NULL, "
-                        + "vu_le DATETIME NOT NULL) CHARACTER SET utf8mb4");
+                        + "vu_le DATETIME NOT NULL) CHARACTER SET utf8mb4",
+                // reprise des shops ChestShop : une ligne par pancarte (son lieu), et où en est sa reprise
+                "CREATE TABLE IF NOT EXISTS " + p + "migration (id BIGINT AUTO_INCREMENT PRIMARY KEY, serveur VARCHAR(32) NOT NULL, "
+                        + "monde VARCHAR(64) NOT NULL, x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, shop_id BIGINT NULL, "
+                        + "etat VARCHAR(12) NOT NULL, raison VARCHAR(32) NULL, proprietaire CHAR(36) NULL, objet VARCHAR(64) NULL, "
+                        + "empreinte CHAR(40) NULL, objets_avant INT NOT NULL DEFAULT 0, objets_stock INT NOT NULL DEFAULT 0, "
+                        + "objets_retour INT NOT NULL DEFAULT 0, pancarte MEDIUMTEXT NULL, annonce TINYINT NOT NULL DEFAULT 0, "
+                        + "cree_le DATETIME NOT NULL, modifie_le DATETIME NOT NULL, UNIQUE KEY lieu (serveur, monde, x, y, z), "
+                        + "KEY proprietaire (proprietaire), KEY etat (etat)) CHARACTER SET utf8mb4");
     }
 }

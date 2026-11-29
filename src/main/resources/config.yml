@@ -132,6 +132,23 @@ sons:
     volume: 0.8
     hauteur: 1.0
 
+# Reprise des anciens shops ChestShop (bascule) : /shshopjoueur migration <start|status|report>.
+# Chaque pancarte devient un shop sur le même coffre (stock, prix, lot, entonnoirs) ; les pancartes posées sur un
+# coffre amélioré ou collecteur restent telles quelles. Le rapport est écrit dans plugins/SHShopJoueur/migration/.
+migration:
+  # Lancer la reprise seule au démarrage quand ChestShop est là
+  auto: false
+  # Temps de serveur donné à la reprise à chaque tick, en millisecondes (1 à 40)
+  ms-par-tick: 4
+  # Chunks chargés en même temps pour la reprise (1 à 32)
+  chunks-en-meme-temps: 4
+  # Journal de ChestShop : pancartes encore en place, échanges repris dans l'historique
+  journal: plugins/ChestShop/ChestShop.log
+  # Positions en plus, une par ligne « monde x y z » (scan des régions avant la bascule) ; absent = ignoré
+  positions: plugins/SHShopJoueur/migration/positions.txt
+  # Jours d'échanges ChestShop repris dans l'historique et le classement (0 = aucun)
+  historique-jours: 30
+
 ecriture:
   # Délai entre deux enregistrements des shops modifiés, en secondes.
   secondes: 2

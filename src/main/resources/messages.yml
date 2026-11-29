@@ -16,6 +16,7 @@ couleurs:
 
 succes:
   rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
+  migration-lancee: "&7Reprise des shops ChestShop lancée &8• &f{pancartes} &7pancartes dans &f{chunks} &7chunks."
   shop-ouvert: "&7Votre shop de &a{objet} &7est ouvert. Clic droit sur le coffre pour ranger le stock, accroupi et clic droit pour le régler."
   shop-reinstalle: "&7Votre shop de &a{objet} &7est rouvert ici, avec les mêmes prix."
   shop-ferme: "&7Shop de &f{objet} &7fermé, le Coffre boutique niveau &a{romain} &7vous revient avec ses réglages."
@@ -33,6 +34,28 @@ succes:
 
 info:
   usage: "&7Utilisation &e{usage}&7."
+  migration-etat: "&7Reprise ChestShop en cours &f{en-cours} &8• &7chunks restants &f{chunks} &8• &7pancartes &f{pancartes} &8• &areprises {finis} &8• &7laissées {laisses} &8• &céchecs {echecs} &8• &6à vérifier {doutes}"
+  migration-rapport: "&7Rapport de reprise &f{fichier} &8• &areprises {finis} &8• &7laissées {laisses} &8• &céchecs {echecs} &8• &6à vérifier {doutes} &8• &7en cours {ecrits}"
+  migration:
+    titre: "&7Vos anciens shops ChestShop sont devenus des &6Coffres boutique&7."
+    repris: "&f{n} &7shops repris avec leur stock, leurs prix et leurs entonnoirs &8(/shopsjoueurs, Mes shops)"
+    repris-un: "&f1 &7shop repris avec son stock, ses prix et ses entonnoirs &8(/shopsjoueurs, Mes shops)"
+    laisse: "&7Le shop &f{objet} &7en &f{x}, {y}, {z} &7n'a pas été repris ({raison}), refaites-le avec un Coffre boutique."
+    doute: "&7Le shop &f{objet} &7en &f{x}, {y}, {z} &7est en pause, le staff le vérifie."
+    retours: "&7Ce qui n'était pas l'objet d'un shop vous attend dans « Objets à récupérer » &8(Mes shops)&7."
+    raisons:
+      coffre-ameliore: "coffre amélioré"
+      admin: "shop du serveur"
+      proprietaire-inconnu: "propriétaire inconnu"
+      objet-illisible: "objet illisible"
+      sans-prix: "sans prix"
+      sans-coffre: "pas de coffre"
+      conteneur: "ce bloc ne porte pas de shop"
+      deja-un-shop: "déjà un shop sur ce coffre"
+      quantite: "quantité illisible"
+      base: "erreur de sauvegarde"
+      coffre-change: "le coffre a changé pendant la reprise"
+      autre: "raison inconnue"
   shop-coupe: "&7Le shop de &f{proprietaire} &7est fermé, tout ce qu'il contenait lui revient."
   direct-eteint: "&7Messages de vente en direct &cÉTEINTS&7, &e/cstoggle &7pour les rallumer."
   ventes:
@@ -65,6 +88,9 @@ erreur:
   console: "&7Cette commande se fait &cen jeu&7."
   permission: "&7Vous n'avez pas le droit de faire ça."
   rechargement: "&7Le fichier &c{fichier} &7est illisible, rien n'a changé ({erreur})."
+  migration-en-cours: "&7Une reprise des shops ChestShop est déjà en cours."
+  migration-base: "&7Base de données illisible, la reprise n'a pas démarré."
+  migration-sans-chestshop: "&7ChestShop n'est pas là : rien à reprendre."
   prix-vide: "&7Indiquez un &cprix&7."
   prix-invalide: "&c{saisie} &7n'est pas un prix valable. Exemples acceptés &e250&7, &e1 000&7, &e2,5M&7."
   prix-negatif: "&7Un prix ne peut pas être &cnégatif&7."

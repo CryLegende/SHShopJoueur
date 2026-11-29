@@ -61,6 +61,17 @@ public final class DepotShops implements EcritureEnAttente.Cible {
         return shops;
     }
 
+    /** Un shop par son numéro, quel que soit son serveur (shop repris de ChestShop qui vient d'être fini) ; null s'il n'existe pas. */
+    public Shop chargerUn(long id) throws SQLException {
+        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement(
+                "SELECT * FROM " + this.base.table("shops") + " WHERE id = ?")) {
+            s.setLong(1, id);
+            try (ResultSet r = s.executeQuery()) {
+                return r.next() ? lire(r) : null;
+            }
+        }
+    }
+
     private static Shop lire(ResultSet r) throws SQLException {
         String monde = r.getString("monde");
         CleBloc bloc = new CleBloc(monde, r.getInt("x"), r.getInt("y"), r.getInt("z"));

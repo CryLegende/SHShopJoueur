@@ -34,6 +34,7 @@ public final class CommandeAdmin implements TabExecutor {
         this.sousCommandes.put("resume", (s, a) -> pause(s, false));
         this.sousCommandes.put("reload", this::reload);
         this.sousCommandes.put("give", this::give);
+        this.sousCommandes.put("migration", this::migration);
     }
 
     /** Ajoute une sous-commande (les phases suivantes : close, transfer, history, migration, assets). */
@@ -65,6 +66,9 @@ public final class CommandeAdmin implements TabExecutor {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
             return null;
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("migration")) {
+            return java.util.stream.Stream.of("start", "status", "report").filter(s -> s.startsWith(args[1].toLowerCase())).toList();
         }
         return List.of();
     }
@@ -120,6 +124,29 @@ public final class CommandeAdmin implements TabExecutor {
             this.plugin.messages().envoyer(expediteur, "erreur.rechargement", Map.of(
                     "fichier", separation > 0 ? message.substring(0, separation) : "?",
                     "erreur", separation > 0 ? message.substring(separation + 3) : message));
+        }
+    }
+
+    /** Reprise des shops ChestShop : start (la lancer), status (où elle en est), report (rapport par pancarte). */
+    private void migration(CommandSender expediteur, String[] args) {
+        String quoi = args.length < 2 ? "status" : args[1].toLowerCase();
+        switch (quoi) {
+            case "start" -> {
+                if (this.plugin.conversion() == null) {
+                    this.plugin.messages().envoyer(expediteur, "erreur.migration-sans-chestshop");
+                } else {
+                    this.plugin.conversion().demarrer(expediteur);
+                }
+            }
+            case "report" -> this.plugin.annoncesMigration().rapport(expediteur);
+            case "status" -> {
+                if (this.plugin.conversion() == null) {
+                    this.plugin.messages().envoyer(expediteur, "erreur.migration-sans-chestshop");
+                } else {
+                    this.plugin.messages().envoyer(expediteur, "info.migration-etat", this.plugin.conversion().etat());
+                }
+            }
+            default -> this.plugin.messages().envoyer(expediteur, "info.usage", Map.of("usage", "/shshopjoueur migration <start|status|report>"));
         }
     }
 

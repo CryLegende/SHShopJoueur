@@ -14,9 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DonneesTest {
 
     @Test
-    void septTablesAvecLePrefixe() {
+    void huitTablesAvecLePrefixe() {
         List<String> schema = BaseDeDonnees.schema("test_");
-        assertEquals(7, schema.size());
+        assertEquals(8, schema.size());
         for (String requete : schema) {
             assertTrue(requete.startsWith("CREATE TABLE IF NOT EXISTS test_"), requete);
         }
@@ -30,6 +30,15 @@ class DonneesTest {
                 "Serveur", "x", "shopjoueur_"));
         assertTrue(url.startsWith("jdbc:mariadb://127.0.0.1:3306/Opale?"), url);
         assertTrue(url.contains("socketTimeout=30000"), url);
+    }
+
+    /** Une ligne par pancarte ChestShop reprise (ou laissée), retrouvée par son lieu ; l'état dit où en est la reprise. */
+    @Test
+    void laTableDeLaReprise() {
+        String table = BaseDeDonnees.schema("p_").stream().filter(r -> r.contains("p_migration ")).findFirst().orElseThrow();
+        assertTrue(table.contains("UNIQUE KEY lieu (serveur, monde, x, y, z)"), table);
+        assertTrue(table.contains("etat VARCHAR(12) NOT NULL"), table);
+        assertTrue(table.contains("empreinte CHAR(40)"), table);
     }
 
     /** Coffre, coffre piégé ou tonneau (shops repris de ChestShop) : la colonne existe aussi sur une table déjà créée. */
