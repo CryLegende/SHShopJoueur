@@ -69,6 +69,21 @@ public final class FaitsObjet {
         return canonique(courant, parcouru, Set.of()).toString();
     }
 
+    /** L'élément au bout d'un chemin (données SNBT dépliées), ou null : noms, enchantements, contenu de potion. */
+    public JsonElement element(String chemin) {
+        JsonElement courant = this.racine;
+        String parcouru = "";
+        for (String segment : chemin.split("/")) {
+            if (courant == null || !courant.isJsonObject()) {
+                return null;
+            }
+            courant = courant.getAsJsonObject().get(segment);
+            parcouru = parcouru.isEmpty() ? segment : parcouru + "/" + segment;
+            courant = deplier(courant, parcouru);
+        }
+        return courant == null || courant.isJsonNull() ? null : courant;
+    }
+
     /** Empreinte de l'objet entier, sans la quantité ni la version des données, ni les chemins ignorés. */
     public String empreinte(Set<String> cheminsIgnores) {
         JsonElement canon = canonique(this.racine, "", cheminsIgnores);
