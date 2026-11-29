@@ -67,6 +67,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private Fermeture fermeture;
     private Restitution restitution;
     private DepotRetours retours;
+    private AccesIle acces;
     private org.Cry_Legende.sHShopJoueur.echanges.Notifications notifications;
     private final Registre registre = new Registre();
     private LecteurObjet lecteur;
@@ -187,6 +188,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.restitution;
     }
 
+    public AccesIle acces() {
+        return this.acces;
+    }
+
     public DepotRetours retours() {
         return this.retours;
     }
@@ -273,6 +278,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this.dialogueConfirmation, this);
         getServer().getPluginManager().registerEvents(this.vueStock, this);
         AccesIle acces = new AccesIle(getServer());
+        this.acces = acces;
         getServer().getPluginManager().registerEvents(new Clics(this, acces), this);
         getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.coffre.Protections(this, acces), this);
         org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs entonnoirs = new org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs(this, acces);

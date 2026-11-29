@@ -43,11 +43,34 @@ public final class AccesIle {
         return this.superiorSkyblock;
     }
 
+    /** Le joueur peut venir sur l'île de ce lieu : île ouverte aux visiteurs (ou il en est membre) et pas banni. */
+    public boolean peutVisiter(Player joueur, Location lieu) {
+        if (joueur.hasPermission(Permissions.BYPASS)) {
+            return true;
+        }
+        return !this.superiorSkyblock || Ssb.visiteAutorisee(joueur, lieu);
+    }
+
     /** Appels à SuperiorSkyblock2, dans une classe à part chargée seulement quand le plugin est là. */
     private static final class Ssb {
 
         private static volatile IslandPrivilege coffres;
         private static volatile IslandPrivilege casser;
+
+        static boolean visiteAutorisee(Player joueur, Location lieu) {
+            Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);
+            if (ile == null) {
+                return true;
+            }
+            SuperiorPlayer visiteur = SuperiorSkyblockAPI.getPlayer(joueur);
+            if (visiteur == null) {
+                return false;
+            }
+            if (ile.isMember(visiteur) || ile.isCoop(visiteur)) {
+                return true;
+            }
+            return !ile.isLocked() && !ile.isBanned(visiteur);
+        }
 
         static boolean chefFaceAUnAncienMembre(Player joueur, Shop shop, Location lieu) {
             Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);
