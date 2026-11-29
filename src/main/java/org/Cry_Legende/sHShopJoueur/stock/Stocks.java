@@ -22,6 +22,7 @@ public final class Stocks {
     private final Map<Long, byte[]> bruts = new ConcurrentHashMap<>();
     private final Map<Long, Stock> charges = new ConcurrentHashMap<>();
     private volatile Ecrivain ecrivain;
+    private volatile java.util.function.Consumer<Shop> surChangement = shop -> { };
 
     public Stocks(LecteurObjet lecteur, IntUnaryOperator lignesDuNiveau, Supplier<Component> titre) {
         this.lecteur = lecteur;
@@ -31,6 +32,11 @@ public final class Stocks {
 
     public void ecrivain(Ecrivain ecrivain) {
         this.ecrivain = ecrivain;
+    }
+
+    /** Appelé à chaque stock modifié (étiquette à redessiner). */
+    public void surChangement(java.util.function.Consumer<Shop> action) {
+        this.surChangement = action;
     }
 
     /** Contenus bruts lus en base au démarrage. */
@@ -51,6 +57,7 @@ public final class Stocks {
         if (e != null) {
             e.marquerStock(shop.id());
         }
+        this.surChangement.accept(shop);
     }
 
     /** Contenu d'un stock chargé, ou null s'il n'a pas été ouvert depuis le démarrage (rien à enregistrer). */

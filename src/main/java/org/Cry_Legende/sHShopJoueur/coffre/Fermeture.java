@@ -72,6 +72,7 @@ public final class Fermeture {
                         }
                         return;
                     }
+                    this.plugin.etiquettes().retirer(shop);
                     this.plugin.registre().retirer(shop);
                     this.plugin.stocks().oublier(shop.id());
                     retirerBloc(shop);

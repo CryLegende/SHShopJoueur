@@ -1,0 +1,485 @@
+package org.Cry_Legende.sHShopJoueur.etiquette;
+
+import com.google.gson.JsonElement;
+import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
+import io.papermc.paper.event.packet.PlayerChunkUnloadEvent;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.object.ObjectContents;
+import net.kyori.adventure.text.object.PlayerHeadObjectContents;
+import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
+import org.Cry_Legende.sHShopJoueur.Settings;
+import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
+import org.Cry_Legende.sHShopJoueur.boutique.CleChunk;
+import org.Cry_Legende.sHShopJoueur.boutique.EtatShop;
+import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
+import org.Cry_Legende.sHShopJoueur.objets.FaitsObjet;
+import org.Cry_Legende.sHShopJoueur.objets.Icones;
+import org.Cry_Legende.sHShopJoueur.objets.Identite;
+import org.Cry_Legende.sHShopJoueur.prix.Lots;
+import org.Cry_Legende.sHShopJoueur.stock.Stock;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+
+/**
+ * Les étiquettes des shops : une entité texte par shop, construite mais jamais ajoutée au monde, envoyée par paquets
+ * à chaque joueur qui reçoit le chunk du shop et retirée quand il l'oublie. Le texte se met à jour (au plus toutes
+ * les 10 ticks par shop) après un échange, un changement de stock, de prix, de pause ou de niveau. Le joueur qui vise
+ * un shop reçoit la même entité avec le texte agrandi ; les autres ne voient rien bouger.
+ */
+public final class Etiquettes implements Listener {
+
+    private static final int LARGEUR_SIMPLE = 96;
+    private static final int LARGEUR_DOUBLE = 186;
+    private static final int ICONE = 13;
+    private static final double PORTEE_VISEE = 6.0;
+    private static final long SOLDE_MS = 30_000;
+    private static final int PREPARATION_PAR_TICK = 20;
+
+    /** Ce qui est montré pour un shop : numéro d'entité fixe, paquets prêts, contenu pour la visée. */
+    private static final class Vue {
+        final int id;
+        final UUID uuid;
+        volatile Object apparition;
+        volatile Object retrait;
+        volatile Object donnees;
+        volatile Component texte;
+        volatile Composition.Contenu contenu;
+        volatile Placement placement;
+        volatile float echelle;
+        volatile int largeurLigne;
+
+        Vue(int id, UUID uuid) {
+            this.id = id;
+            this.uuid = uuid;
+        }
+    }
+
+    private record Solde(long centimes, long jusqua) {
+    }
+
+    private final SHShopJoueur plugin;
+    private final Paquets paquets;
+    private final Map<Long, Vue> vues = new ConcurrentHashMap<>();
+    private final Set<Long> aRedessiner = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> visees = new ConcurrentHashMap<>();
+    private final Map<UUID, Solde> soldes = new ConcurrentHashMap<>();
+    private Iterator<Shop> preparation = List.<Shop>of().iterator();
+    private volatile boolean echecSignale;
+
+    public Etiquettes(SHShopJoueur plugin) {
+        this.plugin = plugin;
+        Paquets p = null;
+        try {
+            p = new Paquets();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "Étiquettes des shops désactivées (paquets du serveur introuvables) : " + e);
+        }
+        this.paquets = p;
+    }
+
+    public boolean actives() {
+        return this.paquets != null;
+    }
+
+    public void demarrer() {
+        if (this.paquets == null) {
+            return;
+        }
+        this.preparation = new ArrayList<>(this.plugin.registre().tous()).iterator();
+        this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::preparer, 1L, 1L);
+        this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::redessinerMarques, 10L, 10L);
+        this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::viser, 4L, 4L);
+        this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::rafraichirRachats, 600L, 600L);
+    }
+
+    /** Arrêt : toutes les étiquettes sont retirées chez les joueurs (un rechargement à chaud les renvoie). */
+    public void arreter() {
+        if (this.paquets == null) {
+            return;
+        }
+        for (Map.Entry<Long, Vue> e : this.vues.entrySet()) {
+            this.plugin.registre().parId(e.getKey()).ifPresent(shop -> envoyerAuxSpectateurs(shop, e.getValue().retrait));
+        }
+        this.vues.clear();
+    }
+
+    /** Un shop vient d'ouvrir : son étiquette apparaît chez ceux qui voient son chunk. */
+    public void afficher(Shop shop) {
+        if (this.paquets == null) {
+            return;
+        }
+        Vue vue = construire(shop);
+        if (vue != null) {
+            envoyerAuxSpectateurs(shop, vue.apparition);
+        }
+    }
+
+    /** Un shop ferme : son étiquette disparaît. */
+    public void retirer(Shop shop) {
+        Vue vue = this.vues.remove(shop.id());
+        this.aRedessiner.remove(shop.id());
+        if (vue != null && this.paquets != null) {
+            envoyerAuxSpectateurs(shop, vue.retrait);
+        }
+    }
+
+    /** Le contenu d'un shop a changé : son étiquette sera redessinée au prochain passage. */
+    public void redessiner(Shop shop) {
+        this.aRedessiner.add(shop.id());
+    }
+
+    /** Toutes les étiquettes seront redessinées (rechargement des textes ou des assets). */
+    public void toutRedessiner() {
+        this.vues.keySet().forEach(this.aRedessiner::add);
+    }
+
+    @EventHandler
+    public void chunkRecu(PlayerChunkLoadEvent evenement) {
+        if (this.paquets == null) {
+            return;
+        }
+        Player joueur = evenement.getPlayer();
+        Collection<Shop> shops = this.plugin.registre().dansChunk(new CleChunk(evenement.getWorld().getName(),
+                evenement.getChunk().getX(), evenement.getChunk().getZ()));
+        for (Shop shop : shops) {
+            Vue vue = this.vues.get(shop.id());
+            if (vue != null && vue.apparition != null) {
+                envoyer(joueur, vue.apparition);
+            } else {
+                this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
+                    Vue construite = this.vues.containsKey(shop.id()) ? this.vues.get(shop.id()) : construire(shop);
+                    if (construite != null && joueur.isOnline()) {
+                        envoyer(joueur, construite.apparition);
+                    }
+                });
+            }
+        }
+    }
+
+    @EventHandler
+    public void chunkOublie(PlayerChunkUnloadEvent evenement) {
+        if (this.paquets == null) {
+            return;
+        }
+        for (Shop shop : this.plugin.registre().dansChunk(new CleChunk(evenement.getWorld().getName(),
+                evenement.getChunk().getX(), evenement.getChunk().getZ()))) {
+            Vue vue = this.vues.get(shop.id());
+            if (vue != null) {
+                envoyer(evenement.getPlayer(), vue.retrait);
+            }
+        }
+    }
+
+    @EventHandler
+    public void depart(PlayerQuitEvent evenement) {
+        this.visees.remove(evenement.getPlayer().getUniqueId());
+    }
+
+    // ------------------------------------------------------------------ tâches
+
+    /** Après le démarrage, quelques étiquettes par tick sont préparées : un joueur qui arrive au marché les a déjà. */
+    private void preparer() {
+        for (int i = 0; i < PREPARATION_PAR_TICK && this.preparation.hasNext(); i++) {
+            Shop shop = this.preparation.next();
+            if (!shop.retire() && !this.vues.containsKey(shop.id())) {
+                construire(shop);
+            }
+        }
+    }
+
+    private void redessinerMarques() {
+        if (this.aRedessiner.isEmpty()) {
+            return;
+        }
+        for (Long id : List.copyOf(this.aRedessiner)) {
+            this.aRedessiner.remove(id);
+            this.plugin.registre().parId(id).ifPresent(shop -> {
+                Vue ancienne = this.vues.get(id);
+                Component avant = ancienne == null ? null : ancienne.texte;
+                Placement placementAvant = ancienne == null ? null : ancienne.placement;
+                float echelleAvant = ancienne == null ? 0 : ancienne.echelle;
+                Vue vue = construire(shop);
+                if (vue == null) {
+                    return;
+                }
+                boolean deplacee = placementAvant != null && !placementAvant.equals(vue.placement);
+                if (deplacee || echelleAvant != vue.echelle || avant == null) {
+                    envoyerAuxSpectateurs(shop, vue.apparition);
+                } else if (!vue.texte.equals(avant)) {
+                    for (Player joueur : spectateurs(shop)) {
+                        Long vise = this.visees.get(joueur.getUniqueId());
+                        envoyer(joueur, vise != null && vise == id ? donneesVisee(shop, vue) : vue.donnees);
+                    }
+                }
+            });
+        }
+    }
+
+    /** Les shops de rachat dépendent de l'argent du propriétaire, qui change ailleurs : un coup d'œil toutes les 30 s. */
+    private void rafraichirRachats() {
+        for (Long id : this.vues.keySet()) {
+            this.plugin.registre().parId(id).filter(Shop::rachete).ifPresent(this::redessiner);
+        }
+    }
+
+    /** Qui vise quel shop : le visé reçoit le texte agrandi, l'ancien visé redevient normal. */
+    private void viser() {
+        for (Player joueur : this.plugin.getServer().getOnlinePlayers()) {
+            UUID id = joueur.getUniqueId();
+            Long avant = this.visees.get(id);
+            Long maintenant = shopVise(joueur);
+            if (java.util.Objects.equals(avant, maintenant)) {
+                continue;
+            }
+            if (avant != null) {
+                this.visees.remove(id);
+                Vue vue = this.vues.get(avant);
+                if (vue != null && vue.donnees != null) {
+                    envoyer(joueur, vue.donnees);
+                }
+            }
+            if (maintenant != null) {
+                Optional<Shop> shop = this.plugin.registre().parId(maintenant);
+                Vue vue = this.vues.get(maintenant);
+                if (shop.isPresent() && vue != null) {
+                    this.visees.put(id, maintenant);
+                    envoyer(joueur, donneesVisee(shop.get(), vue));
+                }
+            }
+        }
+    }
+
+    private Long shopVise(Player joueur) {
+        Location lieu = joueur.getLocation();
+        int cx = lieu.getBlockX() >> 4;
+        int cz = lieu.getBlockZ() >> 4;
+        String monde = joueur.getWorld().getName();
+        boolean proche = false;
+        for (int dx = -1; dx <= 1 && !proche; dx++) {
+            for (int dz = -1; dz <= 1 && !proche; dz++) {
+                proche = !this.plugin.registre().dansChunk(new CleChunk(monde, cx + dx, cz + dz)).isEmpty();
+            }
+        }
+        if (!proche) {
+            return null;
+        }
+        RayTraceResult touche = joueur.rayTraceBlocks(PORTEE_VISEE);
+        Block bloc = touche == null ? null : touche.getHitBlock();
+        if (bloc == null) {
+            return null;
+        }
+        return this.plugin.registre().parBloc(CleBloc.de(bloc)).map(Shop::id).orElse(null);
+    }
+
+    // ------------------------------------------------------------------ construction
+
+    private Vue construire(Shop shop) {
+        try {
+            Composition.Contenu contenu = contenu(shop);
+            boolean double_ = shop.bloc2() != null;
+            Settings settings = this.plugin.settings();
+            double echelleBase = double_ ? settings.echelleDouble() : settings.echelle();
+            double echelleMin = settings.echelleMinimum() * echelleBase / settings.echelle();
+            MiseEnPage miseEnPage = new MiseEnPage(this.plugin.largeurs(), double_ ? LARGEUR_DOUBLE : LARGEUR_SIMPLE, echelleBase,
+                    echelleMin, ICONE);
+            MiseEnPage.Resultat page = miseEnPage.disposer(nom(shop));
+            contenu = new Composition.Contenu(contenu.niveau(), contenu.niveauMaximum(), contenu.icone(), page.lignes(),
+                    contenu.vente(), contenu.rachat());
+            Component texte = Composition.etiquette(contenu, this.plugin.textesEtiquettes());
+            Placement placement = Placement.de(shop.bloc(), shop.bloc2(), shop.face());
+            World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+            if (monde == null) {
+                return null;
+            }
+            Vue ancienne = this.vues.get(shop.id());
+            TextDisplay entite = entite(monde, placement, texte, (float) page.echelle(), page.largeurMax() + 4);
+            Vue vue = ancienne != null ? ancienne : new Vue(entite.getEntityId(), entite.getUniqueId());
+            vue.apparition = this.paquets.apparition(entite, vue.id, vue.uuid, placement.x(), placement.y(), placement.z(),
+                    placement.yaw(), 0f);
+            vue.donnees = this.paquets.donnees(entite, vue.id);
+            vue.retrait = this.paquets.retrait(vue.id);
+            vue.texte = texte;
+            vue.contenu = contenu;
+            vue.placement = placement;
+            vue.echelle = (float) page.echelle();
+            vue.largeurLigne = page.largeurMax() + 4;
+            this.vues.put(shop.id(), vue);
+            return vue;
+        } catch (RuntimeException e) {
+            if (!this.echecSignale) {
+                this.echecSignale = true;
+                this.plugin.getLogger().log(Level.WARNING, "Étiquette du shop " + shop.id() + " impossible à construire", e);
+            }
+            return null;
+        }
+    }
+
+    private Object donneesVisee(Shop shop, Vue vue) {
+        int lot;
+        long vente;
+        long rachat;
+        synchronized (shop) {
+            lot = shop.lot();
+            vente = shop.prixVente();
+            rachat = shop.prixRachat();
+        }
+        int stock = this.plugin.stocks().stock(shop).compter(shop.identite());
+        Composition.Details details = new Composition.Details(this.plugin.noms().nom(shop.proprietaire()), stock,
+                lot > 1 && vente >= 0 ? Lots.prixAchat(vente, lot, 1) : -1, lot > 1 && rachat >= 0 ? Lots.prixRachat(rachat, lot, 1) : -1);
+        Component texte = Composition.visee(vue.contenu, details, this.plugin.textesEtiquettes());
+        World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+        if (monde == null) {
+            return vue.donnees;
+        }
+        return this.paquets.donnees(entite(monde, vue.placement, texte, vue.echelle, vue.largeurLigne), vue.id);
+    }
+
+    private TextDisplay entite(World monde, Placement placement, Component texte, float echelle, int largeurLigne) {
+        TextDisplay entite = monde.createEntity(new Location(monde, placement.x(), placement.y(), placement.z(), placement.yaw(), 0f),
+                TextDisplay.class);
+        entite.text(texte);
+        entite.setLineWidth(largeurLigne);
+        entite.setBillboard(Display.Billboard.FIXED);
+        entite.setAlignment(TextDisplay.TextAlignment.CENTER);
+        entite.setShadowed(true);
+        entite.setSeeThrough(false);
+        entite.setDefaultBackground(false);
+        entite.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+        entite.setBrightness(new Display.Brightness(15, 15));
+        entite.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(echelle, echelle, echelle),
+                new Quaternionf()));
+        entite.setViewRange(this.plugin.settings().etiquettesDistance() / 64f);
+        entite.setDisplayWidth(1f);
+        entite.setDisplayHeight(1f);
+        return entite;
+    }
+
+    private Composition.Contenu contenu(Shop shop) {
+        Settings settings = this.plugin.settings();
+        int lot;
+        long vente;
+        long rachat;
+        int niveau;
+        synchronized (shop) {
+            lot = shop.lot();
+            vente = shop.prixVente();
+            rachat = shop.prixRachat();
+            niveau = shop.niveau();
+        }
+        ItemStack modele = ServiceEchanges.modele(shop);
+        Stock stock = this.plugin.stocks().stock(shop);
+        boolean partiel = settings.ventesPartielles();
+        Composition.Cote coteVente = new Composition.Cote(EtatShop.vente(shop, stock.compter(shop.identite()), partiel), vente);
+        Composition.Cote coteRachat = rachat >= 0
+                ? new Composition.Cote(EtatShop.rachat(shop, stock.place(modele), solde(shop.proprietaire()), partiel), rachat)
+                : new Composition.Cote(EtatShop.ABSENT, -1);
+        return new Composition.Contenu(settings.niveau(niveau), settings.niveauMaximum(),
+                icone(this.plugin.lecteur().faits(modele), modele), List.of(), coteVente, coteRachat);
+    }
+
+    private List<Segment> nom(Shop shop) {
+        ItemStack modele = ServiceEchanges.modele(shop);
+        FaitsObjet faits = this.plugin.lecteur().faits(modele);
+        Identite identite = this.plugin.lecteur().identite(modele);
+        List<Segment> nom = new ArrayList<>(NomUtile.de(faits, this.plugin.nomsFrancais(), identite.famille() != null));
+        int lot = shop.lot();
+        if (lot > 1) {
+            nom.add(new Segment(" ×" + lot, "white", false));
+        }
+        return nom;
+    }
+
+    /** Icône d'un objet : sa vraie tête pour une tête texturée (lucky blocks, décorations), sinon son sprite du jeu. */
+    private Component icone(FaitsObjet faits, ItemStack modele) {
+        JsonElement proprietes = faits.element("components/minecraft:profile/properties");
+        if (proprietes != null && proprietes.isJsonArray()) {
+            for (JsonElement p : proprietes.getAsJsonArray()) {
+                if (p.isJsonObject() && "textures".equals(texte(p, "name")) && texte(p, "value") != null) {
+                    return Component.object(ObjectContents.playerHead().profileProperty(
+                            PlayerHeadObjectContents.property("textures", texte(p, "value"))).hat(true).build());
+                }
+            }
+        }
+        Icones.Icone icone = this.plugin.icones().de(modele.getType().getKey().getKey());
+        return icone == null ? null : Component.object(ObjectContents.sprite(Key.key(icone.atlas()), Key.key(icone.sprite())));
+    }
+
+    private static String texte(JsonElement objet, String cle) {
+        JsonElement e = objet.getAsJsonObject().get(cle);
+        return e == null || !e.isJsonPrimitive() ? null : e.getAsString();
+    }
+
+    private long solde(UUID proprietaire) {
+        long maintenant = System.currentTimeMillis();
+        Solde connu = this.soldes.get(proprietaire);
+        if (connu != null && connu.jusqua() > maintenant) {
+            return connu.centimes();
+        }
+        long centimes = this.plugin.economie().solde(this.plugin.getServer().getOfflinePlayer(proprietaire));
+        this.soldes.put(proprietaire, new Solde(centimes, maintenant + SOLDE_MS));
+        return centimes;
+    }
+
+    // ------------------------------------------------------------------ envoi
+
+    private Collection<Player> spectateurs(Shop shop) {
+        World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+        if (monde == null) {
+            return List.of();
+        }
+        try {
+            return monde.getPlayersSeeingChunk(shop.bloc().x() >> 4, shop.bloc().z() >> 4);
+        } catch (RuntimeException e) {
+            return List.of();
+        }
+    }
+
+    private void envoyerAuxSpectateurs(Shop shop, Object paquet) {
+        if (paquet == null) {
+            return;
+        }
+        for (Player joueur : spectateurs(shop)) {
+            envoyer(joueur, paquet);
+        }
+    }
+
+    private void envoyer(Player joueur, Object paquet) {
+        if (paquet == null || this.paquets == null) {
+            return;
+        }
+        try {
+            this.paquets.envoyer(joueur, paquet);
+        } catch (RuntimeException e) {
+            if (!this.echecSignale) {
+                this.echecSignale = true;
+                this.plugin.getLogger().log(Level.WARNING, "Envoi d'une étiquette impossible", e);
+            }
+        }
+    }
+}

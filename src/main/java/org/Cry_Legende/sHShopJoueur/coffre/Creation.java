@@ -135,6 +135,7 @@ public final class Creation {
                 }
                 shop.prix(resultat.lot(), resultat.prixVente(), resultat.prixRachat());
                 this.dialogue.fermer(qui);
+                this.plugin.etiquettes().redessiner(shop);
                 this.plugin.messages().envoyer(qui, "succes.prix-changes", Map.of("objet", nom(modele)));
             }
             return resultat;
@@ -220,6 +221,7 @@ public final class Creation {
                 }
                 CoffreBoutique.lierShop(bloque, id);
                 this.plugin.stocks().stock(shop);
+                this.plugin.etiquettes().afficher(shop);
                 this.dialogue.fermer(joueur);
                 this.plugin.messages().envoyer(joueur, cleSucces, Map.of("objet", nom(modele),
                         "vente", vente >= 0 ? Prix.ecrire(vente) : "-", "rachat", rachat >= 0 ? Prix.ecrire(rachat) : "-"));

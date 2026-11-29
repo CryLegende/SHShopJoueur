@@ -262,3 +262,18 @@ sous-titres:
 protections:
   vider-d-abord: "&cVidez le stock, ou fermez le shop dans « Mon shop »"
   pas-a-vous: "&cCe shop appartient à {proprietaire}"
+
+# Étiquette d'un shop (collée sur le coffre). Le prix suit le mot, la visée ajoute ses lignes au-dessus.
+etiquettes:
+  vend: "&aVend"
+  rachete: "&bRachète"
+  rupture: "&cRupture"
+  plein: "&6Plein"
+  sans-argent: "&6Plus de SHCoins"
+  pause: "&7En pause"
+  unitaire: "&8{unitaire} l'unité"
+  visee:
+    - "&fShop de {proprietaire}"
+    - "&7En stock &f{stock}"
+    - "&eClic droit &7menu"
+    - "&eAccroupi &7achat direct"

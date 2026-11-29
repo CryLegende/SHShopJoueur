@@ -90,6 +90,11 @@ public final class Messages {
         return lignes;
     }
 
+    /** Lignes brutes d'une liste (codes & laissés tels quels). */
+    public List<String> liste(String cle) {
+        return List.copyOf(this.fichier.getStringList(cle));
+    }
+
     /** Envoie un message de chat, sauf s'il est vide. */
     public void envoyer(CommandSender destinataire, String cle, Map<String, String> variables) {
         if (!brut(cle, variables).isEmpty()) {

@@ -50,7 +50,8 @@ import java.util.logging.Level;
 public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
-    private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml");
+    private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml",
+            "assets/noms.yml", "assets/largeurs.yml", "assets/icones.yml");
 
     private static SHShopJoueur instance;
 
@@ -58,6 +59,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile Messages messages;
     private volatile ConfigBoutique configBoutique;
     private volatile ConfigMenu configMonShop;
+    private volatile org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nomsFrancais;
+    private volatile org.Cry_Legende.sHShopJoueur.etiquette.Largeurs largeurs;
+    private volatile org.Cry_Legende.sHShopJoueur.objets.Icones icones;
+    private volatile org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes textesEtiquettes;
+    private org.Cry_Legende.sHShopJoueur.etiquette.Etiquettes etiquettes;
     private Fermeture fermeture;
     private Restitution restitution;
     private DepotRetours retours;
@@ -151,6 +157,26 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     public ConfigMenu configMonShop() {
         return this.configMonShop;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nomsFrancais() {
+        return this.nomsFrancais;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.etiquette.Largeurs largeurs() {
+        return this.largeurs;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.objets.Icones icones() {
+        return this.icones;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes textesEtiquettes() {
+        return this.textesEtiquettes;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.etiquette.Etiquettes etiquettes() {
+        return this.etiquettes;
     }
 
     public Fermeture fermeture() {
@@ -273,6 +299,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.echanges.ecouter(this.notifications);
         getServer().getPluginManager().registerEvents(this.notifications, this);
         getCommand("cstoggle").setExecutor(new org.Cry_Legende.sHShopJoueur.commandes.CommandeJoueur(this));
+        this.etiquettes = new org.Cry_Legende.sHShopJoueur.etiquette.Etiquettes(this);
+        getServer().getPluginManager().registerEvents(this.etiquettes, this);
+        this.echanges.ecouter((shop, echange) -> this.etiquettes.redessiner(shop));
+        this.stocks.surChangement(shop -> this.etiquettes.redessiner(shop));
+        this.etiquettes.demarrer();
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
@@ -281,6 +312,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     /** Chaque étape de l'arrêt se fait même si la précédente a échoué (la base se ferme toujours en dernier). */
     @Override
     public void onDisable() {
+        arreter("étiquettes", () -> {
+            if (this.etiquettes != null) {
+                this.etiquettes.arreter();
+            }
+        });
         arreter("fenêtres", () -> {
             if (this.aveuglement != null) {
                 this.aveuglement.shutdown();
@@ -311,6 +347,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (RuntimeException e) {
             getLogger().log(Level.SEVERE, "Arrêt : " + etape + " : " + e.getMessage(), e);
         }
+    }
+
+    /** Fichier d'assets du dossier du plugin (copié du jar au premier démarrage, modifiable par le staff). */
+    private InputStreamReader lecteurAsset(String nom) throws java.io.IOException {
+        return new InputStreamReader(Files.newInputStream(new File(getDataFolder(), nom).toPath()), StandardCharsets.UTF_8);
     }
 
     /** Lance une action sur le fil du serveur : tout de suite si on y est déjà, au tick suivant sinon. */
@@ -396,6 +437,17 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("menus/mon-shop.yml : " + e.getMessage(), e);
         }
+        org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nouveauxNoms;
+        org.Cry_Legende.sHShopJoueur.etiquette.Largeurs nouvellesLargeurs;
+        org.Cry_Legende.sHShopJoueur.objets.Icones nouvellesIcones;
+        try (InputStreamReader noms = lecteurAsset("assets/noms.yml"); InputStreamReader largeursFichier = lecteurAsset("assets/largeurs.yml");
+             InputStreamReader iconesFichier = lecteurAsset("assets/icones.yml")) {
+            nouveauxNoms = org.Cry_Legende.sHShopJoueur.objets.NomsFrancais.charger(noms);
+            nouvellesLargeurs = org.Cry_Legende.sHShopJoueur.etiquette.Largeurs.charger(largeursFichier);
+            nouvellesIcones = org.Cry_Legende.sHShopJoueur.objets.Icones.charger(iconesFichier);
+        } catch (Exception e) {
+            throw new Exception("assets : " + e.getMessage(), e);
+        }
         MoteurIdentite moteur;
         try (InputStreamReader lecteurFichier = new InputStreamReader(
                 Files.newInputStream(new File(getDataFolder(), "objets.yml").toPath()), StandardCharsets.UTF_8)) {
@@ -406,6 +458,17 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.settings = nouveauxReglages;
         this.messages = nouveauxMessages;
         this.configBoutique = nouveauMenuBoutique;
+        this.nomsFrancais = nouveauxNoms;
+        this.largeurs = nouvellesLargeurs;
+        this.icones = nouvellesIcones;
+        this.textesEtiquettes = new org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes(
+                nouveauxMessages.brut("etiquettes.vend", Map.of()), nouveauxMessages.brut("etiquettes.rachete", Map.of()),
+                nouveauxMessages.brut("etiquettes.rupture", Map.of()), nouveauxMessages.brut("etiquettes.plein", Map.of()),
+                nouveauxMessages.brut("etiquettes.sans-argent", Map.of()), nouveauxMessages.brut("etiquettes.pause", Map.of()),
+                nouveauxMessages.liste("etiquettes.visee"), nouveauxMessages.brut("etiquettes.unitaire", Map.of()));
+        if (this.etiquettes != null) {
+            this.etiquettes.toutRedessiner();
+        }
         this.configMonShop = nouveauMonShop;
         if (this.lecteur == null) {
             this.lecteur = new LecteurObjet(moteur);

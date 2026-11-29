@@ -185,6 +185,7 @@ public final class MenuMonShop extends Menu {
 
     private void basculer() {
         this.plugin.settings().sonClic().jouer(this.joueur);
+        this.plugin.etiquettes().redessiner(this.shop);
         construire();
     }
 
@@ -218,6 +219,7 @@ public final class MenuMonShop extends Menu {
         Location centre = this.bloc.getLocation().add(0.5, 0.8, 0.5);
         monde.playSound(centre, Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1.0f);
         monde.spawnParticle(Particle.HAPPY_VILLAGER, centre, 20, 0.4, 0.4, 0.4, 0);
+        this.plugin.etiquettes().redessiner(this.shop);
         this.plugin.messages().envoyer(this.joueur, "succes.niveau", Map.of("romain", Niveaux.romain(suivant.numero()),
                 "lignes", String.valueOf(suivant.lignes()), "cout", Prix.ecrire(suivant.coutCentimes())));
         construire();
