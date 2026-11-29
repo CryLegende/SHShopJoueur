@@ -2,6 +2,8 @@ package org.Cry_Legende.sHShopJoueur;
 
 import org.Cry_Legende.sHShopJoueur.boutique.Registre;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.coffre.Pose;
+import org.Cry_Legende.sHShopJoueur.commandes.CommandeAdmin;
 import org.Cry_Legende.sHShopJoueur.donnees.BaseDeDonnees;
 import org.Cry_Legende.sHShopJoueur.donnees.DepotShops;
 import org.Cry_Legende.sHShopJoueur.donnees.Ecrivain;
@@ -49,6 +51,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private Stocks stocks;
     private Economie economie;
     private ServiceEchanges echanges;
+    private CommandeAdmin commandeAdmin;
     private final ExecutorService arrierePlan = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "SHShopJoueur-base");
         t.setDaemon(true);
@@ -149,6 +152,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.echanges = new ServiceEchanges(this.economie, this.stocks, this.lecteur, this.journal, this.noms,
                 this.settings.serveur(), () -> this.settings.ventesPartielles(), getLogger());
         getServer().getPluginManager().registerEvents(this, this);
+        this.commandeAdmin = new CommandeAdmin(this);
+        getCommand("shshopjoueur").setExecutor(this.commandeAdmin);
+        getCommand("shshopjoueur").setTabCompleter(this.commandeAdmin);
+        getServer().getPluginManager().registerEvents(new Pose(this, this::apresPose), this);
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
@@ -167,6 +174,12 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             this.base.close();
         }
         instance = null;
+    }
+
+    /** Après la pose d'un Coffre boutique : remplacé par le choix de l'objet (phase 2, tâche 3). */
+    private void apresPose(org.bukkit.entity.Player joueur, org.bukkit.block.Block bloc, int niveau,
+                           org.Cry_Legende.sHShopJoueur.coffre.ReglagesSauves reglages) {
+        getLogger().info("Coffre boutique posé par " + joueur.getName() + " (niveau " + niveau + ")");
     }
 
     @EventHandler

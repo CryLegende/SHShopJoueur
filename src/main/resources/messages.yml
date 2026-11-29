@@ -16,12 +16,16 @@ couleurs:
 
 succes:
   rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
+  echanges-rouverts: "&7Les échanges des shops joueurs sont &arouverts&7."
+  coffre-donne: "&7Coffre boutique niveau &a{niveau} &7donné à &a{joueur}&7."
 
 info:
   usage: "&7Utilisation &e{usage}&7."
+  fiche-shop: "&7Shop &e{id} &7de &e{proprietaire}&7, niveau &e{niveau}&7, lot de &e{lot}&7, vend &e{vente}&7, rachète &e{rachat}&7, &e{stock} &7en stock &8({identite})&7."
 
 alerte:
   pause-serveur: "&7Les échanges des shops joueurs sont &6en pause&7 quelques instants."
+  echanges-coupes: "&7Tous les échanges des shops joueurs sont &6coupés&7. Rouvrez-les avec &e/shshopjoueur resume&7."
 
 erreur:
   console: "&7Cette commande se fait &cen jeu&7."
@@ -32,7 +36,21 @@ erreur:
   prix-negatif: "&7Un prix ne peut pas être &cnégatif&7."
   prix-trop-haut: "&7Le prix ne peut pas dépasser &c{max} SHCoins&7."
   prix-decimales: "&7Deux chiffres au plus après la virgule."
+  pas-de-shop-vise: "&7Visez un &cshop joueur&7."
+  joueur-introuvable: "&7Joueur &c{joueur} &7introuvable."
+  niveau-invalide: "&7Le niveau va de &c1 &7à &c{max}&7."
 
 textes:
   console-pret: "SHShopJoueur prêt (base : {base}, économie : {economie}, shops : {shops})"
   titre-stock: "&8Stock du shop"
+  coffre-nom: "&6&lCoffre boutique"
+  coffre-description:
+    - "&7Posez-le sur votre île pour"
+    - "&7ouvrir un shop joueur."
+    - ""
+    - "&7Niveau &f{niveau} {jauge}"
+    - "&7Stock de &f{lignes} &7ligne(s)"
+  coffre-description-reglages:
+    - ""
+    - "&7Garde les réglages de son shop"
+    - "&7({objet}), reposez-le pour le rouvrir."
