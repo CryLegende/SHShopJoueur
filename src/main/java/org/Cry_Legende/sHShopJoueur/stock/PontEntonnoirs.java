@@ -1,0 +1,231 @@
+package org.Cry_Legende.sHShopJoueur.stock;
+
+import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
+import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
+import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.ile.AccesIle;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.Chest;
+import org.bukkit.block.DoubleChest;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.inventory.HopperInventorySearchEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicIntegerArray;
+
+/**
+ * Entonnoirs et tout ce qui remplit un coffre. Un entonnoir qui cherche l'inventaire d'un shop trouve directement son
+ * stock : il le remplit au rythme du jeu (seulement avec l'objet du shop), et un entonnoir posé dessous le vide quand
+ * la sortie par le bas est activée. Aucune copie d'objet n'est jamais posée dans le coffre du monde. Ce que d'autres
+ * plugins déposent quand même dans le coffre du monde (générateurs, golems…) rejoint le stock au balayage suivant. Le
+ * coffre du monde ne s'ouvre jamais.
+ */
+public final class PontEntonnoirs implements Listener {
+
+    /** Un entonnoir remplit le shop (il pousse dedans) ou le vide (il est dessous et tire). */
+    public enum Sens { REMPLIR, VIDER }
+
+    /** Ce que l'entonnoir trouve : le stock du shop, ou rien. */
+    public enum Cible { STOCK, RIEN }
+
+    /** Shops balayés par tick : tout le serveur est parcouru en quelques secondes sans pic. */
+    private static final int SHOPS_PAR_TICK = 40;
+
+    private final SHShopJoueur plugin;
+    private final AccesIle acces;
+    /** Objets entrés et sortis par entonnoir, par shop, notés une fois par minute. */
+    private final Map<Long, AtomicIntegerArray> mouvements = new ConcurrentHashMap<>();
+    private Iterator<Shop> balayage = List.<Shop>of().iterator();
+
+    public PontEntonnoirs(SHShopJoueur plugin, AccesIle acces) {
+        this.plugin = plugin;
+        this.acces = acces;
+    }
+
+    public static Cible decider(Sens sens, boolean sortieBas, boolean ferme) {
+        if (ferme) {
+            return Cible.RIEN;
+        }
+        return sens == Sens.REMPLIR || sortieBas ? Cible.STOCK : Cible.RIEN;
+    }
+
+    public void demarrer() {
+        this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::balayer, 20L, 1L);
+        this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::noterMouvements, 1200L, 1200L);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void recherche(HopperInventorySearchEvent evenement) {
+        Block cherche = evenement.getSearchBlock();
+        if (cherche.getType() != Material.CHEST) {
+            return;
+        }
+        Optional<Shop> trouve = this.plugin.registre().parBloc(CleBloc.de(cherche));
+        if (trouve.isEmpty()) {
+            return;
+        }
+        Shop shop = trouve.get();
+        Sens sens = evenement.getContainerType() == HopperInventorySearchEvent.ContainerType.SOURCE ? Sens.VIDER : Sens.REMPLIR;
+        boolean ferme = shop.retire() || shop.enFermeture();
+        if (decider(sens, shop.sortieBas(), ferme) == Cible.STOCK) {
+            evenement.setInventory(this.plugin.stocks().stock(shop).getInventory());
+        } else {
+            evenement.setInventory(null);
+        }
+    }
+
+    /** Le stock ne prend que l'objet du shop ; plus rien ne bouge pendant une fermeture. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void deplacement(InventoryMoveItemEvent evenement) {
+        if (evenement.getDestination().getHolder(false) instanceof Stock stock) {
+            Optional<Shop> shop = this.plugin.registre().parId(stock.shopId());
+            if (shop.isEmpty() || shop.get().retire() || shop.get().enFermeture()
+                    || !this.plugin.lecteur().identite(evenement.getItem()).cle().equals(shop.get().identite())) {
+                evenement.setCancelled(true);
+            }
+            return;
+        }
+        if (evenement.getSource().getHolder(false) instanceof Stock stock) {
+            Optional<Shop> shop = this.plugin.registre().parId(stock.shopId());
+            if (shop.isEmpty() || shop.get().retire() || shop.get().enFermeture() || !shop.get().sortieBas()) {
+                evenement.setCancelled(true);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void apresDeplacement(InventoryMoveItemEvent evenement) {
+        boolean entree = evenement.getDestination().getHolder(false) instanceof Stock;
+        InventoryHolder titulaire = entree ? evenement.getDestination().getHolder(false) : evenement.getSource().getHolder(false);
+        if (!(titulaire instanceof Stock stock)) {
+            return;
+        }
+        this.plugin.registre().parId(stock.shopId()).ifPresent(this.plugin.stocks()::marquer);
+        this.mouvements.computeIfAbsent(stock.shopId(), id -> new AtomicIntegerArray(2))
+                .addAndGet(entree ? 0 : 1, evenement.getItem().getAmount());
+    }
+
+    /** Un entonnoir posé sous un shop par quelqu'un qui peut ouvrir son stock active la sortie par le bas. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void entonnoirPose(BlockPlaceEvent evenement) {
+        if (evenement.getBlockPlaced().getType() != Material.HOPPER) {
+            return;
+        }
+        Block dessus = evenement.getBlockPlaced().getRelative(BlockFace.UP);
+        this.plugin.registre().parBloc(CleBloc.de(dessus)).ifPresent(shop -> {
+            if (this.acces.peutOuvrirLeStock(evenement.getPlayer(), shop, dessus.getLocation())) {
+                shop.sortieBas(true);
+            }
+        });
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void entonnoirCasse(BlockBreakEvent evenement) {
+        if (evenement.getBlock().getType() != Material.HOPPER) {
+            return;
+        }
+        this.plugin.registre().parBloc(CleBloc.de(evenement.getBlock().getRelative(BlockFace.UP)))
+                .ifPresent(shop -> shop.sortieBas(false));
+    }
+
+    /** Le coffre du monde d'un shop ne s'ouvre jamais (le stock se montre seulement par le plugin). */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void ouverture(InventoryOpenEvent evenement) {
+        InventoryHolder titulaire = evenement.getInventory().getHolder(false);
+        if (titulaire instanceof Chest coffre && estShop(coffre.getBlock())) {
+            evenement.setCancelled(true);
+        } else if (titulaire instanceof DoubleChest double_ && (double_.getLeftSide() instanceof Chest gauche && estShop(gauche.getBlock())
+                || double_.getRightSide() instanceof Chest droite && estShop(droite.getBlock()))) {
+            evenement.setCancelled(true);
+        }
+    }
+
+    private boolean estShop(Block bloc) {
+        return this.plugin.registre().parBloc(CleBloc.de(bloc)).isPresent();
+    }
+
+    /** Quelques shops par tick : ce qu'un autre plugin a mis dans le coffre du monde rejoint le stock s'il y a la place. */
+    private void balayer() {
+        if (!this.balayage.hasNext()) {
+            this.balayage = new ArrayList<>(this.plugin.registre().tous()).iterator();
+        }
+        for (int i = 0; i < SHOPS_PAR_TICK && this.balayage.hasNext(); i++) {
+            Shop shop = this.balayage.next();
+            if (shop.retire() || shop.enFermeture()) {
+                continue;
+            }
+            World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+            if (monde == null || !monde.isChunkLoaded(shop.bloc().x() >> 4, shop.bloc().z() >> 4)) {
+                continue;
+            }
+            Block bloc = monde.getBlockAt(shop.bloc().x(), shop.bloc().y(), shop.bloc().z());
+            if (bloc.getType() != Material.CHEST || !(bloc.getState(false) instanceof Chest coffre)) {
+                continue;
+            }
+            Inventory duMonde = coffre.getBlockInventory();
+            if (duMonde.isEmpty()) {
+                continue;
+            }
+            ranger(shop, duMonde);
+        }
+    }
+
+    private void ranger(Shop shop, Inventory duMonde) {
+        Stock stock = this.plugin.stocks().stock(shop);
+        boolean change = false;
+        ItemStack[] contenu = duMonde.getContents();
+        for (int i = 0; i < contenu.length; i++) {
+            ItemStack objet = contenu[i];
+            if (objet == null || objet.isEmpty() || !this.plugin.lecteur().identite(objet).cle().equals(shop.identite())) {
+                continue;
+            }
+            int place = Math.min(objet.getAmount(), stock.place(objet));
+            if (place <= 0) {
+                continue;
+            }
+            int reste = stock.ajouter(objet.asQuantity(place));
+            int ranges = place - reste;
+            if (ranges > 0) {
+                duMonde.setItem(i, objet.getAmount() == ranges ? null : objet.asQuantity(objet.getAmount() - ranges));
+                this.mouvements.computeIfAbsent(shop.id(), id -> new AtomicIntegerArray(2)).addAndGet(0, ranges);
+                change = true;
+            }
+        }
+        if (change) {
+            this.plugin.stocks().marquer(shop);
+        }
+    }
+
+    private void noterMouvements() {
+        for (Long id : List.copyOf(this.mouvements.keySet())) {
+            AtomicIntegerArray compte = this.mouvements.remove(id);
+            Optional<Shop> shop = this.plugin.registre().parId(id);
+            if (compte == null || shop.isEmpty()) {
+                continue;
+            }
+            if (compte.get(0) > 0) {
+                this.plugin.journal().mouvement(id, null, "entonnoir", shop.get().identite(), compte.get(0));
+            }
+            if (compte.get(1) > 0) {
+                this.plugin.journal().mouvement(id, null, "sortie", shop.get().identite(), compte.get(1));
+            }
+        }
+    }
+}

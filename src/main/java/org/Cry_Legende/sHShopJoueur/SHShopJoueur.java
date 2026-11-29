@@ -60,6 +60,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile ConfigMenu configMonShop;
     private Fermeture fermeture;
     private Restitution restitution;
+    private DepotRetours retours;
     private final Registre registre = new Registre();
     private LecteurObjet lecteur;
     private BaseDeDonnees base;
@@ -159,6 +160,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.restitution;
     }
 
+    public DepotRetours retours() {
+        return this.retours;
+    }
+
     public DialogueConfirmation dialogueConfirmation() {
         return this.dialogueConfirmation;
     }
@@ -239,6 +244,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         AccesIle acces = new AccesIle(getServer());
         getServer().getPluginManager().registerEvents(new Clics(this, acces), this);
         getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.coffre.Protections(this, acces), this);
+        org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs entonnoirs = new org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs(this, acces);
+        getServer().getPluginManager().registerEvents(entonnoirs, this);
+        entonnoirs.demarrer();
         if (acces.superiorSkyblock()) {
             getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.ile.SuppressionIle(this), this);
         }
@@ -251,7 +259,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             }
         }
         this.fermeture = new Fermeture(this);
-        this.restitution = new Restitution(this, new DepotRetours(this.base));
+        this.retours = new DepotRetours(this.base);
+        this.restitution = new Restitution(this, this.retours);
         getServer().getPluginManager().registerEvents(this.restitution, this);
         this.restitution.demarrer();
         getLogger().info(this.messages.brut("textes.console-pret",

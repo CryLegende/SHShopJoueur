@@ -49,6 +49,8 @@ public final class Fermeture {
                 objetsDuStock += objet.getAmount();
             }
         }
+        // ce qu'un autre plugin a laissé dans le coffre du monde revient aussi au propriétaire
+        rendu.addAll(viderCoffreDuMonde(shop, false));
         ItemStack modele = ServiceEchanges.modele(shop);
         String nomObjet = Creation.nom(modele);
         ReglagesSauves reglages;
@@ -86,7 +88,35 @@ public final class Fermeture {
                 }));
     }
 
-    /** Le coffre du monde disparaît (son contenu, au plus une copie pour les entonnoirs, ne tombe pas au sol). */
+    /**
+     * Vide le coffre du monde d'un shop et rend ce qu'il contenait (rien ne tombe au sol). « charger » : charger le
+     * chunk s'il ne l'est pas (sinon le coffre est laissé tel quel).
+     */
+    private List<ItemStack> viderCoffreDuMonde(Shop shop, boolean charger) {
+        List<ItemStack> contenu = new ArrayList<>();
+        World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+        if (monde == null) {
+            return contenu;
+        }
+        List<CleBloc> blocs = shop.bloc2() == null ? List.of(shop.bloc()) : List.of(shop.bloc(), shop.bloc2());
+        for (CleBloc cle : blocs) {
+            if (!charger && !monde.isChunkLoaded(cle.x() >> 4, cle.z() >> 4)) {
+                continue;
+            }
+            Block bloc = monde.getBlockAt(cle.x(), cle.y(), cle.z());
+            if (bloc.getType() == Material.CHEST && bloc.getState(false) instanceof Chest coffre) {
+                for (ItemStack objet : coffre.getBlockInventory().getContents()) {
+                    if (objet != null && !objet.isEmpty()) {
+                        contenu.add(objet.clone());
+                    }
+                }
+                coffre.getBlockInventory().clear();
+            }
+        }
+        return contenu;
+    }
+
+    /** Le coffre du monde disparaît ; ce qui y serait arrivé entre-temps va aux retours du propriétaire. */
     private void retirerBloc(Shop shop) {
         World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
         if (monde == null) {
@@ -95,15 +125,23 @@ public final class Fermeture {
         List<CleBloc> blocs = shop.bloc2() == null ? List.of(shop.bloc()) : List.of(shop.bloc(), shop.bloc2());
         monde.getChunkAtAsync(shop.bloc().x() >> 4, shop.bloc().z() >> 4).thenAccept(chunk ->
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
+                    List<ItemStack> restes = viderCoffreDuMonde(shop, true);
                     for (CleBloc cle : blocs) {
                         Block bloc = monde.getBlockAt(cle.x(), cle.y(), cle.z());
-                        if (bloc.getType() != Material.CHEST) {
-                            continue;
+                        if (bloc.getType() == Material.CHEST) {
+                            bloc.setType(Material.AIR);
                         }
-                        if (bloc.getState(false) instanceof Chest coffre) {
-                            coffre.getBlockInventory().clear();
-                        }
-                        bloc.setType(Material.AIR);
+                    }
+                    if (!restes.isEmpty()) {
+                        byte[] octets = ItemStack.serializeItemsAsBytes(restes.toArray(ItemStack[]::new));
+                        UUID proprietaire = shop.proprietaire();
+                        this.plugin.arrierePlan().execute(() -> {
+                            try {
+                                this.plugin.retours().ajouter(proprietaire, octets, "coffre-du-monde");
+                            } catch (Exception e) {
+                                this.plugin.getLogger().severe("Objets du coffre du shop " + shop.id() + " non mis de côté : " + e.getMessage());
+                            }
+                        });
                     }
                 }));
     }
