@@ -176,7 +176,12 @@ public final class PontEntonnoirs implements Listener {
                 continue;
             }
             Block bloc = monde.getBlockAt(shop.bloc().x(), shop.bloc().y(), shop.bloc().z());
-            if (bloc.getType() != Material.CHEST || !(bloc.getState(false) instanceof Chest coffre)) {
+            if (bloc.getType() != Material.CHEST) {
+                // coffre retiré sans évènement (console, WorldEdit, autre plugin) : le shop se ferme pour son propriétaire
+                this.plugin.fermeture().fermer(null, shop, "coffre-disparu");
+                continue;
+            }
+            if (!(bloc.getState(false) instanceof Chest coffre)) {
                 continue;
             }
             Inventory duMonde = coffre.getBlockInventory();
