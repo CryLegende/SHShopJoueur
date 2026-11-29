@@ -365,7 +365,8 @@ public final class Etiquettes implements Listener {
         if (monde == null) {
             return vue.donnees;
         }
-        return this.paquets.donnees(entite(monde, vue.placement, texte, vue.echelle, vue.largeurLigne * 2), vue.id);
+        // largeur doublée pour la visée ; jamais 200, la valeur par défaut du jeu, qui ne serait pas envoyée au client
+        return this.paquets.donnees(entite(monde, vue.placement, texte, vue.echelle, vue.largeurLigne * 2 + 1), vue.id);
     }
 
     private TextDisplay entite(World monde, Placement placement, Component texte, float echelle, int largeurLigne) {
