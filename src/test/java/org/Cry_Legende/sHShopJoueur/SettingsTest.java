@@ -1,0 +1,64 @@
+package org.Cry_Legende.sHShopJoueur;
+
+import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class SettingsTest {
+
+    static YamlConfiguration livre() throws Exception {
+        try (InputStreamReader r = new InputStreamReader(SettingsTest.class.getResourceAsStream("/config.yml"), StandardCharsets.UTF_8)) {
+            return YamlConfiguration.loadConfiguration(r);
+        }
+    }
+
+    @Test
+    void lesSixNiveauxLivres() throws Exception {
+        Settings s = Settings.lire(livre());
+        assertEquals(6, s.niveaux().size());
+        assertEquals(new Settings.Niveau(1, 1, 0, "gray"), s.niveau(1));
+        assertEquals(new Settings.Niveau(6, 6, 100_000_000L, "red"), s.niveau(6));
+    }
+
+    @Test
+    void prixDuCoffre() throws Exception {
+        Settings s = Settings.lire(livre());
+        assertEquals(1, s.prixCoffre().objets().get(Material.ECHO_SHARD));
+        assertEquals(0, s.prixCoffre().centimes());
+    }
+
+    @Test
+    void reglagesDeBase() throws Exception {
+        Settings s = Settings.lire(livre());
+        assertEquals("opale", s.serveur());
+        assertEquals("shopjoueur_", s.base().prefixe());
+        assertEquals(32, s.etiquettesDistance());
+        assertEquals(100_000_000_000_000L, s.prixMaxCentimes());
+        assertEquals(10_000_000L, s.confirmationCentimes());
+        assertTrue(s.ventesPartielles());
+        assertTrue(s.rachatPlafonne());
+        assertEquals(2, s.ecritureSecondes());
+        assertEquals(8, s.ticksParObjet());
+    }
+
+    @Test
+    void niveauAvecTropDeLignesRefuse() throws Exception {
+        YamlConfiguration c = livre();
+        c.set("niveaux.6.lignes", 7);
+        assertThrows(IllegalArgumentException.class, () -> Settings.lire(c));
+    }
+
+    @Test
+    void objetInconnuDansLePrixRefuse() throws Exception {
+        YamlConfiguration c = livre();
+        c.set("coffre.prix.objets.PAS_UN_OBJET", 1);
+        assertThrows(IllegalArgumentException.class, () -> Settings.lire(c));
+    }
+}

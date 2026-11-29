@@ -1,0 +1,37 @@
+# ======================================================================== #
+# SHShopJoueur, textes
+#
+# Messages de chat rangés par type : le préfixe prend la couleur du type (succes, info, alerte, erreur).
+# Les textes sans préfixe (menus, étiquettes, fenêtres) sont dans « textes ».
+# Codes couleur avec &, variables entre accolades ({prix}, {objet}…).
+# Une clé absente reprend le texte livré avec le plugin ; une chaîne vide rend le message muet.
+# ======================================================================== #
+
+prefixe: "&7&l« &{couleur}&lSH &8&l» &7"
+couleurs:
+  succes: a
+  info: e
+  alerte: '6'
+  erreur: c
+
+succes:
+  rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
+
+info:
+  usage: "&7Utilisation &e{usage}&7."
+
+alerte:
+  pause-serveur: "&7Les échanges des shops joueurs sont &6en pause&7 quelques instants."
+
+erreur:
+  console: "&7Cette commande se fait &cen jeu&7."
+  permission: "&7Vous n'avez pas le droit de faire ça."
+  rechargement: "&7Le fichier &c{fichier} &7est illisible, rien n'a changé ({erreur})."
+  prix-vide: "&7Indiquez un &cprix&7."
+  prix-invalide: "&c{saisie} &7n'est pas un prix valable. Exemples acceptés &e250&7, &e1 000&7, &e2,5M&7."
+  prix-negatif: "&7Un prix ne peut pas être &cnégatif&7."
+  prix-trop-haut: "&7Le prix ne peut pas dépasser &c{max} SHCoins&7."
+  prix-decimales: "&7Deux chiffres au plus après la virgule."
+
+textes:
+  console-pret: "SHShopJoueur prêt (base : {base}, shops : {shops})"

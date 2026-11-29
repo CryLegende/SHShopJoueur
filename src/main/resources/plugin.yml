@@ -1,0 +1,88 @@
+name: SHShopJoueur
+version: '${project.version}'
+main: org.Cry_Legende.sHShopJoueur.SHShopJoueur
+api-version: '1.21'
+author: Cry_Legende
+description: "Shops joueurs : Coffre boutique, stock par niveau, étiquette sur le coffre, annuaire « Shops joueurs »."
+# Vault : argent des échanges ; SuperiorSkyblock2 : droits d'île ; PlaceholderAPI : placeholders ;
+# ShopGUIPlus : prix de référence du /shop ; ChestShop : lecture des anciens shops pendant la conversion ;
+# AdvancedChests : reconnaître les coffres améliorés ; SHWorldEditJoueur : /cut sur un Coffre boutique.
+softdepend: [Vault, SuperiorSkyblock2, PlaceholderAPI, ShopGUIPlus, ChestShop, AdvancedChests, SHWorldEditJoueur]
+# Chargées par Paper dans le classloader du plugin.
+libraries:
+  - com.zaxxer:HikariCP:5.1.0
+  - org.mariadb.jdbc:mariadb-java-client:3.4.1
+
+commands:
+  shshopjoueur:
+    description: Administration de SHShopJoueur.
+    usage: /<command> <info|history|close|transfer|pause|resume|migration|reload|assets|give>
+    aliases: [shsj]
+  shopsjoueurs:
+    description: Ouvre la liste des shops des joueurs.
+    usage: /<command>
+    aliases: [shopjoueur, marche]
+  iteminfo:
+    description: Fiche de l'objet en main et offres des shops joueurs.
+    usage: /<command>
+  csn:
+    description: Historique de vos shops joueurs.
+    usage: /<command>
+  cstoggle:
+    description: Active ou éteint les messages de vente en direct.
+    usage: /<command>
+
+permissions:
+  shshopjoueur.use:
+    description: Acheter et vendre dans les shops joueurs, ouvrir la liste des shops.
+    default: true
+  shshopjoueur.create:
+    description: Poser un Coffre boutique et ouvrir un shop.
+    default: true
+  shshopjoueur.bypass:
+    description: Ouvrir, régler et retirer n'importe quel shop, malgré les droits d'île.
+    default: op
+  shshopjoueur.admin:
+    description: Toutes les sous-commandes de /shshopjoueur.
+    default: op
+    children:
+      shshopjoueur.admin.info: true
+      shshopjoueur.admin.history: true
+      shshopjoueur.admin.close: true
+      shshopjoueur.admin.transfer: true
+      shshopjoueur.admin.pause: true
+      shshopjoueur.admin.resume: true
+      shshopjoueur.admin.migration: true
+      shshopjoueur.admin.reload: true
+      shshopjoueur.admin.assets: true
+      shshopjoueur.admin.give: true
+  shshopjoueur.admin.info:
+    description: /shshopjoueur info, fiche du shop visé.
+    default: op
+  shshopjoueur.admin.history:
+    description: /shshopjoueur history <joueur>, échanges d'un joueur.
+    default: op
+  shshopjoueur.admin.close:
+    description: /shshopjoueur close, ferme le shop visé (stock rendu au propriétaire).
+    default: op
+  shshopjoueur.admin.transfer:
+    description: /shshopjoueur transfer <joueur>, donne le shop visé à un autre joueur.
+    default: op
+  shshopjoueur.admin.pause:
+    description: /shshopjoueur pause, coupe tous les échanges du serveur.
+    default: op
+  shshopjoueur.admin.resume:
+    description: /shshopjoueur resume, rouvre les échanges.
+    default: op
+  shshopjoueur.admin.migration:
+    description: /shshopjoueur migration, état de la conversion des shops ChestShop.
+    default: op
+  shshopjoueur.admin.reload:
+    description: /shshopjoueur reload, recharge les fichiers de configuration.
+    default: op
+  shshopjoueur.admin.assets:
+    description: /shshopjoueur assets, régénère les noms, largeurs et icônes depuis le jeu.
+    default: op
+  shshopjoueur.admin.give:
+    description: /shshopjoueur give <joueur> [niveau], donne un Coffre boutique.
+    default: op
