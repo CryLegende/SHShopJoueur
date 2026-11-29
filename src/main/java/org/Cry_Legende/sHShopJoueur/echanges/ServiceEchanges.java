@@ -252,7 +252,7 @@ public final class ServiceEchanges {
         Journal.Echange echange = new Journal.Echange(System.currentTimeMillis(), this.serveur, shop.id(),
                 client.getUniqueId(), client.getName(), shop.proprietaire(), this.noms.nom(shop.proprietaire()), achat,
                 objets, prix, shop.identite(), PlainTextComponentSerializer.plainText().serialize(modele.effectiveName()),
-                shop.bloc());
+                shop.bloc(), Bukkit.getPlayer(shop.proprietaire()) != null);
         this.journal.echange(echange);
         for (Ecouteur ecouteur : this.ecouteurs) {
             ecouteur.apres(shop, echange);

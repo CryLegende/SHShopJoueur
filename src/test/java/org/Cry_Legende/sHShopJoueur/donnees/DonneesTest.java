@@ -41,7 +41,7 @@ class DonneesTest {
     void ligneDuJournalPourUnAchat() {
         long ts = LocalDateTime.of(2026, 12, 8, 14, 3, 22).atZone(ZoneId.of("Europe/Paris")).toInstant().toEpochMilli();
         Journal.Echange e = new Journal.Echange(ts, "opale", 1532, UUID.randomUUID(), "Fenoow", UUID.randomUUID(), "Monfleur",
-                true, 64, 100_000, "exact|minecraft:dirt|x", "Terre", new CleBloc("superiorworld", 12, 64, -88));
+                true, 64, 100_000, "exact|minecraft:dirt|x", "Terre", new CleBloc("superiorworld", 12, 64, -88), false);
         assertEquals("2026/12/08 14:03:22 Fenoow a acheté 64 Terre pour 1 000 à Monfleur [superiorworld] 12, 64, -88 (shop 1532)",
                 Journal.ligne(e));
     }
@@ -51,7 +51,7 @@ class DonneesTest {
         long ts = LocalDateTime.of(2026, 1, 2, 3, 4, 5).atZone(ZoneId.of("Europe/Paris")).toInstant().toEpochMilli();
         Journal.Echange e = new Journal.Echange(ts, "opale", 7, UUID.randomUUID(), "titi8787", UUID.randomUUID(), "LeyTV88",
                 false, 1, 8_500_000, "lucky-blocks|minecraft:player_head|yellow", "LuckyBlock Jaune",
-                new CleBloc("superiorworld", 18034, 97, 42046));
+                new CleBloc("superiorworld", 18034, 97, 42046), true);
         assertEquals("2026/01/02 03:04:05 titi8787 a vendu 1 LuckyBlock Jaune pour 85 000 à LeyTV88 [superiorworld] 18034, 97, 42046 (shop 7)",
                 Journal.ligne(e));
     }

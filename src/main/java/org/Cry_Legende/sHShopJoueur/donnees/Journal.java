@@ -32,10 +32,13 @@ public final class Journal implements AutoCloseable {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss")
             .withZone(ZoneId.of("Europe/Paris"));
 
-    /** Un échange terminé. « achat » : le client a acheté au shop ; sinon il lui a vendu. Prix en centimes. */
+    /**
+     * Un échange terminé. « achat » : le client a acheté au shop ; sinon il lui a vendu. Prix en centimes. « lu » : le
+     * propriétaire était connecté (il l'a vu en direct, il ne revient pas dans le résumé de son absence).
+     */
     public record Echange(long ts, String serveur, long shopId, UUID client, String nomClient, UUID proprietaire,
                           String nomProprietaire, boolean achat, int objets, long prix, String identite, String nomObjet,
-                          CleBloc bloc) {
+                          CleBloc bloc, boolean lu) {
     }
 
     private final File fichier;
@@ -75,7 +78,7 @@ public final class Journal implements AutoCloseable {
         this.filBase.execute(() -> {
             try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("INSERT INTO "
                     + this.base.table("echanges") + " (ts, serveur, shop_id, client, proprietaire, sens, objets, prix, "
-                    + "identite, nom) VALUES (?,?,?,?,?,?,?,?,?,?)")) {
+                    + "identite, nom, lu) VALUES (?,?,?,?,?,?,?,?,?,?,?)")) {
                 s.setTimestamp(1, new Timestamp(e.ts()));
                 s.setString(2, e.serveur());
                 s.setLong(3, e.shopId());
@@ -86,6 +89,7 @@ public final class Journal implements AutoCloseable {
                 s.setLong(8, e.prix());
                 s.setString(9, tronquer(e.identite()));
                 s.setString(10, tronquer(e.nomObjet()));
+                s.setBoolean(11, e.lu());
                 s.executeUpdate();
             } catch (Exception ex) {
                 this.logger.log(Level.WARNING, "Échange non noté en base (il reste dans ventes.log) : " + ex.getMessage());

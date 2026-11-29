@@ -21,6 +21,7 @@ succes:
   shop-ferme: "&7Shop de &f{objet} &7fermé, le Coffre boutique niveau &a{romain} &7vous revient avec ses réglages."
   niveau: "&7Votre shop passe au niveau &a{romain}&7, avec &f{lignes} &7lignes de stock &8• &c-{cout} SHCoins"
   shop-retire-chef: "&7Shop de &f{proprietaire} &7retiré de votre île, tout ce qu'il contenait lui revient."
+  direct-active: "&7Messages de vente en direct &aACTIVÉS&7."
   objets-rendus: "&7Vous récupérez &f{objets} &7objets de vos shops."
   prix-changes: "&7Nouveaux prix enregistrés pour votre shop de &a{objet}&7."
   achat: "&7Vous avez acheté &f{objets} {objet} &7à {proprietaire} &8• &c-{prix} SHCoins"
@@ -31,6 +32,16 @@ succes:
 info:
   usage: "&7Utilisation &e{usage}&7."
   shop-coupe: "&7Le shop de &f{proprietaire} &7est fermé, tout ce qu'il contenait lui revient."
+  direct-eteint: "&7Messages de vente en direct &cÉTEINTS&7, &e/cstoggle &7pour les rallumer."
+  ventes:
+    une: "&7Vente de &f{objets} {objet} &7à {client} &8• &a+{prix} SHCoins &7(/money)"
+    plusieurs: "&7{n} ventes de &f{objets} {objet} &7à {client} &8• &a+{prix} SHCoins &7(/money)"
+  rachats:
+    un: "&7Rachat de &f{objets} {objet} &7à {client} &8• &c-{prix} SHCoins"
+    plusieurs: "&7{n} rachats de &f{objets} {objet} &7à {client} &8• &c-{prix} SHCoins"
+  absence:
+    ventes: "&7Pendant votre absence, vos shops ont fait &f{n} &7ventes &8• &a+{prix} SHCoins &7(/money)"
+    rachats: "&7Pendant votre absence, vos shops ont racheté &f{n} &7fois &8• &c-{prix} SHCoins"
   objets-en-attente: "&f{objets} &7objets de vos shops vous attendent, ils arrivent dès que vous faites de la place."
   coffre-pas-encore-ouvert: "&7Ce Coffre boutique n'est &epas encore ouvert&7."
   reglage-proprietaire-seul: "&7Seul le &epropriétaire &7règle ce shop."
@@ -38,6 +49,10 @@ info:
   fiche-shop: "&7Shop &e{id} &7de &e{proprietaire}&7, niveau &e{niveau}&7, lot de &e{lot}&7, vend &e{vente}&7, rachète &e{rachat}&7, &e{stock} &7en stock &8({identite})&7."
 
 alerte:
+  rupture: "&7Votre shop de &f{objet} &7est en &crupture de stock&7."
+  plein: "&7Le stock de votre shop de &f{objet} &7est &cplein&7."
+  sans-argent: "&7Votre shop de &f{objet} &7ne peut plus racheter, il vous manque des &cSHCoins&7."
+  shops-a-voir: "&f{n} &7de vos shops sont en rupture, pleins ou sans SHCoins pour racheter."
   pause-serveur: "&7Les échanges des shops joueurs sont &6en pause&7 quelques instants."
   echanges-coupes: "&7Tous les échanges des shops joueurs sont &6coupés&7. Rouvrez-les avec &e/shshopjoueur resume&7."
 

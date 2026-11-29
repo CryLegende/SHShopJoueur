@@ -61,6 +61,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private Fermeture fermeture;
     private Restitution restitution;
     private DepotRetours retours;
+    private org.Cry_Legende.sHShopJoueur.echanges.Notifications notifications;
     private final Registre registre = new Registre();
     private LecteurObjet lecteur;
     private BaseDeDonnees base;
@@ -164,6 +165,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.retours;
     }
 
+    public org.Cry_Legende.sHShopJoueur.echanges.Notifications notifications() {
+        return this.notifications;
+    }
+
     public DialogueConfirmation dialogueConfirmation() {
         return this.dialogueConfirmation;
     }
@@ -263,6 +268,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.restitution = new Restitution(this, this.retours);
         getServer().getPluginManager().registerEvents(this.restitution, this);
         this.restitution.demarrer();
+        this.notifications = new org.Cry_Legende.sHShopJoueur.echanges.Notifications(this,
+                new org.Cry_Legende.sHShopJoueur.donnees.DepotReglages(this.base));
+        this.echanges.ecouter(this.notifications);
+        getServer().getPluginManager().registerEvents(this.notifications, this);
+        getCommand("cstoggle").setExecutor(new org.Cry_Legende.sHShopJoueur.commandes.CommandeJoueur(this));
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
