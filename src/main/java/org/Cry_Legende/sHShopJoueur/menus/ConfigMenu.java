@@ -1,0 +1,95 @@
+package org.Cry_Legende.sHShopJoueur.menus;
+
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Vue figée d'un menu simple (menus/*.yml) : lignes, fond, et pour chaque bouton sa case et ses objets (objet,
+ * objet-active, objet-eteint, objet-maximum…). Les boutons attendus sont donnés par le menu qui lit le fichier.
+ */
+public final class ConfigMenu {
+
+    private final int lignes;
+    private final Material fond;
+    private final Map<String, Integer> cases;
+    private final Map<String, Map<String, Material>> objets;
+
+    private ConfigMenu(int lignes, Material fond, Map<String, Integer> cases, Map<String, Map<String, Material>> objets) {
+        this.lignes = lignes;
+        this.fond = fond;
+        this.cases = cases;
+        this.objets = objets;
+    }
+
+    public static ConfigMenu lire(ConfigurationSection c, List<String> boutons) {
+        int lignes = c.getInt("lignes");
+        if (lignes < 1 || lignes > 6) {
+            throw new IllegalArgumentException("lignes doit aller de 1 à 6");
+        }
+        Material fond = materiau(c.getString("fond"), "fond");
+        Map<String, Integer> cases = new HashMap<>();
+        Map<Integer, String> occupees = new HashMap<>();
+        Map<String, Map<String, Material>> objets = new HashMap<>();
+        for (String bouton : boutons) {
+            String cle = "boutons." + bouton;
+            ConfigurationSection section = c.getConfigurationSection(cle);
+            if (section == null) {
+                throw new IllegalArgumentException(cle + " : bouton absent");
+            }
+            int caseMenu = section.getInt("case", -1);
+            if (caseMenu < 0 || caseMenu >= lignes * 9) {
+                throw new IllegalArgumentException(cle + ".case : case de 0 à " + (lignes * 9 - 1) + " attendue");
+            }
+            String deja = occupees.put(caseMenu, bouton);
+            if (deja != null) {
+                throw new IllegalArgumentException(cle + ".case : même case que le bouton " + deja);
+            }
+            cases.put(bouton, caseMenu);
+            Map<String, Material> variantes = new HashMap<>();
+            for (String variante : section.getKeys(false)) {
+                if (variante.startsWith("objet")) {
+                    variantes.put(variante, materiau(section.getString(variante), cle + "." + variante));
+                }
+            }
+            if (variantes.isEmpty()) {
+                throw new IllegalArgumentException(cle + " : aucun objet");
+            }
+            objets.put(bouton, Map.copyOf(variantes));
+        }
+        return new ConfigMenu(lignes, fond, Map.copyOf(cases), Map.copyOf(objets));
+    }
+
+    public int lignes() {
+        return this.lignes;
+    }
+
+    public Material fond() {
+        return this.fond;
+    }
+
+    public int caseDe(String bouton) {
+        return this.cases.getOrDefault(bouton, -1);
+    }
+
+    /** L'objet d'une variante d'un bouton ; la variante « objet » sert si celle demandée n'est pas écrite. */
+    public Material objet(String bouton, String variante) {
+        Map<String, Material> variantes = this.objets.getOrDefault(bouton, Map.of());
+        Material materiau = variantes.get(variante);
+        if (materiau == null) {
+            materiau = variantes.getOrDefault("objet", variantes.values().stream().findFirst().orElse(Material.STONE));
+        }
+        return materiau;
+    }
+
+    private static Material materiau(String texte, String cle) {
+        Material materiau = texte == null ? null : Material.matchMaterial(texte);
+        if (materiau == null || materiau == Material.AIR) {
+            throw new IllegalArgumentException(cle + " : objet inconnu « " + texte + " »");
+        }
+        return materiau;
+    }
+}

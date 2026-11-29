@@ -91,6 +91,10 @@ public final class Clics implements Listener {
             return;
         }
         evenement.setCancelled(true);
+        if (CoffreBoutique.shopDuBloc(bloc) >= 0) {
+            // coffre d'un shop qui vient de fermer (il disparaît au tick suivant) : rien à régler
+            return;
+        }
         if (evenement.getHand() != EquipmentSlot.HAND) {
             return;
         }
@@ -110,7 +114,7 @@ public final class Clics implements Listener {
         }
         switch (quoi) {
             case OUVRIR_STOCK -> this.plugin.vueStock().ouvrir(joueur, shop, bloc);
-            case MON_SHOP -> this.plugin.creation().modifierPrix(joueur, shop);
+            case MON_SHOP -> new org.Cry_Legende.sHShopJoueur.menus.MenuMonShop(this.plugin, joueur, shop, bloc).ouvrir(joueur);
             case MENU_VISITEUR -> new MenuBoutique(this.plugin, joueur, shop).ouvrir(joueur);
             case ACHETER_UN_LOT -> echangeAccroupi(joueur, shop, true);
             case VENDRE_UN_LOT -> echangeAccroupi(joueur, shop, false);

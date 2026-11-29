@@ -108,7 +108,7 @@ public final class ServiceEchanges {
             return Raison.ECONOMIE_ABSENTE;
         }
         synchronized (shop) {
-            if (shop.retire()) {
+            if (shop.retire() || shop.enFermeture()) {
                 return Raison.SHOP_FERME;
             }
             if (client.getUniqueId().equals(shop.proprietaire())) {
@@ -142,7 +142,7 @@ public final class ServiceEchanges {
             return Resultat.refus(Raison.ECONOMIE_ABSENTE);
         }
         synchronized (shop) {
-            if (shop.retire()) {
+            if (shop.retire() || shop.enFermeture()) {
                 return Resultat.refus(Raison.SHOP_FERME);
             }
             if (vu != null && (vu.lot() != shop.lot() || vu.prixLot() != shop.prixVente())) {
@@ -199,7 +199,7 @@ public final class ServiceEchanges {
             return Resultat.refus(Raison.ECONOMIE_ABSENTE);
         }
         synchronized (shop) {
-            if (shop.retire()) {
+            if (shop.retire() || shop.enFermeture()) {
                 return Resultat.refus(Raison.SHOP_FERME);
             }
             if (vu != null && (vu.lot() != shop.lot() || vu.prixLot() != shop.prixRachat())) {

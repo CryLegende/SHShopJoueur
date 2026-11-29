@@ -18,6 +18,9 @@ succes:
   rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
   shop-ouvert: "&7Votre shop de &a{objet} &7est ouvert. Clic droit sur le coffre pour ranger le stock, accroupi et clic droit pour le régler."
   shop-reinstalle: "&7Votre shop de &a{objet} &7est rouvert ici, avec les mêmes prix."
+  shop-ferme: "&7Shop de &f{objet} &7fermé, le Coffre boutique niveau &a{romain} &7vous revient avec ses réglages."
+  niveau: "&7Votre shop passe au niveau &a{romain}&7, avec &f{lignes} &7lignes de stock &8• &c-{cout} SHCoins"
+  objets-rendus: "&7Vous récupérez &f{objets} &7objets de vos shops."
   prix-changes: "&7Nouveaux prix enregistrés pour votre shop de &a{objet}&7."
   achat: "&7Vous avez acheté &f{objets} {objet} &7à {proprietaire} &8• &c-{prix} SHCoins"
   vente: "&7Vous avez vendu &f{objets} {objet} &7à {proprietaire} &8• &a+{prix} SHCoins &7(/money)"
@@ -26,6 +29,7 @@ succes:
 
 info:
   usage: "&7Utilisation &e{usage}&7."
+  objets-en-attente: "&f{objets} &7objets de vos shops vous attendent, ils arrivent dès que vous faites de la place."
   coffre-pas-encore-ouvert: "&7Ce Coffre boutique n'est &epas encore ouvert&7."
   reglage-proprietaire-seul: "&7Seul le &epropriétaire &7règle ce shop."
   copie-cliquez-un-shop: "&7Cliquez le &eshop &7dont vous voulez l'objet, dans les 30 secondes."
@@ -55,6 +59,7 @@ erreur:
   pas-un-coffre-boutique: "&7Choisissez l'objet à vendre, &cpas un Coffre boutique&7."
   objet-introuvable: "&7Aucun objet ne s'appelle &c{saisie}&7."
   echange: "{raison}&7."
+  niveau-argent: "&7Il vous manque &c{manque} SHCoins &7pour ce niveau."
   stock-autre-objet: "&7Ce stock ne prend que des &f{objet}&7."
 
 textes:
@@ -118,6 +123,61 @@ menus:
       - "&eCliquez pour vendre"
     impossible-description:
       - "{raison}"
+  mon-shop:
+    titre: "&8Mon shop"
+    infos-nom: "&f{objet}"
+    infos-niveau: "&7Niveau &f{romain} {jauge} &8({lignes} lignes de stock)"
+    lecture-seule: "&8Seul le propriétaire change ces réglages"
+    prix-nom: "&e&lChanger les prix"
+    prix-description:
+      - "&7Ce que fait le shop, le lot"
+      - "&7et les deux prix."
+      - ""
+      - "&eCliquez pour les changer"
+    echanges-active-nom: "&a&lÉchanges ACTIVÉS"
+    echanges-active-description:
+      - "&7Les joueurs achètent et vendent."
+      - ""
+      - "&eCliquez pour les mettre en pause"
+    echanges-eteint-nom: "&c&lÉchanges ÉTEINTS"
+    echanges-eteint-description:
+      - "&7Personne ne peut échanger"
+      - "&7avec ce shop."
+      - ""
+      - "&eCliquez pour les rouvrir"
+    sortie-bas-active-nom: "&a&lSortie par le bas ACTIVÉE"
+    sortie-bas-active-description:
+      - "&7Un entonnoir sous le coffre"
+      - "&7vide le stock."
+      - ""
+      - "&eCliquez pour l'éteindre"
+    sortie-bas-eteint-nom: "&c&lSortie par le bas ÉTEINTE"
+    sortie-bas-eteint-description:
+      - "&7Un entonnoir sous le coffre"
+      - "&7ne prend rien au stock."
+      - ""
+      - "&eCliquez pour l'activer"
+    ameliorer-nom: "&b&lAméliorer au niveau {romain}"
+    ameliorer-description:
+      - "&7Stock de &f{lignes} &7lignes au lieu de &f{lignes-actuelles}"
+      - "&7Coût &e{cout} SHCoins"
+      - ""
+    ameliorer-cliquez: "&eCliquez pour améliorer"
+    ameliorer-argent: "&cIl vous manque {manque} SHCoins"
+    ameliorer-maximum-nom: "&6&lNiveau maximum"
+    ameliorer-maximum-description:
+      - "&7Ce Coffre boutique a déjà"
+      - "&7toutes ses lignes de stock."
+    fermer-nom: "&c&lFermer et ramasser"
+    fermer-description:
+      - "&7Le Coffre boutique vous revient"
+      - "&7avec son niveau et ses réglages,"
+      - "&7le stock aussi."
+      - ""
+      - "&eCliquez pour fermer le shop"
+    stock-nom: "&6&lOuvrir le stock"
+    stock-description:
+      - "&f{stock} {objet} &7rangés"
 
 dialogues:
   creation:
@@ -137,6 +197,13 @@ dialogues:
     bouton-ouvrir: "&a&lOuvrir mon shop"
     bouton-enregistrer: "&a&lEnregistrer"
     bouton-annuler: "&c&lAnnuler"
+  fermeture:
+    titre: "&7&l« &6&lSkyHand &8&l»"
+    vide: "&fFermer ce shop ? Le Coffre boutique niveau &a{romain} &fvous revient avec ses réglages."
+    plein: "&fLe stock contient encore &e{stock} {objet}&f. Tout vous revient avec le Coffre boutique, ce qui ne rentre pas dans votre inventaire arrive dès que vous avez de la place."
+    oui-vide: "&c&lFermer et ramasser"
+    oui-plein: "&c&lTout récupérer et fermer"
+    non: "&7&lAnnuler"
   confirmation:
     titre: "&7&l« &6&lSkyHand &8&l»"
     achat: "&fAcheter &a{objets} {objet} &fpour &c{prix} SHCoins &f?"

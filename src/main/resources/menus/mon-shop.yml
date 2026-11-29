@@ -1,0 +1,42 @@
+# ======================================================================== #
+# « Mon shop » : menu du propriétaire (accroupi + clic droit sur son shop).
+# Les textes sont dans messages.yml (menus.mon-shop). Cases de 0 (en haut à gauche) à 26 (en bas à droite).
+# Un interrupteur prend la couleur de son état : objet-active quand l'option marche, objet-eteint sinon.
+# Rechargé par /shsj reload.
+# ======================================================================== #
+
+lignes: 3
+fond: BLACK_STAINED_GLASS_PANE
+
+boutons:
+  # Fiche du shop : objet, prix, stock, niveau
+  infos:
+    case: 4
+    objet: PAPER
+  # Changer ce que fait le shop, le lot et les prix
+  prix:
+    case: 10
+    objet: NAME_TAG
+  # Échanges ouverts ou en pause
+  echanges:
+    case: 11
+    objet-active: LIME_DYE
+    objet-eteint: RED_DYE
+  # Un entonnoir sous le coffre vide le stock
+  sortie-bas:
+    case: 12
+    objet-active: LIME_DYE
+    objet-eteint: RED_DYE
+  # Passer au niveau suivant (plus de lignes de stock)
+  ameliorer:
+    case: 14
+    objet: EXPERIENCE_BOTTLE
+    objet-maximum: NETHER_STAR
+  # Fermer le shop et récupérer le Coffre boutique (et le stock)
+  fermer:
+    case: 16
+    objet: BARRIER
+  # Ouvrir le stock
+  stock:
+    case: 22
+    objet: CHEST

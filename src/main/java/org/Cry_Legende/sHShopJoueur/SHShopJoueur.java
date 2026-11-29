@@ -4,6 +4,11 @@ import org.Cry_Legende.sHShopJoueur.boutique.Registre;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.coffre.Clics;
 import org.Cry_Legende.sHShopJoueur.coffre.Creation;
+import org.Cry_Legende.sHShopJoueur.coffre.Fermeture;
+import org.Cry_Legende.sHShopJoueur.coffre.Restitution;
+import org.Cry_Legende.sHShopJoueur.donnees.DepotRetours;
+import org.Cry_Legende.sHShopJoueur.menus.ConfigMenu;
+import org.Cry_Legende.sHShopJoueur.menus.MenuMonShop;
 import org.Cry_Legende.sHShopJoueur.coffre.Pose;
 import org.Cry_Legende.sHShopJoueur.coffre.VueStock;
 import org.Cry_Legende.sHShopJoueur.dialogues.DialogueConfirmation;
@@ -45,13 +50,16 @@ import java.util.logging.Level;
 public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
-    private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml");
+    private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml");
 
     private static SHShopJoueur instance;
 
     private volatile Settings settings;
     private volatile Messages messages;
     private volatile ConfigBoutique configBoutique;
+    private volatile ConfigMenu configMonShop;
+    private Fermeture fermeture;
+    private Restitution restitution;
     private final Registre registre = new Registre();
     private LecteurObjet lecteur;
     private BaseDeDonnees base;
@@ -139,6 +147,18 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.configBoutique;
     }
 
+    public ConfigMenu configMonShop() {
+        return this.configMonShop;
+    }
+
+    public Fermeture fermeture() {
+        return this.fermeture;
+    }
+
+    public Restitution restitution() {
+        return this.restitution;
+    }
+
     public DialogueConfirmation dialogueConfirmation() {
         return this.dialogueConfirmation;
     }
@@ -217,6 +237,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this.dialogueConfirmation, this);
         getServer().getPluginManager().registerEvents(this.vueStock, this);
         getServer().getPluginManager().registerEvents(new Clics(this, new AccesIle(getServer())), this);
+        this.fermeture = new Fermeture(this);
+        this.restitution = new Restitution(this, new DepotRetours(this.base));
+        getServer().getPluginManager().registerEvents(this.restitution, this);
+        this.restitution.demarrer();
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
@@ -329,6 +353,17 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("menus/boutique.yml : " + e.getMessage(), e);
         }
+        ConfigMenu nouveauMonShop;
+        try (InputStream copie = getResource("menus/mon-shop.yml")) {
+            YamlConfiguration fichier = new YamlConfiguration();
+            fichier.load(new File(getDataFolder(), "menus/mon-shop.yml"));
+            if (copie != null) {
+                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
+            }
+            nouveauMonShop = ConfigMenu.lire(fichier, MenuMonShop.BOUTONS);
+        } catch (Exception e) {
+            throw new Exception("menus/mon-shop.yml : " + e.getMessage(), e);
+        }
         MoteurIdentite moteur;
         try (InputStreamReader lecteurFichier = new InputStreamReader(
                 Files.newInputStream(new File(getDataFolder(), "objets.yml").toPath()), StandardCharsets.UTF_8)) {
@@ -339,6 +374,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.settings = nouveauxReglages;
         this.messages = nouveauxMessages;
         this.configBoutique = nouveauMenuBoutique;
+        this.configMonShop = nouveauMonShop;
         if (this.lecteur == null) {
             this.lecteur = new LecteurObjet(moteur);
         } else {

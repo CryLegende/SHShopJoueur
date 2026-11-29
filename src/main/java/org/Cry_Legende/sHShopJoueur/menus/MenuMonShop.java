@@ -1,0 +1,267 @@
+package org.Cry_Legende.sHShopJoueur.menus;
+
+import net.kyori.adventure.text.Component;
+import org.Cry_Legende.sHShopJoueur.Messages;
+import org.Cry_Legende.sHShopJoueur.Permissions;
+import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
+import org.Cry_Legende.sHShopJoueur.Settings;
+import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.coffre.Amelioration;
+import org.Cry_Legende.sHShopJoueur.coffre.CoffreBoutique;
+import org.Cry_Legende.sHShopJoueur.coffre.Creation;
+import org.Cry_Legende.sHShopJoueur.coffre.Niveaux;
+import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
+import org.Cry_Legende.sHShopJoueur.prix.Prix;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * « Mon shop » : changer les prix, mettre les échanges en pause, la sortie par le bas, améliorer le coffre, fermer et
+ * ramasser, ouvrir le stock. Les interrupteurs prennent la couleur de leur état et basculent sans fermer le menu. Un
+ * membre de l'île qui range le stock voit le menu sans pouvoir changer les réglages.
+ */
+public final class MenuMonShop extends Menu {
+
+    public static final List<String> BOUTONS = List.of("infos", "prix", "echanges", "sortie-bas", "ameliorer", "fermer", "stock");
+
+    private final SHShopJoueur plugin;
+    private final Player joueur;
+    private final Shop shop;
+    private final Block bloc;
+
+    public MenuMonShop(SHShopJoueur plugin, Player joueur, Shop shop, Block bloc) {
+        super(plugin.configMonShop().lignes(), plugin.messages().texte("menus.mon-shop.titre", Map.of()));
+        this.plugin = plugin;
+        this.joueur = joueur;
+        this.shop = shop;
+        this.bloc = bloc;
+        construire();
+    }
+
+    private boolean reglable() {
+        return this.joueur.getUniqueId().equals(this.shop.proprietaire()) || this.joueur.hasPermission(Permissions.BYPASS);
+    }
+
+    private void construire() {
+        vider();
+        ConfigMenu config = this.plugin.configMonShop();
+        Messages m = this.plugin.messages();
+        Settings settings = this.plugin.settings();
+        ItemStack fond = bouton(config.fond(), Component.text(" "), List.of());
+        for (int i = 0; i < config.lignes() * 9; i++) {
+            poser(i, fond, null);
+        }
+        ItemStack modele = ServiceEchanges.modele(this.shop);
+        String nomObjet = Creation.nom(modele);
+        int lot;
+        long vente;
+        long rachat;
+        int niveau;
+        boolean pause;
+        boolean sortieBas;
+        synchronized (this.shop) {
+            lot = this.shop.lot();
+            vente = this.shop.prixVente();
+            rachat = this.shop.prixRachat();
+            niveau = this.shop.niveau();
+            pause = this.shop.enPause();
+            sortieBas = this.shop.sortieBas();
+        }
+        int stock = this.plugin.stocks().stock(this.shop).compter(this.shop.identite());
+        Settings.Niveau actuel = settings.niveau(niveau);
+        List<Component> lecture = reglable() ? List.of() : List.of(Component.empty(), m.texte("menus.mon-shop.lecture-seule", Map.of()));
+
+        List<Component> infos = new ArrayList<>();
+        if (vente >= 0) {
+            infos.add(m.texte("menus.boutique.infos-vend", Map.of("lot", String.valueOf(lot), "objet", nomObjet, "prix", Prix.ecrire(vente))));
+        }
+        if (rachat >= 0) {
+            infos.add(m.texte("menus.boutique.infos-rachete", Map.of("lot", String.valueOf(lot), "objet", nomObjet, "prix", Prix.ecrire(rachat))));
+        }
+        infos.add(Component.empty());
+        infos.add(m.texte("menus.boutique.infos-stock", Map.of("stock", Prix.ecrireEntier(stock))));
+        infos.add(m.texte("menus.mon-shop.infos-niveau", Map.of("romain", Niveaux.romain(niveau),
+                "jauge", Niveaux.jauge(actuel, settings.niveauMaximum()), "lignes", String.valueOf(actuel.lignes()))));
+        poser(config.caseDe("infos"), bouton(config.objet("infos", "objet"), m.texte("menus.mon-shop.infos-nom",
+                Map.of("objet", nomObjet)), infos), null);
+
+        poser(config.caseDe("prix"), bouton(config.objet("prix", "objet"), m.texte("menus.mon-shop.prix-nom", Map.of()),
+                avec(m.lignes("menus.mon-shop.prix-description", Map.of()), lecture)), clic -> {
+            if (verifier()) {
+                this.joueur.closeInventory();
+                this.plugin.creation().modifierPrix(this.joueur, this.shop);
+            }
+        });
+
+        boolean echanges = !pause;
+        poser(config.caseDe("echanges"), bouton(config.objet("echanges", echanges ? "objet-active" : "objet-eteint"),
+                m.texte(echanges ? "menus.mon-shop.echanges-active-nom" : "menus.mon-shop.echanges-eteint-nom", Map.of()),
+                avec(m.lignes(echanges ? "menus.mon-shop.echanges-active-description" : "menus.mon-shop.echanges-eteint-description",
+                        Map.of()), lecture)), clic -> {
+            if (verifier()) {
+                this.shop.mettreEnPause(echanges);
+                basculer();
+            }
+        });
+
+        poser(config.caseDe("sortie-bas"), bouton(config.objet("sortie-bas", sortieBas ? "objet-active" : "objet-eteint"),
+                m.texte(sortieBas ? "menus.mon-shop.sortie-bas-active-nom" : "menus.mon-shop.sortie-bas-eteint-nom", Map.of()),
+                avec(m.lignes(sortieBas ? "menus.mon-shop.sortie-bas-active-description" : "menus.mon-shop.sortie-bas-eteint-description",
+                        Map.of()), lecture)), clic -> {
+            if (verifier()) {
+                this.shop.sortieBas(!sortieBas);
+                basculer();
+            }
+        });
+
+        poserAmelioration(config, m, settings, niveau, actuel, lecture);
+
+        poser(config.caseDe("fermer"), bouton(config.objet("fermer", "objet"), m.texte("menus.mon-shop.fermer-nom", Map.of()),
+                avec(m.lignes("menus.mon-shop.fermer-description", Map.of()), lecture)), clic -> {
+            if (verifier()) {
+                demanderFermeture(nomObjet, niveau);
+            }
+        });
+
+        poser(config.caseDe("stock"), bouton(config.objet("stock", "objet"), m.texte("menus.mon-shop.stock-nom", Map.of()),
+                m.lignes("menus.mon-shop.stock-description", Map.of("stock", Prix.ecrireEntier(stock), "objet", nomObjet))),
+                clic -> {
+                    this.plugin.settings().sonNavigation().jouer(this.joueur);
+                    this.plugin.vueStock().ouvrir(this.joueur, this.shop, this.bloc);
+                });
+    }
+
+    private void poserAmelioration(ConfigMenu config, Messages m, Settings settings, int niveau, Settings.Niveau actuel,
+                                   List<Component> lecture) {
+        long solde = this.plugin.economie().solde(proprietaire());
+        Amelioration.Decision d = Amelioration.decider(settings.niveaux(), niveau, solde);
+        if (d.raison() == Amelioration.Raison.MAXIMUM) {
+            poser(config.caseDe("ameliorer"), bouton(config.objet("ameliorer", "objet-maximum"),
+                    m.texte("menus.mon-shop.ameliorer-maximum-nom", Map.of()),
+                    m.lignes("menus.mon-shop.ameliorer-maximum-description", Map.of())), null);
+            return;
+        }
+        Settings.Niveau suivant = d.suivant();
+        Map<String, String> v = Map.of("romain", Niveaux.romain(suivant.numero()), "lignes", String.valueOf(suivant.lignes()),
+                "lignes-actuelles", String.valueOf(actuel.lignes()), "cout", Prix.ecrire(suivant.coutCentimes()),
+                "manque", Prix.ecrire(Math.max(0, suivant.coutCentimes() - solde)));
+        List<Component> description = new ArrayList<>(m.lignes("menus.mon-shop.ameliorer-description", v));
+        description.add(m.texte(d.ok() ? "menus.mon-shop.ameliorer-cliquez" : "menus.mon-shop.ameliorer-argent", v));
+        poser(config.caseDe("ameliorer"), bouton(config.objet("ameliorer", "objet"), m.texte("menus.mon-shop.ameliorer-nom", v),
+                avec(description, lecture)), clic -> {
+            if (verifier()) {
+                ameliorer();
+            }
+        });
+    }
+
+    /** Le propriétaire paie l'amélioration, même quand le staff la fait pour lui. */
+    private org.bukkit.OfflinePlayer proprietaire() {
+        return this.plugin.getServer().getOfflinePlayer(this.shop.proprietaire());
+    }
+
+    /** Seuls le propriétaire et le staff changent les réglages ; les autres entendent le refus. */
+    private boolean verifier() {
+        if (reglable() && !this.shop.retire() && !this.shop.enFermeture()) {
+            return true;
+        }
+        this.plugin.settings().sonRefus().jouer(this.joueur);
+        if (!reglable()) {
+            this.plugin.messages().envoyer(this.joueur, "info.reglage-proprietaire-seul");
+        }
+        return false;
+    }
+
+    private void basculer() {
+        this.plugin.settings().sonClic().jouer(this.joueur);
+        construire();
+    }
+
+    private void ameliorer() {
+        Settings settings = this.plugin.settings();
+        long solde = this.plugin.economie().solde(proprietaire());
+        Amelioration.Decision d = Amelioration.decider(settings.niveaux(), this.shop.niveau(), solde);
+        if (!d.ok()) {
+            settings.sonRefus().jouer(this.joueur);
+            if (d.raison() == Amelioration.Raison.ARGENT) {
+                this.plugin.messages().envoyer(this.joueur, "erreur.niveau-argent",
+                        Map.of("manque", Prix.ecrire(d.suivant().coutCentimes() - solde)));
+            }
+            construire();
+            return;
+        }
+        Settings.Niveau suivant = d.suivant();
+        if (suivant.coutCentimes() > 0 && !this.plugin.economie().retirer(proprietaire(), suivant.coutCentimes())) {
+            settings.sonRefus().jouer(this.joueur);
+            construire();
+            return;
+        }
+        synchronized (this.shop) {
+            this.shop.niveau(suivant.numero());
+            this.plugin.stocks().stock(this.shop).agrandir(suivant.lignes(), this.plugin.messages().texte("textes.titre-stock", Map.of()));
+        }
+        if (this.bloc.getType() == Material.CHEST) {
+            CoffreBoutique.marquerBloc(this.bloc, suivant.numero(), this.shop.proprietaire());
+        }
+        World monde = this.bloc.getWorld();
+        Location centre = this.bloc.getLocation().add(0.5, 0.8, 0.5);
+        monde.playSound(centre, Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1.0f);
+        monde.spawnParticle(Particle.HAPPY_VILLAGER, centre, 20, 0.4, 0.4, 0.4, 0);
+        this.plugin.messages().envoyer(this.joueur, "succes.niveau", Map.of("romain", Niveaux.romain(suivant.numero()),
+                "lignes", String.valueOf(suivant.lignes()), "cout", Prix.ecrire(suivant.coutCentimes())));
+        construire();
+    }
+
+    private void demanderFermeture(String nomObjet, int niveau) {
+        Messages m = this.plugin.messages();
+        int stock = this.plugin.stocks().stock(this.shop).getInventory().isEmpty() ? 0
+                : this.plugin.stocks().stock(this.shop).compter(this.shop.identite());
+        boolean vide = this.plugin.stocks().stock(this.shop).getInventory().isEmpty();
+        Map<String, String> v = Map.of("objet", nomObjet, "stock", Prix.ecrireEntier(stock), "romain", Niveaux.romain(niveau));
+        this.joueur.closeInventory();
+        this.plugin.dialogueConfirmation().demander(this.joueur,
+                List.of(m.texte("dialogues.fermeture.titre", Map.of()), m.texte(vide ? "dialogues.fermeture.vide" : "dialogues.fermeture.plein", v)),
+                m.texte(vide ? "dialogues.fermeture.oui-vide" : "dialogues.fermeture.oui-plein", Map.of()),
+                m.texte("dialogues.fermeture.non", Map.of()),
+                qui -> {
+                    if (reglable() && !this.shop.retire()) {
+                        this.plugin.fermeture().fermer(qui, this.shop, "fermeture");
+                    }
+                },
+                qui -> {
+                    if (!this.shop.retire()) {
+                        construire();
+                        ouvrir(qui);
+                    }
+                });
+    }
+
+    private static List<Component> avec(List<Component> lignes, List<Component> ajout) {
+        if (ajout.isEmpty()) {
+            return lignes;
+        }
+        List<Component> toutes = new ArrayList<>(lignes);
+        toutes.addAll(ajout);
+        return toutes;
+    }
+
+    private static ItemStack bouton(Material materiau, Component nom, List<Component> description) {
+        ItemStack objet = ItemStack.of(materiau);
+        ItemMeta meta = objet.getItemMeta();
+        meta.itemName(nom);
+        meta.lore(description);
+        objet.setItemMeta(meta);
+        return objet;
+    }
+}

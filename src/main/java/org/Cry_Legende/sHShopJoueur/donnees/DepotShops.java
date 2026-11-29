@@ -220,6 +220,48 @@ public final class DepotShops implements EcritureEnAttente.Cible {
         }
     }
 
+    /**
+     * Ferme un shop en une transaction : ce qui revient au propriétaire (stock, Coffre boutique) est d'abord mis de côté
+     * dans les retours, puis le shop et son stock sont supprimés. Un arrêt du serveur à n'importe quel moment ne peut
+     * ni dupliquer ni perdre d'objets : soit le shop existe encore avec son stock, soit les objets attendent dans les
+     * retours. Rend le numéro du retour.
+     */
+    public long fermer(long shopId, java.util.UUID proprietaire, byte[] rendu, String raison) throws SQLException {
+        try (Connection c = this.base.connexion()) {
+            c.setAutoCommit(false);
+            try {
+                long retour;
+                try (PreparedStatement s = c.prepareStatement("INSERT INTO " + this.base.table("retours")
+                        + " (proprietaire, contenu, raison, cree_le) VALUES (?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
+                    s.setString(1, proprietaire.toString());
+                    s.setBytes(2, rendu);
+                    s.setString(3, raison);
+                    s.setTimestamp(4, new Timestamp(System.currentTimeMillis()));
+                    s.executeUpdate();
+                    try (ResultSet cles = s.getGeneratedKeys()) {
+                        if (!cles.next()) {
+                            throw new SQLException("pas de numéro rendu pour le retour");
+                        }
+                        retour = cles.getLong(1);
+                    }
+                }
+                try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("stock") + " WHERE shop_id = ?")) {
+                    s.setLong(1, shopId);
+                    s.executeUpdate();
+                }
+                try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("shops") + " WHERE id = ?")) {
+                    s.setLong(1, shopId);
+                    s.executeUpdate();
+                }
+                c.commit();
+                return retour;
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            }
+        }
+    }
+
     /** Supprime un shop et son stock en une transaction. */
     public void supprimer(long shopId) throws SQLException {
         try (Connection c = this.base.connexion()) {

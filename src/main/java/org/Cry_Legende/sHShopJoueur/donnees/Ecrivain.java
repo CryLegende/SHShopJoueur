@@ -83,6 +83,26 @@ public final class Ecrivain {
         });
     }
 
+    /**
+     * Ferme un shop en base (voir DepotShops.fermer), sur le fil d'écriture, après les écritures déjà commencées.
+     * « apres » reçoit le numéro du retour, ou -1 si la base a refusé (le shop reste alors en base, intact).
+     */
+    public void fermer(long shopId, java.util.UUID proprietaire, byte[] rendu, String raison,
+                       java.util.function.LongConsumer apres) {
+        this.stocksSales.remove(shopId);
+        this.attente.oublier(shopId);
+        this.fil.execute(() -> {
+            long retour;
+            try {
+                retour = this.depot.fermer(shopId, proprietaire, rendu, raison);
+            } catch (Exception e) {
+                retour = -1;
+                this.plugin.getLogger().log(Level.WARNING, "Fermeture du shop " + shopId + " refusée par la base : " + e.getMessage());
+            }
+            apres.accept(retour);
+        });
+    }
+
     private void passage() {
         try {
             EcritureEnAttente.Lot lot = copier(this.registre.tous(), this.stocksSales, this.stockEnOctets, this::avertir);

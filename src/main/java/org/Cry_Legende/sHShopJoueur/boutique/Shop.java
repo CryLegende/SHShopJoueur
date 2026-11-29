@@ -36,6 +36,7 @@ public final class Shop {
     private int placeConnue;
     private boolean sale;
     private boolean retire;
+    private boolean fermeture;
 
     public Shop(long id, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
                 int lot, long prixVente, long prixRachat, int niveau, boolean pause, boolean filtreEntree,
@@ -119,6 +120,21 @@ public final class Shop {
 
     /** Vrai une fois le shop retiré du registre : plus aucun échange ni changement ne doit le toucher. */
     public synchronized boolean retire() { return this.retire; }
+
+    /** Vrai pendant la fermeture du shop (enregistrement en cours) : plus aucun échange. Jamais enregistré. */
+    public synchronized boolean enFermeture() { return this.fermeture; }
+
+    /** Commence la fermeture ; false si elle a déjà commencé (double clic, casse en même temps). */
+    public synchronized boolean commencerFermeture() {
+        if (this.fermeture || this.retire) {
+            return false;
+        }
+        this.fermeture = true;
+        return true;
+    }
+
+    /** La fermeture a échoué (base injoignable) : le shop rouvre. */
+    public synchronized void annulerFermeture() { this.fermeture = false; }
 
     synchronized void marquerRetire() { this.retire = true; }
 
