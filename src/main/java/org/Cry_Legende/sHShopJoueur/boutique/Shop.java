@@ -1,0 +1,121 @@
+package org.Cry_Legende.sHShopJoueur.boutique;
+
+import org.bukkit.block.BlockFace;
+
+import java.util.UUID;
+
+/**
+ * Un shop. Les champs qui changent se lisent et s'écrivent sous le verrou du shop (synchronized) : sur Opale, les
+ * évènements arrivent de plusieurs fils à la fois. Chaque changement marque le shop « sale » pour l'enregistrement
+ * suivant. Propriétaire et identité de l'objet se changent par le Registre, qui tient ses index à jour.
+ */
+public final class Shop {
+
+    /** Shop d'un joueur, ou shop du serveur (stand du spawn). */
+    public enum Type { JOUEUR, SERVEUR }
+
+    private final long id;
+    private final CleBloc bloc;
+    private final CleBloc bloc2;
+    private final BlockFace face;
+    private final Type type;
+    private final long creeLe;
+
+    private UUID proprietaire;
+    private byte[] objet;
+    private String identite;
+    private int lot;
+    private long prixVente;
+    private long prixRachat;
+    private int niveau;
+    private boolean pause;
+    private boolean filtreEntree;
+    private boolean sortieBas;
+    private long modifieLe;
+    private int stockConnu;
+    private int placeConnue;
+    private boolean sale;
+
+    public Shop(long id, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
+                int lot, long prixVente, long prixRachat, int niveau, boolean pause, boolean filtreEntree,
+                boolean sortieBas, Type type, long creeLe, long modifieLe) {
+        this.id = id;
+        this.proprietaire = proprietaire;
+        this.bloc = bloc;
+        this.bloc2 = bloc2;
+        this.face = face;
+        this.objet = objet;
+        this.identite = identite;
+        this.lot = lot;
+        this.prixVente = prixVente;
+        this.prixRachat = prixRachat;
+        this.niveau = niveau;
+        this.pause = pause;
+        this.filtreEntree = filtreEntree;
+        this.sortieBas = sortieBas;
+        this.type = type;
+        this.creeLe = creeLe;
+        this.modifieLe = modifieLe;
+    }
+
+    public long id() { return this.id; }
+    public CleBloc bloc() { return this.bloc; }
+    /** Seconde moitié d'un coffre double venu de ChestShop, sinon null. */
+    public CleBloc bloc2() { return this.bloc2; }
+    public BlockFace face() { return this.face; }
+    public Type type() { return this.type; }
+    public long creeLe() { return this.creeLe; }
+
+    public synchronized UUID proprietaire() { return this.proprietaire; }
+    public synchronized byte[] objet() { return this.objet; }
+    public synchronized String identite() { return this.identite; }
+    public synchronized int lot() { return this.lot; }
+    /** Prix d'un lot vendu aux joueurs, en centimes, ou -1 si le shop ne vend pas. */
+    public synchronized long prixVente() { return this.prixVente; }
+    /** Prix d'un lot racheté aux joueurs, en centimes, ou -1 si le shop ne rachète pas. */
+    public synchronized long prixRachat() { return this.prixRachat; }
+    public synchronized boolean vend() { return this.prixVente >= 0; }
+    public synchronized boolean rachete() { return this.prixRachat >= 0; }
+    public synchronized int niveau() { return this.niveau; }
+    public synchronized boolean enPause() { return this.pause; }
+    public synchronized boolean filtreEntree() { return this.filtreEntree; }
+    public synchronized boolean sortieBas() { return this.sortieBas; }
+    public synchronized long modifieLe() { return this.modifieLe; }
+    public synchronized int stockConnu() { return this.stockConnu; }
+    public synchronized int placeConnue() { return this.placeConnue; }
+    public synchronized boolean estSale() { return this.sale; }
+
+    synchronized void proprietaire(UUID nouveau) { this.proprietaire = nouveau; marquer(); }
+    synchronized void identite(String nouvelle) { this.identite = nouvelle; marquer(); }
+
+    public synchronized void objet(byte[] nouvelObjet) { this.objet = nouvelObjet; marquer(); }
+
+    public synchronized void prix(int nouveauLot, long nouveauPrixVente, long nouveauPrixRachat) {
+        this.lot = nouveauLot;
+        this.prixVente = nouveauPrixVente;
+        this.prixRachat = nouveauPrixRachat;
+        marquer();
+    }
+
+    public synchronized void niveau(int nouveauNiveau) { this.niveau = nouveauNiveau; marquer(); }
+    public synchronized void mettreEnPause(boolean enPause) { this.pause = enPause; marquer(); }
+    public synchronized void filtreEntree(boolean actif) { this.filtreEntree = actif; marquer(); }
+    public synchronized void sortieBas(boolean active) { this.sortieBas = active; marquer(); }
+
+    /** Stock et place vus au dernier passage (liste des shops quand l'île n'est pas chargée). */
+    public synchronized void connus(int stock, int place) {
+        if (stock != this.stockConnu || place != this.placeConnue) {
+            this.stockConnu = stock;
+            this.placeConnue = place;
+            marquer();
+        }
+    }
+
+    /** Remis à zéro par l'écriture en base après avoir copié le shop. */
+    public synchronized void nettoyer() { this.sale = false; }
+
+    private void marquer() {
+        this.modifieLe = System.currentTimeMillis();
+        this.sale = true;
+    }
+}
