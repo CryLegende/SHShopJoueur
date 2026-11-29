@@ -102,6 +102,9 @@ etiquettes:
   # Lignes au plus pour le nom de l'objet.
   lignes-nom: 2
 
+# Aveugler le joueur pendant qu'une fenêtre est affichée (le texte se lit sur fond noir).
+aveugler-pendant-dialogues: true
+
 ecriture:
   # Délai entre deux enregistrements des shops modifiés, en secondes.
   secondes: 2

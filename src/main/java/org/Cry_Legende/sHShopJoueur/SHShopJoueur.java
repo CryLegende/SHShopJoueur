@@ -2,7 +2,12 @@ package org.Cry_Legende.sHShopJoueur;
 
 import org.Cry_Legende.sHShopJoueur.boutique.Registre;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.coffre.Creation;
 import org.Cry_Legende.sHShopJoueur.coffre.Pose;
+import org.Cry_Legende.sHShopJoueur.dialogues.DialogBlindness;
+import org.Cry_Legende.sHShopJoueur.dialogues.DialogueCreation;
+import org.Cry_Legende.sHShopJoueur.dialogues.DialogueTexte;
+import org.Cry_Legende.sHShopJoueur.menus.Menus;
 import org.Cry_Legende.sHShopJoueur.commandes.CommandeAdmin;
 import org.Cry_Legende.sHShopJoueur.donnees.BaseDeDonnees;
 import org.Cry_Legende.sHShopJoueur.donnees.DepotShops;
@@ -52,6 +57,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private Economie economie;
     private ServiceEchanges echanges;
     private CommandeAdmin commandeAdmin;
+    private DialogBlindness aveuglement;
+    private DialogueCreation dialogueCreation;
+    private DialogueTexte dialogueTexte;
+    private Creation creation;
     private final ExecutorService arrierePlan = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "SHShopJoueur-base");
         t.setDaemon(true);
@@ -106,6 +115,18 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.echanges;
     }
 
+    public DialogueTexte dialogueTexte() {
+        return this.dialogueTexte;
+    }
+
+    public DialogueCreation dialogueCreation() {
+        return this.dialogueCreation;
+    }
+
+    public Creation creation() {
+        return this.creation;
+    }
+
     public ExecutorService arrierePlan() {
         return this.arrierePlan;
     }
@@ -155,7 +176,14 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.commandeAdmin = new CommandeAdmin(this);
         getCommand("shshopjoueur").setExecutor(this.commandeAdmin);
         getCommand("shshopjoueur").setTabCompleter(this.commandeAdmin);
-        getServer().getPluginManager().registerEvents(new Pose(this, this::apresPose), this);
+        this.aveuglement = new DialogBlindness(this, getConfig().getBoolean("aveugler-pendant-dialogues", true));
+        this.dialogueCreation = new DialogueCreation(this.aveuglement, () -> this.messages);
+        this.dialogueTexte = new DialogueTexte(this.aveuglement);
+        this.creation = new Creation(this, this.dialogueCreation);
+        getServer().getPluginManager().registerEvents(this.dialogueCreation, this);
+        getServer().getPluginManager().registerEvents(this.dialogueTexte, this);
+        getServer().getPluginManager().registerEvents(new Menus(), this);
+        getServer().getPluginManager().registerEvents(new Pose(this, this.creation::apresPose), this);
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
@@ -163,6 +191,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (this.aveuglement != null) {
+            this.aveuglement.shutdown();
+        }
         if (this.ecrivain != null) {
             this.ecrivain.vider();
         }
@@ -174,12 +205,6 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             this.base.close();
         }
         instance = null;
-    }
-
-    /** Après la pose d'un Coffre boutique : remplacé par le choix de l'objet (phase 2, tâche 3). */
-    private void apresPose(org.bukkit.entity.Player joueur, org.bukkit.block.Block bloc, int niveau,
-                           org.Cry_Legende.sHShopJoueur.coffre.ReglagesSauves reglages) {
-        getLogger().info("Coffre boutique posé par " + joueur.getName() + " (niveau " + niveau + ")");
     }
 
     @EventHandler

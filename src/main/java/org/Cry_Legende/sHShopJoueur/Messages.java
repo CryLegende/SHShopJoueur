@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHShopJoueur;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -58,16 +59,20 @@ public final class Messages {
         return LEGACY.deserialize(prefixe + texte);
     }
 
-    /** Texte sans préfixe (menus, étiquettes, fenêtres). */
+    /** Texte sans préfixe (menus, étiquettes, fenêtres), jamais en italique par défaut (noms et descriptions d'objets). */
     public Component texte(String cle, Map<String, String> variables) {
-        return LEGACY.deserialize(brut(cle, variables));
+        return droit(LEGACY.deserialize(brut(cle, variables)));
+    }
+
+    private static Component droit(Component texte) {
+        return texte.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 
     /** Lignes sans préfixe (description d'un objet de menu). */
     public List<Component> lignes(String cle, Map<String, String> variables) {
         List<Component> lignes = new ArrayList<>();
         for (String ligne : this.fichier.getStringList(cle)) {
-            lignes.add(LEGACY.deserialize(remplacer(ligne, variables)));
+            lignes.add(droit(LEGACY.deserialize(remplacer(ligne, variables))));
         }
         return lignes;
     }

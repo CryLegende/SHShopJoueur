@@ -16,11 +16,14 @@ couleurs:
 
 succes:
   rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
+  shop-ouvert: "&7Votre shop de &a{objet} &7est ouvert. Clic droit sur le coffre pour ranger le stock, accroupi et clic droit pour le régler."
+  shop-reinstalle: "&7Votre shop de &a{objet} &7est rouvert ici, avec les mêmes prix."
   echanges-rouverts: "&7Les échanges des shops joueurs sont &arouverts&7."
   coffre-donne: "&7Coffre boutique niveau &a{niveau} &7donné à &a{joueur}&7."
 
 info:
   usage: "&7Utilisation &e{usage}&7."
+  copie-cliquez-un-shop: "&7Cliquez le &eshop &7dont vous voulez l'objet, dans les 30 secondes."
   fiche-shop: "&7Shop &e{id} &7de &e{proprietaire}&7, niveau &e{niveau}&7, lot de &e{lot}&7, vend &e{vente}&7, rachète &e{rachat}&7, &e{stock} &7en stock &8({identite})&7."
 
 alerte:
@@ -39,6 +42,13 @@ erreur:
   pas-de-shop-vise: "&7Visez un &cshop joueur&7."
   joueur-introuvable: "&7Joueur &c{joueur} &7introuvable."
   niveau-invalide: "&7Le niveau va de &c1 &7à &c{max}&7."
+  lot-invalide: "&7Le lot va de &c1 &7à &c{max} &7objets pour ce coffre."
+  rachat-trop-haut: "&7Le prix de rachat (&c{rachat}&7) ne peut pas dépasser le prix de vente (&c{vente}&7)."
+  reglages-illisibles: "&7Les réglages gardés dans ce coffre sont &cillisibles&7, choisissez l'objet à nouveau."
+  coffre-disparu: "&7Ce Coffre boutique &cn'est plus là &7ou a déjà un shop."
+  base: "&7L'enregistrement a &céchoué&7, réessayez dans un instant."
+  pas-un-coffre-boutique: "&7Choisissez l'objet à vendre, &cpas un Coffre boutique&7."
+  objet-introuvable: "&7Aucun objet ne s'appelle &c{saisie}&7."
 
 textes:
   console-pret: "SHShopJoueur prêt (base : {base}, économie : {economie}, shops : {shops})"
@@ -54,3 +64,52 @@ textes:
     - ""
     - "&7Garde les réglages de son shop"
     - "&7({objet}), reposez-le pour le rouvrir."
+
+menus:
+  choix:
+    titre: "&8Que voulez-vous vendre ou racheter ?"
+    aide-nom: "&eCliquez un objet de votre inventaire"
+    aide-description:
+      - "&7L'objet cliqué devient celui du shop."
+      - "&7Il reste dans votre inventaire."
+    copier-nom: "&bComme un autre shop"
+    copier-description:
+      - "&7Cliquez ensuite un shop, le vôtre ou celui"
+      - "&7d'un autre joueur, pour reprendre son objet."
+      - "&7Pratique pour racheter un objet"
+      - "&7que vous n'avez pas sur vous."
+    dernier-nom: "&aComme mon dernier shop"
+    dernier-description:
+      - "&7Reprend l'objet de votre dernier"
+      - "&7shop ({objet})."
+    dernier-aucun: "&7Pas encore de shop"
+    chercher-nom: "&eChercher un bloc ou un objet"
+    chercher-description:
+      - "&7Tapez son nom, par exemple « diamond »."
+
+dialogues:
+  creation:
+    titre-1: "&7&l« &6&lSkyHand &8&l»"
+    titre-2: "&fOuvrir un shop joueur"
+    titre-edition: "&fRégler mon shop"
+    objet: "&7Vous allez proposer &f{objet}&7."
+    accepte-famille: "&7Le shop acceptera toutes les &f{famille}&7, même si leur description change."
+    accepte-exact: "&7Le shop acceptera exactement cet objet."
+    champ-mode: "Ce que fait le shop"
+    mode-vend: "Je vends aux joueurs"
+    mode-rachete: "Je rachète aux joueurs"
+    mode-les-deux: "Les deux"
+    champ-lot: "Nombre d'objets par lot"
+    champ-vente: "Prix de vente du lot (SHCoins)"
+    champ-rachat: "Prix de rachat du lot (SHCoins)"
+    bouton-ouvrir: "&a&lOuvrir mon shop"
+    bouton-enregistrer: "&a&lEnregistrer"
+    bouton-annuler: "&c&lAnnuler"
+  recherche:
+    lignes:
+      - "&7&l« &6&lSkyHand &8&l»"
+      - "&fChercher un bloc ou un objet"
+      - "&7Tapez son nom, par exemple « diamond » ou « oak log »."
+    champ: "Nom de l'objet"
+    bouton: "&a&lChercher"
+    annuler: "&c&lAnnuler"
