@@ -77,6 +77,7 @@ erreur:
   pas-un-coffre-boutique: "&7Choisissez l'objet à vendre, &cpas un Coffre boutique&7."
   objet-introuvable: "&7Aucun objet ne s'appelle &c{saisie}&7."
   coffre-prix: "&7Un Coffre boutique coûte &c{prix}&7."
+  main-vide: "&7Prenez en main l'objet dont vous voulez la fiche."
   inventaire-plein: "&7Votre inventaire est &cplein&7."
   ile-fermee: "&7L'île de ce shop est &cfermée aux visiteurs&7."
   pas-de-place-devant: "&7Pas de place pour arriver devant ce shop, &crien n'a bougé&7."
@@ -171,6 +172,11 @@ menus:
     chercher-description:
       - "&7Un objet par son nom."
     coffre-nom: "&6&lObtenir un Coffre boutique"
+    mes-shops-nom: "&e&lMes shops"
+    mes-shops-description:
+      - "&7Vos shops, votre historique,"
+      - "&7vos objets à récupérer"
+      - "&7et vos messages."
     retour-nom: "&7Retour"
     vide: "&7Aucun objet ici pour l'instant."
   objet:
@@ -182,6 +188,74 @@ menus:
     shop-rupture: "&cRupture de stock"
     shop-plein: "&6Ne rachète plus pour l'instant"
     shop-clic: "&eCliquez pour y aller"
+  mes-shops:
+    titre: "&8Mes shops"
+    aucun: "&7Pas encore de shop"
+    aucun-description:
+      - "&7Obtenez un Coffre boutique (en bas)"
+      - "&7et posez-le sur votre île."
+    shop-niveau: "&7Niveau &f{romain} {jauge}"
+    shop-pause: "&7Échanges en pause"
+    shop-lieu: "&8{x}, {y}, {z}"
+    shop-clic: "&eCliquez pour y aller"
+    historique-nom: "&e&lHistorique"
+    historique-description:
+      - "&7Vos 45 derniers échanges."
+    retours-nom: "&6&lObjets à récupérer"
+    retours-description:
+      - "&7Ce que vos shops fermés vous"
+      - "&7ont rendu et qui n'avait pas la place."
+      - ""
+      - "&eCliquez pour les récupérer"
+    annuaire-nom: "&7Shops joueurs"
+    direct-active-nom: "&a&lVentes en direct ACTIVÉES"
+    direct-active-description:
+      - "&7Chaque vente de vos shops"
+      - "&7s'affiche dans le chat."
+      - ""
+      - "&eCliquez pour les éteindre"
+    direct-eteint-nom: "&c&lVentes en direct ÉTEINTES"
+    direct-eteint-description:
+      - "&7Vous voyez le résumé à la connexion."
+      - ""
+      - "&eCliquez pour les activer"
+    alertes-active-nom: "&a&lAlertes de stock ACTIVÉES"
+    alertes-active-description:
+      - "&7Rupture, stock plein ou plus"
+      - "&7de SHCoins pour racheter."
+      - ""
+      - "&eCliquez pour les éteindre"
+    alertes-eteint-nom: "&c&lAlertes de stock ÉTEINTES"
+    alertes-eteint-description:
+      - "&eCliquez pour les activer"
+    resume-active-nom: "&a&lRésumé à la connexion ACTIVÉ"
+    resume-active-description:
+      - "&7Ce que vos shops ont fait"
+      - "&7pendant votre absence."
+      - ""
+      - "&eCliquez pour l'éteindre"
+    resume-eteint-nom: "&c&lRésumé à la connexion ÉTEINT"
+    resume-eteint-description:
+      - "&eCliquez pour l'activer"
+  historique:
+    titre: "&8Historique de mes shops"
+    vide: "&7Aucun échange pour l'instant."
+    vente-nom: "&a{client} &7a acheté &f{objets} {objet}"
+    vente-description:
+      - "&a+{prix} SHCoins"
+      - "&8{quand}"
+    rachat-nom: "&b{client} &7vous a vendu &f{objets} {objet}"
+    rachat-description:
+      - "&c-{prix} SHCoins"
+      - "&8{quand}"
+  iteminfo:
+    titre: "&8Fiche de l'objet"
+    famille: "&7Les shops acceptent toutes les &f{famille}"
+    exact: "&7Les shops acceptent exactement cet objet"
+    aucun-shop: "&8Aucun shop pour cet objet"
+    personne-ne-vend: "&8Personne ne le vend pour l'instant"
+    personne-ne-rachete: "&8Personne ne le rachète pour l'instant"
+    clic: "&eCliquez pour voir les offres"
   categories:
     titre: "&8Par catégorie"
     description:

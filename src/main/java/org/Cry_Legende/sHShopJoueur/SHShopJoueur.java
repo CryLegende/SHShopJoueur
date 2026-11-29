@@ -64,6 +64,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private org.Cry_Legende.sHShopJoueur.annuaire.Annuaire annuaire;
     private org.Cry_Legende.sHShopJoueur.annuaire.Teleportation teleportation;
     private org.Cry_Legende.sHShopJoueur.annuaire.Stand stand;
+    private org.Cry_Legende.sHShopJoueur.donnees.DepotStats depotStats;
     private volatile org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nomsFrancais;
     private volatile org.Cry_Legende.sHShopJoueur.etiquette.Largeurs largeurs;
     private volatile org.Cry_Legende.sHShopJoueur.objets.Icones icones;
@@ -183,6 +184,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     public org.Cry_Legende.sHShopJoueur.annuaire.Stand stand() {
         return this.stand;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.donnees.DepotStats depotStats() {
+        return this.depotStats;
     }
 
     public org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nomsFrancais() {
@@ -335,8 +340,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.echanges.ecouter((shop, echange) -> this.etiquettes.redessiner(shop));
         this.stocks.surChangement(shop -> this.etiquettes.redessiner(shop));
         this.etiquettes.demarrer();
-        this.annuaire = new org.Cry_Legende.sHShopJoueur.annuaire.Annuaire(this,
-                new org.Cry_Legende.sHShopJoueur.donnees.DepotStats(this.base, this.settings.serveur()));
+        this.depotStats = new org.Cry_Legende.sHShopJoueur.donnees.DepotStats(this.base, this.settings.serveur());
+        this.annuaire = new org.Cry_Legende.sHShopJoueur.annuaire.Annuaire(this, this.depotStats);
         this.annuaire.demarrer();
         this.teleportation = new org.Cry_Legende.sHShopJoueur.annuaire.Teleportation(this);
         this.stand = new org.Cry_Legende.sHShopJoueur.annuaire.Stand(this);
@@ -350,6 +355,30 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                     org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire.Mode.POPULAIRE, null, 0).ouvrir(joueur);
             return true;
         });
+        getCommand("iteminfo").setExecutor((expediteur, commande, etiquette, arguments) -> {
+            if (!(expediteur instanceof org.bukkit.entity.Player joueur)) {
+                this.messages.envoyer(expediteur, "erreur.console");
+                return true;
+            }
+            org.bukkit.inventory.ItemStack enMain = joueur.getInventory().getItemInMainHand();
+            if (enMain.isEmpty()) {
+                this.messages.envoyer(joueur, "erreur.main-vide");
+                return true;
+            }
+            new org.Cry_Legende.sHShopJoueur.menus.MenuItemInfo(this, joueur, enMain).ouvrir(joueur);
+            return true;
+        });
+        getCommand("csn").setExecutor((expediteur, commande, etiquette, arguments) -> {
+            if (!(expediteur instanceof org.bukkit.entity.Player joueur)) {
+                this.messages.envoyer(expediteur, "erreur.console");
+                return true;
+            }
+            org.Cry_Legende.sHShopJoueur.menus.MenuHistorique.ouvrir(this, joueur);
+            return true;
+        });
+        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            new org.Cry_Legende.sHShopJoueur.integration.Placeholders(this).register();
+        }
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));

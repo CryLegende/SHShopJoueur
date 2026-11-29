@@ -30,6 +30,10 @@ boutons:
   rapide:
     case: 51
     objet: EMERALD
+  # Mes shops : mes shops, mon historique, mes objets à récupérer, mes messages
+  mes-shops:
+    case: 50
+    objet: WRITABLE_BOOK
   # Revenir à la liste
   retour:
     case: 46

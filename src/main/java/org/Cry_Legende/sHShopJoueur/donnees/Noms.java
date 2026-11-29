@@ -36,6 +36,11 @@ public final class Noms {
     }
 
     /** Le pseudo connu de ce joueur, ou « ? ». */
+    /** Tous les pseudos connus (copie). */
+    public Map<UUID, String> tous() {
+        return Map.copyOf(this.noms);
+    }
+
     public String nom(UUID joueur) {
         return this.noms.getOrDefault(joueur, "?");
     }

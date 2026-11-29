@@ -28,7 +28,8 @@ public final class MenuAnnuaire extends Menu {
 
     public enum Mode { POPULAIRE, CATEGORIE, RAPIDE, RECHERCHE }
 
-    public static final List<String> BOUTONS = List.of("precedent", "suivant", "categories", "chercher", "coffre", "rapide", "retour");
+    public static final List<String> BOUTONS = List.of("precedent", "suivant", "categories", "chercher", "coffre", "rapide", "retour",
+            "mes-shops");
     private static final int PAR_PAGE = 45;
 
     private final SHShopJoueur plugin;
@@ -106,6 +107,11 @@ public final class MenuAnnuaire extends Menu {
                 m.lignes("menus.annuaire.chercher-description", Map.of())), clic -> chercher());
         poser(config.caseDe("coffre"), bouton(config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
                 this.plugin.stand().description()), clic -> this.plugin.stand().acheter(this.joueur));
+        poser(config.caseDe("mes-shops"), bouton(config.objet("mes-shops", "objet"), m.texte("menus.annuaire.mes-shops-nom", Map.of()),
+                m.lignes("menus.annuaire.mes-shops-description", Map.of())), clic -> {
+            this.plugin.settings().sonNavigation().jouer(this.joueur);
+            new MenuMesShops(this.plugin, this.joueur).ouvrir(this.joueur);
+        });
         if (this.mode != Mode.POPULAIRE) {
             poser(config.caseDe("retour"), bouton(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
                     List.of()), clic -> aller(Mode.POPULAIRE, null, 0));
