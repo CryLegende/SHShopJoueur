@@ -20,6 +20,7 @@ succes:
   shop-reinstalle: "&7Votre shop de &a{objet} &7est rouvert ici, avec les mêmes prix."
   shop-ferme: "&7Shop de &f{objet} &7fermé, le Coffre boutique niveau &a{romain} &7vous revient avec ses réglages."
   niveau: "&7Votre shop passe au niveau &a{romain}&7, avec &f{lignes} &7lignes de stock &8• &c-{cout} SHCoins"
+  shop-retire-chef: "&7Shop de &f{proprietaire} &7retiré de votre île, tout ce qu'il contenait lui revient."
   objets-rendus: "&7Vous récupérez &f{objets} &7objets de vos shops."
   prix-changes: "&7Nouveaux prix enregistrés pour votre shop de &a{objet}&7."
   achat: "&7Vous avez acheté &f{objets} {objet} &7à {proprietaire} &8• &c-{prix} SHCoins"
@@ -29,6 +30,7 @@ succes:
 
 info:
   usage: "&7Utilisation &e{usage}&7."
+  shop-coupe: "&7Le shop de &f{proprietaire} &7est fermé, tout ce qu'il contenait lui revient."
   objets-en-attente: "&f{objets} &7objets de vos shops vous attendent, ils arrivent dès que vous faites de la place."
   coffre-pas-encore-ouvert: "&7Ce Coffre boutique n'est &epas encore ouvert&7."
   reglage-proprietaire-seul: "&7Seul le &epropriétaire &7règle ce shop."
@@ -240,3 +242,8 @@ raisons:
 sous-titres:
   achat: "&a+{objets} {objet} &8• &c-{prix} SHCoins"
   vente: "&c-{objets} {objet} &8• &a+{prix} SHCoins"
+
+# Casse d'un shop refusée, sous le viseur.
+protections:
+  vider-d-abord: "&cVidez le stock, ou fermez le shop dans « Mon shop »"
+  pas-a-vous: "&cCe shop appartient à {proprietaire}"

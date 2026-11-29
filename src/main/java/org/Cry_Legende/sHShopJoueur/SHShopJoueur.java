@@ -236,7 +236,20 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.vueStock = new VueStock(this);
         getServer().getPluginManager().registerEvents(this.dialogueConfirmation, this);
         getServer().getPluginManager().registerEvents(this.vueStock, this);
-        getServer().getPluginManager().registerEvents(new Clics(this, new AccesIle(getServer())), this);
+        AccesIle acces = new AccesIle(getServer());
+        getServer().getPluginManager().registerEvents(new Clics(this, acces), this);
+        getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.coffre.Protections(this, acces), this);
+        if (acces.superiorSkyblock()) {
+            getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.ile.SuppressionIle(this), this);
+        }
+        if (getServer().getPluginManager().isPluginEnabled("SHWorldEditJoueur")) {
+            try {
+                Class.forName("org.Cry_Legende.sHWorldEditJoueur.api.PlayerCutBlocksEvent");
+                getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.coffre.CoupesShops(this), this);
+            } catch (ClassNotFoundException | LinkageError e) {
+                getLogger().warning("SHWorldEditJoueur sans PlayerCutBlocksEvent (1.4 demandé) : un /cut sur un shop ne le fermera pas proprement.");
+            }
+        }
         this.fermeture = new Fermeture(this);
         this.restitution = new Restitution(this, new DepotRetours(this.base));
         getServer().getPluginManager().registerEvents(this.restitution, this);

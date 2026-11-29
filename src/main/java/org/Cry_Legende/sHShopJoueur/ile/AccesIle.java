@@ -31,10 +31,44 @@ public final class AccesIle {
         return this.superiorSkyblock && Ssb.membreAvecCoffres(joueur, lieu);
     }
 
+    /**
+     * Le chef d'île (membre avec le droit de casser) peut retirer le shop d'un joueur qui n'est plus membre ni coop de
+     * l'île où le shop est posé.
+     */
+    public boolean chefPeutRetirer(Player joueur, Shop shop, Location lieu) {
+        return this.superiorSkyblock && Ssb.chefFaceAUnAncienMembre(joueur, shop, lieu);
+    }
+
+    public boolean superiorSkyblock() {
+        return this.superiorSkyblock;
+    }
+
     /** Appels à SuperiorSkyblock2, dans une classe à part chargée seulement quand le plugin est là. */
     private static final class Ssb {
 
         private static volatile IslandPrivilege coffres;
+        private static volatile IslandPrivilege casser;
+
+        static boolean chefFaceAUnAncienMembre(Player joueur, Shop shop, Location lieu) {
+            Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);
+            if (ile == null) {
+                return false;
+            }
+            SuperiorPlayer chef = SuperiorSkyblockAPI.getPlayer(joueur);
+            SuperiorPlayer proprietaire = SuperiorSkyblockAPI.getPlayer(shop.proprietaire());
+            if (chef == null || !ile.isMember(chef)) {
+                return false;
+            }
+            if (proprietaire != null && (ile.isMember(proprietaire) || ile.isCoop(proprietaire))) {
+                return false;
+            }
+            IslandPrivilege privilege = casser;
+            if (privilege == null) {
+                privilege = IslandPrivilege.getByName("BREAK");
+                casser = privilege;
+            }
+            return ile.hasPermission(chef, privilege);
+        }
 
         static boolean membreAvecCoffres(Player joueur, Location lieu) {
             Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);

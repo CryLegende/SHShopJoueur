@@ -91,6 +91,13 @@
             <version>2026.3</version>
             <scope>provided</scope>
         </dependency>
+        <!-- SHWorldEditJoueur est facultatif : seule la classe CoupesShops s'en sert (/cut d'un shop) -->
+        <dependency>
+            <groupId>org.Cry_Legende</groupId>
+            <artifactId>SHWorldEditJoueur</artifactId>
+            <version>1.4</version>
+            <scope>provided</scope>
+        </dependency>
         <!-- PlaceholderAPI : placeholders pour Jake, le tableau de bord et les menus -->
         <dependency>
             <groupId>me.clip</groupId>

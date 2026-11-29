@@ -1,0 +1,126 @@
+package org.Cry_Legende.sHShopJoueur.coffre;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
+import org.Cry_Legende.sHShopJoueur.Permissions;
+import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
+import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
+import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.ile.AccesIle;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+
+import java.time.Duration;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Un shop ne se casse jamais comme un coffre normal : le propriétaire casse un shop vide (il se ferme et tout lui
+ * revient), le chef d'île retire celui d'un ancien membre (tout revient au propriétaire), les explosions et les mobs
+ * ne le touchent pas. Un Coffre boutique posé mais pas encore réglé rend l'objet Coffre boutique de son niveau.
+ */
+public final class Protections implements Listener {
+
+    private static final Title.Times RAPIDE = Title.Times.times(Duration.ZERO, Duration.ofMillis(1500), Duration.ofMillis(300));
+
+    private final SHShopJoueur plugin;
+    private final AccesIle acces;
+
+    public Protections(SHShopJoueur plugin, AccesIle acces) {
+        this.plugin = plugin;
+        this.acces = acces;
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void casse(BlockBreakEvent evenement) {
+        Block bloc = evenement.getBlock();
+        if (bloc.getType() != Material.CHEST) {
+            return;
+        }
+        Optional<Shop> trouve = this.plugin.registre().parBloc(CleBloc.de(bloc));
+        if (trouve.isEmpty()) {
+            if (CoffreBoutique.niveauDuBloc(bloc) > 0 && CoffreBoutique.shopDuBloc(bloc) >= 0) {
+                // coffre d'un shop qui ferme : il disparaît tout seul
+                evenement.setCancelled(true);
+            }
+            return;
+        }
+        evenement.setCancelled(true);
+        Shop shop = trouve.get();
+        Player joueur = evenement.getPlayer();
+        Location lieu = bloc.getLocation();
+        boolean proprietaireOuStaff = joueur.getUniqueId().equals(shop.proprietaire()) || joueur.hasPermission(Permissions.BYPASS);
+        boolean chef = !proprietaireOuStaff && this.acces.chefPeutRetirer(joueur, shop, lieu);
+        this.plugin.surLeFilDuServeur(() -> {
+            if (shop.retire() || shop.enFermeture()) {
+                return;
+            }
+            boolean vide = this.plugin.stocks().stock(shop).getInventory().isEmpty();
+            switch (Casse.decider(proprietaireOuStaff, vide, chef)) {
+                case FERMER -> this.plugin.fermeture().fermer(joueur, shop, "casse");
+                case RETIRER_POUR_LE_PROPRIETAIRE -> {
+                    this.plugin.fermeture().fermer(null, shop, "chef-ile");
+                    this.plugin.messages().envoyer(joueur, "succes.shop-retire-chef",
+                            Map.of("proprietaire", this.plugin.noms().nom(shop.proprietaire())));
+                }
+                case VIDER_D_ABORD -> refuser(joueur, "protections.vider-d-abord", Map.of());
+                case REFUS -> refuser(joueur, "protections.pas-a-vous",
+                        Map.of("proprietaire", this.plugin.noms().nom(shop.proprietaire())));
+            }
+        });
+    }
+
+    /** Coffre boutique pas encore réglé : si la casse passe les protections de l'île, il rend son objet. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void casseNonRegle(BlockBreakEvent evenement) {
+        Block bloc = evenement.getBlock();
+        if (bloc.getType() != Material.CHEST || this.plugin.registre().parBloc(CleBloc.de(bloc)).isPresent()) {
+            return;
+        }
+        int niveau = CoffreBoutique.niveauDuBloc(bloc);
+        if (niveau <= 0 || CoffreBoutique.shopDuBloc(bloc) >= 0) {
+            return;
+        }
+        evenement.setDropItems(false);
+        bloc.getWorld().dropItemNaturally(bloc.getLocation().add(0.5, 0.5, 0.5),
+                CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null));
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void explosion(EntityExplodeEvent evenement) {
+        evenement.blockList().removeIf(this::protege);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void explosionDeBloc(BlockExplodeEvent evenement) {
+        evenement.blockList().removeIf(this::protege);
+    }
+
+    /** Wither, ravageur, mobs qui changent un bloc. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void changement(EntityChangeBlockEvent evenement) {
+        if (protege(evenement.getBlock())) {
+            evenement.setCancelled(true);
+        }
+    }
+
+    private boolean protege(Block bloc) {
+        return bloc.getType() == Material.CHEST
+                && (this.plugin.registre().parBloc(CleBloc.de(bloc)).isPresent() || CoffreBoutique.niveauDuBloc(bloc) > 0);
+    }
+
+    private void refuser(Player joueur, String cle, Map<String, String> variables) {
+        Component raison = this.plugin.messages().texte(cle, variables);
+        joueur.showTitle(Title.title(Component.empty(), raison, RAPIDE));
+        this.plugin.settings().sonRefus().jouer(joueur);
+    }
+}
