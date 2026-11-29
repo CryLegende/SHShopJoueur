@@ -44,7 +44,7 @@ public final class ServiceEchanges {
      * refusé (PRIX_CHANGE) au lieu de passer à un prix que le client n'a pas lu. null quand rien n'a été affiché
      * (achat accroupi, au prix de l'étiquette).
      */
-    public record Vu(int lot, long prixLot) {
+    public record Vu(int lot, long prixLot, int objetsMax) {
     }
 
     public record Resultat(Raison raison, int objets, long prix) {
@@ -156,6 +156,10 @@ public final class ServiceEchanges {
             List<Pile> objetsDuStock = stock.ordreDeRetrait(shop.identite());
             int stockObjets = total(objetsDuStock);
             int placeClient = Piles.combienRentrent(cases(client.getInventory()), objetsDuStock);
+            if (vu != null) {
+                // jamais plus que ce que le bouton montrait
+                placeClient = Math.min(placeClient, vu.objetsMax());
+            }
             CalculEchange.Decision d = CalculEchange.achat(shop, lots, stockObjets, placeClient,
                     this.economie.solde(client), this.ventesPartielles.getAsBoolean());
             if (!d.ok()) {
@@ -213,6 +217,10 @@ public final class ServiceEchanges {
             OfflinePlayer proprietaire = Bukkit.getOfflinePlayer(shop.proprietaire());
             List<Pile> objetsDuClient = piles(client.getInventory(), shop.identite());
             int objetsClient = total(objetsDuClient);
+            if (vu != null) {
+                // jamais plus que ce que le bouton montrait
+                objetsClient = Math.min(objetsClient, vu.objetsMax());
+            }
             int placeShop = Piles.combienRentrent(stock.cases(), objetsDuClient);
             CalculEchange.Decision d = CalculEchange.vente(shop, lots, objetsClient, placeShop,
                     this.economie.solde(proprietaire), this.ventesPartielles.getAsBoolean());

@@ -31,8 +31,11 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Clics implements Listener {
 
-    /** Deux échanges accroupis du même joueur à moins de 150 ms : le second est un doublon du client. */
-    private static final long ECART_MINIMUM_MS = 150;
+    /**
+     * Deux échanges accroupis du même joueur à moins de 350 ms : le second est un doublon (double clic, clic maintenu
+     * que le jeu répète toutes les 200 ms). Un lot par clic.
+     */
+    private static final long ECART_MINIMUM_MS = 350;
 
     private final SHShopJoueur plugin;
     private final AccesIle acces;
@@ -91,8 +94,13 @@ public final class Clics implements Listener {
             return;
         }
         evenement.setCancelled(true);
-        if (CoffreBoutique.shopDuBloc(bloc) >= 0) {
-            // coffre d'un shop qui vient de fermer (il disparaît au tick suivant) : rien à régler
+        long ancien = CoffreBoutique.shopDuBloc(bloc);
+        if (ancien >= 0) {
+            if (this.plugin.registre().parId(ancien).isEmpty()) {
+                // coffre resté d'un shop disparu (arrêt brutal pendant une fermeture) : un coffre ordinaire
+                evenement.setCancelled(false);
+            }
+            // sinon : coffre d'un shop qui ferme, il disparaît au tick suivant
             return;
         }
         if (evenement.getHand() != EquipmentSlot.HAND) {
@@ -109,7 +117,12 @@ public final class Clics implements Listener {
     }
 
     private void executer(Routage.Action quoi, Player joueur, Shop shop, Block bloc) {
-        if (!joueur.isOnline() || shop.retire()) {
+        if (!joueur.isOnline() || shop.retire() || shop.enFermeture()) {
+            return;
+        }
+        if ((quoi == Routage.Action.MENU_VISITEUR || quoi == Routage.Action.ACHETER_UN_LOT || quoi == Routage.Action.VENDRE_UN_LOT)
+                && !joueur.hasPermission(Permissions.USE)) {
+            this.plugin.messages().envoyer(joueur, "erreur.permission");
             return;
         }
         switch (quoi) {

@@ -79,6 +79,16 @@ class MiseEnPageTest {
         }
     }
 
+    /** Un nom de plugin écrit « 100 000 » avec une espace ordinaire : le nombre reste entier quand même (vu en jeu). */
+    @Test
+    void unNombreAvecUneEspaceOrdinaireNeSeCoupePasNonPlus() {
+        MiseEnPage.Resultat r = MISE_EN_PAGE.disposer(blanc("Chèque de 100 000 SHCoins"));
+        for (List<Segment> ligne : r.lignes()) {
+            String t = texte(ligne);
+            assertTrue(!t.endsWith("100") && !t.startsWith("000"), r.lignes().toString());
+        }
+    }
+
     @Test
     void lesCouleursEtLeGrasSuiventLesMots() {
         MiseEnPage.Resultat r = MISE_EN_PAGE.disposer(List.of(new Segment("Spawner à ", "white", false),

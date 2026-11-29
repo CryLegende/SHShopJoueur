@@ -133,7 +133,6 @@ ecriture:
   secondes: 2
 
 entonnoirs:
-  # Un entonnoir qui remplit un shop lui donne au plus un objet tous les N ticks (8 comme le jeu).
-  ticks-par-objet: 8
-  # Toutes les N ticks, les objets déposés dans un Coffre boutique par un autre plugin rejoignent le stock.
+  # Les entonnoirs remplissent et vident un shop au rythme du serveur (spigot.yml), comme un coffre normal.
+  # Ce que d'autres plugins déposent dans le coffre d'un shop rejoint son stock : tous les shops sont vus en N ticks.
   balayage-ticks: 40

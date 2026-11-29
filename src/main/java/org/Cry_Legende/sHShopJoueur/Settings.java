@@ -20,7 +20,7 @@ import java.util.Map;
 public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, boolean ventesPartielles,
                        long confirmationCentimes, boolean rachatPlafonne, PrixCoffre prixCoffre, List<Niveau> niveaux,
                        int etiquettesDistance, double echelle, double echelleDouble, double echelleMinimum,
-                       int lignesNom, int ecritureSecondes, int ticksParObjet, int balayageTicks, Sons sons) {
+                       int lignesNom, int ecritureSecondes, int balayageTicks, Sons sons) {
 
     /** Un son de la charte SkyHand ; sans nom, il est coupé. */
     public record Son(Key cle, float volume, float hauteur) {
@@ -91,7 +91,6 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
                 c.getDouble("etiquettes.echelle-minimum"),
                 positif(c, "etiquettes.lignes-nom"),
                 positif(c, "ecriture.secondes"),
-                positif(c, "entonnoirs.ticks-par-objet"),
                 positif(c, "entonnoirs.balayage-ticks"),
                 new Sons(son(c, "validation"), son(c, "refus"), son(c, "clic"), son(c, "navigation")));
     }

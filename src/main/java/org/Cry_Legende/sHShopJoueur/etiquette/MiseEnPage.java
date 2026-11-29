@@ -153,10 +153,28 @@ public final class MiseEnPage {
         return new Lettre(' ', derniere.couleur(), derniere.gras());
     }
 
+    /** Espace entre des milliers (« 100 000 ») : elle ne coupe pas, même ordinaire. */
+    private static boolean entreMilliers(List<Lettre> lettres, int i) {
+        if (i == 0 || !Character.isDigit(lettres.get(i - 1).code())) {
+            return false;
+        }
+        for (int k = 1; k <= 3; k++) {
+            if (i + k >= lettres.size() || !Character.isDigit(lettres.get(i + k).code())) {
+                return false;
+            }
+        }
+        return i + 4 >= lettres.size() || !Character.isDigit(lettres.get(i + 4).code());
+    }
+
     private static List<List<Lettre>> mots(List<Lettre> lettres) {
         List<List<Lettre>> mots = new ArrayList<>();
         List<Lettre> mot = new ArrayList<>();
-        for (Lettre l : lettres) {
+        for (int i = 0; i < lettres.size(); i++) {
+            Lettre l = lettres.get(i);
+            if (l.code() == ' ' && entreMilliers(lettres, i)) {
+                mot.add(l);
+                continue;
+            }
             if (l.code() == ' ') {
                 if (!mot.isEmpty()) {
                     mots.add(mot);

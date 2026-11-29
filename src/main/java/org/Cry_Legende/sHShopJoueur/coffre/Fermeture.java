@@ -42,15 +42,22 @@ public final class Fermeture {
             spectateur.closeInventory();
         }
         List<ItemStack> rendu = new ArrayList<>();
+        ItemStack[] contenuStock = stock.getInventory().getContents();
+        ItemStack[] copieStock = new ItemStack[contenuStock.length];
         int objetsDuStock = 0;
-        for (ItemStack objet : stock.getInventory().getContents()) {
+        for (int i = 0; i < contenuStock.length; i++) {
+            ItemStack objet = contenuStock[i];
             if (objet != null && !objet.isEmpty()) {
+                copieStock[i] = objet.clone();
                 rendu.add(objet.clone());
                 objetsDuStock += objet.getAmount();
             }
         }
         // ce qu'un autre plugin a laissé dans le coffre du monde revient aussi au propriétaire
-        rendu.addAll(viderCoffreDuMonde(shop, false));
+        List<ItemStack> duMonde = viderCoffreDuMonde(shop, false);
+        rendu.addAll(duMonde);
+        // le stock et sa copie mise de côté n'existent jamais en même temps : rien à prendre pendant la fermeture
+        stock.getInventory().clear();
         ItemStack modele = ServiceEchanges.modele(shop);
         String nomObjet = Creation.nom(modele);
         ReglagesSauves reglages;
@@ -66,6 +73,11 @@ public final class Fermeture {
         this.plugin.ecrivain().fermer(shop.id(), proprietaire, octets, raison, retour ->
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                     if (retour < 0) {
+                        // la base a refusé : le stock et le coffre du monde reviennent tels quels, à enregistrer de nouveau
+                        stock.getInventory().setContents(copieStock);
+                        remettreDansLeMonde(shop, duMonde);
+                        shop.aEnregistrer();
+                        this.plugin.stocks().marquer(shop);
                         shop.annulerFermeture();
                         if (qui != null && qui.isOnline()) {
                             this.plugin.messages().envoyer(qui, "erreur.base");
@@ -115,6 +127,19 @@ public final class Fermeture {
             }
         }
         return contenu;
+    }
+
+    private void remettreDansLeMonde(Shop shop, List<ItemStack> objets) {
+        if (objets.isEmpty()) {
+            return;
+        }
+        World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+        Block bloc = monde == null ? null : monde.getBlockAt(shop.bloc().x(), shop.bloc().y(), shop.bloc().z());
+        if (bloc != null && bloc.getState(false) instanceof Chest coffre) {
+            for (ItemStack reste : coffre.getBlockInventory().addItem(objets.toArray(ItemStack[]::new)).values()) {
+                monde.dropItemNaturally(bloc.getLocation().add(0.5, 1.0, 0.5), reste);
+            }
+        }
     }
 
     /** Le coffre du monde disparaît ; ce qui y serait arrivé entre-temps va aux retours du propriétaire. */

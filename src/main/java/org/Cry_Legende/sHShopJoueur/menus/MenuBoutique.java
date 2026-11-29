@@ -68,14 +68,12 @@ public final class MenuBoutique extends Menu {
         vitrine.setAmount(Math.max(1, Math.min(lot, modele.getMaxStackSize())));
         poser(config.caseObjet(), vitrine, null);
 
-        ServiceEchanges.Vu vuAchat = new ServiceEchanges.Vu(lot, prixVente);
-        ServiceEchanges.Vu vuVente = new ServiceEchanges.Vu(lot, prixRachat);
-        cote(config, config.acheter(), true, prixVente >= 0, refus, e, lot, nomObjet, vuAchat);
-        cote(config, config.vendre(), false, prixRachat >= 0, refus, e, lot, nomObjet, vuVente);
+        cote(config, config.acheter(), true, prixVente >= 0, refus, e, lot, nomObjet, prixVente);
+        cote(config, config.vendre(), false, prixRachat >= 0, refus, e, lot, nomObjet, prixRachat);
     }
 
     private void cote(ConfigBoutique config, ConfigBoutique.Cote cote, boolean achat, boolean ouvert, CalculEchange.Raison refus,
-                      ServiceEchanges.Entrees e, int lot, String nomObjet, ServiceEchanges.Vu vu) {
+                      ServiceEchanges.Entrees e, int lot, String nomObjet, long prixLot) {
         Messages m = this.plugin.messages();
         if (!ouvert) {
             // un seul bouton gris contre l'objet, le reste du côté garde le fond
@@ -107,6 +105,7 @@ public final class MenuBoutique extends Menu {
                     : (achat ? "menus.boutique.acheter-nom" : "menus.boutique.vendre-nom");
             List<Component> description = m.lignes(achat ? "menus.boutique.acheter-description" : "menus.boutique.vendre-description", v);
             int lotsChoisis = lots;
+            ServiceEchanges.Vu vu = new ServiceEchanges.Vu(lot, prixLot, d.objets());
             poser(caseMenu, bouton(tout ? cote.objetTout() : cote.objet(), tout ? 1 : lots, m.texte(nom, v), description),
                     clic -> echanger(achat, lotsChoisis, d, nomObjet, vu));
         }

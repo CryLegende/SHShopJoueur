@@ -6,7 +6,11 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Où se pose l'étiquette : 0,045 bloc devant la face du coffre, au ras du bas, tournée vers celui qui regarde. */
+/**
+ * Où se pose l'étiquette : 0,455 bloc du centre du coffre vers sa face avant, soit 0,0175 devant le bois (la face
+ * d'un coffre est en retrait d'un seizième ; le loquet dépasse au travers, la jauge s'écarte autour), au ras du bas,
+ * et son texte regarde dans le même sens que la face (une entité texte se lit du côté où elle regarde).
+ */
 class PlacementTest {
 
     static final CleBloc BLOC = new CleBloc("w", 10, 64, -3);
@@ -16,24 +20,32 @@ class PlacementTest {
         Placement p = Placement.de(BLOC, null, BlockFace.SOUTH);
         assertEquals(10.5, p.x(), 1e-9);
         assertEquals(64.04, p.y(), 1e-9);
-        assertEquals(-1.955, p.z(), 1e-9);
-        assertEquals(180f, p.yaw());
+        assertEquals(-2.045, p.z(), 1e-9);
+        assertEquals(0f, p.yaw());
     }
 
     @Test
     void coffreTourneVersLeNordLEstEtLOuest() {
-        assertEquals(-3.045, Placement.de(BLOC, null, BlockFace.NORTH).z(), 1e-9);
-        assertEquals(0f, Placement.de(BLOC, null, BlockFace.NORTH).yaw());
-        assertEquals(11.045, Placement.de(BLOC, null, BlockFace.EAST).x(), 1e-9);
-        assertEquals(90f, Placement.de(BLOC, null, BlockFace.EAST).yaw());
-        assertEquals(9.955, Placement.de(BLOC, null, BlockFace.WEST).x(), 1e-9);
-        assertEquals(270f, Placement.de(BLOC, null, BlockFace.WEST).yaw());
+        assertEquals(-2.955, Placement.de(BLOC, null, BlockFace.NORTH).z(), 1e-9);
+        assertEquals(180f, Placement.de(BLOC, null, BlockFace.NORTH).yaw());
+        assertEquals(10.955, Placement.de(BLOC, null, BlockFace.EAST).x(), 1e-9);
+        assertEquals(270f, Placement.de(BLOC, null, BlockFace.EAST).yaw());
+        assertEquals(10.045, Placement.de(BLOC, null, BlockFace.WEST).x(), 1e-9);
+        assertEquals(90f, Placement.de(BLOC, null, BlockFace.WEST).yaw());
+    }
+
+    /** La maquette validée : coffre tourné vers le nord en z = 4, étiquette en z = 4,045 tournée de 180°. */
+    @Test
+    void commeLaMaquetteValidee() {
+        Placement p = Placement.de(new CleBloc("w", 1, 65, 4), null, BlockFace.NORTH);
+        assertEquals(4.045, p.z(), 1e-9);
+        assertEquals(180f, p.yaw());
     }
 
     @Test
     void coffreDoubleCentreEntreSesDeuxMoities() {
         Placement p = Placement.de(BLOC, new CleBloc("w", 11, 64, -3), BlockFace.SOUTH);
         assertEquals(11.0, p.x(), 1e-9);
-        assertEquals(-1.955, p.z(), 1e-9);
+        assertEquals(-2.045, p.z(), 1e-9);
     }
 }

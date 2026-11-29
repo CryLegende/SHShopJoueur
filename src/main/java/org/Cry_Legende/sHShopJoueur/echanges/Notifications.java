@@ -144,14 +144,10 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
                     "prix", Prix.ecrire(absence.coutRachats())));
         }
         if (siens.alertes()) {
-            boolean partiel = this.plugin.settings().ventesPartielles();
-            long solde = this.plugin.economie().solde(joueur);
+            // états déjà calculés pour les étiquettes : aucun stock relu au moment de la connexion
             int aVoir = 0;
             for (Shop shop : this.plugin.registre().deProprietaire(joueur.getUniqueId())) {
-                Stock stock = this.plugin.stocks().stock(shop);
-                EtatShop vente = EtatShop.vente(shop, stock.compter(shop.identite()), partiel);
-                EtatShop rachat = EtatShop.rachat(shop, stock.place(ServiceEchanges.modele(shop)), solde, partiel);
-                if (vente == EtatShop.RUPTURE || rachat == EtatShop.PLEIN || rachat == EtatShop.SANS_ARGENT) {
+                if (this.plugin.etiquettes().aVoir(shop.id())) {
                     aVoir++;
                 }
             }

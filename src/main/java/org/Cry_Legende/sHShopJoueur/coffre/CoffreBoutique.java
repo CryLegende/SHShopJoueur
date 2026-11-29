@@ -72,17 +72,20 @@ public final class CoffreBoutique {
 
     /** Marque le bloc d'un Coffre boutique tout juste posé. */
     public static void marquerBloc(Block bloc, int niveau, UUID proprietaire) {
-        if (bloc.getState(false) instanceof TileState etat) {
+        if (bloc.getState() instanceof TileState etat) {
             PersistentDataContainer donnees = etat.getPersistentDataContainer();
             donnees.set(NIVEAU, PersistentDataType.INTEGER, niveau);
             donnees.set(PROPRIETAIRE, PersistentDataType.STRING, proprietaire.toString());
+            // une copie écrite par update() : le bloc est marqué modifié et sa marque survit au déchargement du chunk
+            etat.update(true, false);
         }
     }
 
     /** Écrit le numéro du shop sur son bloc. */
     public static void lierShop(Block bloc, long shopId) {
-        if (bloc.getState(false) instanceof TileState etat) {
+        if (bloc.getState() instanceof TileState etat) {
             etat.getPersistentDataContainer().set(SHOP, PersistentDataType.LONG, shopId);
+            etat.update(true, false);
         }
     }
 

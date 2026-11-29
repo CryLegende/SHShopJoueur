@@ -45,8 +45,8 @@ public final class PontEntonnoirs implements Listener {
     /** Ce que l'entonnoir trouve : le stock du shop, ou rien. */
     public enum Cible { STOCK, RIEN }
 
-    /** Shops balayés par tick : tout le serveur est parcouru en quelques secondes sans pic. */
-    private static final int SHOPS_PAR_TICK = 40;
+    /** Au moins quelques shops par tick ; tous sont vus en « entonnoirs.balayage-ticks » ticks. */
+    private static final int SHOPS_PAR_TICK_MIN = 4;
 
     private final SHShopJoueur plugin;
     private final AccesIle acces;
@@ -166,7 +166,9 @@ public final class PontEntonnoirs implements Listener {
         if (!this.balayage.hasNext()) {
             this.balayage = new ArrayList<>(this.plugin.registre().tous()).iterator();
         }
-        for (int i = 0; i < SHOPS_PAR_TICK && this.balayage.hasNext(); i++) {
+        int parTick = Math.max(SHOPS_PAR_TICK_MIN, (this.plugin.registre().tous().size() + this.plugin.settings().balayageTicks() - 1)
+                / this.plugin.settings().balayageTicks());
+        for (int i = 0; i < parTick && this.balayage.hasNext(); i++) {
             Shop shop = this.balayage.next();
             if (shop.retire() || shop.enFermeture()) {
                 continue;

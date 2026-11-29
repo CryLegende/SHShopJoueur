@@ -137,6 +137,10 @@ public final class MenuMonShop extends Menu {
         poser(config.caseDe("stock"), bouton(config.objet("stock", "objet"), m.texte("menus.mon-shop.stock-nom", Map.of()),
                 m.lignes("menus.mon-shop.stock-description", Map.of("stock", Prix.ecrireEntier(stock), "objet", nomObjet))),
                 clic -> {
+                    if (this.shop.retire() || this.shop.enFermeture()) {
+                        this.plugin.settings().sonRefus().jouer(this.joueur);
+                        return;
+                    }
                     this.plugin.settings().sonNavigation().jouer(this.joueur);
                     this.plugin.vueStock().ouvrir(this.joueur, this.shop, this.bloc);
                 });

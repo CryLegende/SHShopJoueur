@@ -312,6 +312,16 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     /** Chaque étape de l'arrêt se fait même si la précédente a échoué (la base se ferme toujours en dernier). */
     @Override
     public void onDisable() {
+        // aucun menu ni stock ne reste ouvert sans le plugin pour annuler les clics
+        arreter("fenêtres ouvertes", () -> {
+            for (org.bukkit.entity.Player joueur : getServer().getOnlinePlayers()) {
+                org.bukkit.inventory.InventoryHolder titulaire = joueur.getOpenInventory().getTopInventory().getHolder(false);
+                if (titulaire instanceof org.Cry_Legende.sHShopJoueur.menus.Menu
+                        || titulaire instanceof org.Cry_Legende.sHShopJoueur.stock.Stock) {
+                    joueur.closeInventory();
+                }
+            }
+        });
         arreter("étiquettes", () -> {
             if (this.etiquettes != null) {
                 this.etiquettes.arreter();
@@ -332,7 +342,14 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 this.journal.close();
             }
         });
-        arreter("tâches en arrière-plan", this.arrierePlan::shutdown);
+        arreter("tâches en arrière-plan", () -> {
+            this.arrierePlan.shutdown();
+            try {
+                this.arrierePlan.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
         arreter("base de données", () -> {
             if (this.base != null) {
                 this.base.close();

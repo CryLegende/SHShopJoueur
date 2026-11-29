@@ -149,6 +149,14 @@ public final class Etiquettes implements Listener {
         }
     }
 
+    /** Vrai si l'étiquette connue de ce shop montre une rupture, un stock plein ou plus de SHCoins pour racheter. */
+    public boolean aVoir(long shopId) {
+        Vue vue = this.vues.get(shopId);
+        Composition.Contenu c = vue == null ? null : vue.contenu;
+        return c != null && (c.vente().etat() == EtatShop.RUPTURE || c.rachat().etat() == EtatShop.PLEIN
+                || c.rachat().etat() == EtatShop.SANS_ARGENT);
+    }
+
     /** Le contenu d'un shop a changé : son étiquette sera redessinée au prochain passage. */
     public void redessiner(Shop shop) {
         this.aRedessiner.add(shop.id());
@@ -357,7 +365,7 @@ public final class Etiquettes implements Listener {
         if (monde == null) {
             return vue.donnees;
         }
-        return this.paquets.donnees(entite(monde, vue.placement, texte, vue.echelle, vue.largeurLigne), vue.id);
+        return this.paquets.donnees(entite(monde, vue.placement, texte, vue.echelle, vue.largeurLigne * 2), vue.id);
     }
 
     private TextDisplay entite(World monde, Placement placement, Component texte, float echelle, int largeurLigne) {

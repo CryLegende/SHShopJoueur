@@ -2,6 +2,8 @@ package org.Cry_Legende.sHShopJoueur.coffre;
 
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.donnees.DepotRetours;
+import org.Cry_Legende.sHShopJoueur.stock.Pile;
+import org.Cry_Legende.sHShopJoueur.stock.Piles;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -19,14 +21,22 @@ import java.util.logging.Level;
 
 /**
  * Rend aux joueurs ce qui les attend (stock d'un shop fermé, Coffre boutique ramassé) : à la connexion, juste après une
- * fermeture, puis chaque minute tant qu'il reste quelque chose et que l'inventaire n'avait pas la place. Les objets
- * sont donnés avant que la base soit mise à jour : un arrêt brutal remet aussi l'inventaire du joueur en arrière, donc
- * rien n'est jamais perdu ni donné deux fois.
+ * fermeture, puis chaque minute tant qu'il reste quelque chose. Ce qui rentre dans l'inventaire est calculé d'abord,
+ * la base est mise à jour ensuite, et seuls les objets retirés de la base sont donnés : un refus de la base ne donne
+ * rien (réessayé plus tard), jamais deux fois. Ce qui ne rentre finalement pas retourne en base.
  */
 public final class Restitution implements Listener {
 
     private static final long DELAI_CONNEXION_TICKS = 100;
     private static final long PERIODE_TICKS = 1200;
+
+    /** Un retour : ce qu'on donne maintenant et ce qui reste en base. */
+    private record Plan(long id, List<ItemStack> donnes, List<ItemStack> reste) {
+    }
+
+    private interface Ecriture {
+        void faire() throws Exception;
+    }
 
     private final SHShopJoueur plugin;
     private final DepotRetours depot;
@@ -68,6 +78,8 @@ public final class Restitution implements Listener {
     public void rendre(Player joueur, boolean annoncer) {
         UUID id = joueur.getUniqueId();
         if (!this.enCours.add(id)) {
+            // un rendu est déjà en route : celui-ci passera au prochain tour
+            this.enAttente.add(id);
             return;
         }
         this.plugin.arrierePlan().execute(() -> {
@@ -84,19 +96,20 @@ public final class Restitution implements Listener {
                 this.enCours.remove(id);
                 return;
             }
-            this.plugin.getServer().getScheduler().runTask(this.plugin, () -> donner(joueur, retours, annoncer));
+            this.plugin.getServer().getScheduler().runTask(this.plugin, () -> planifier(joueur, retours, annoncer));
         });
     }
 
-    private void donner(Player joueur, List<DepotRetours.Retour> retours, boolean annoncer) {
+    /** Sur le fil du serveur : ce qui rentre dans l'inventaire tel qu'il est maintenant. */
+    private void planifier(Player joueur, List<DepotRetours.Retour> retours, boolean annoncer) {
         UUID id = joueur.getUniqueId();
         if (!joueur.isOnline()) {
             this.enCours.remove(id);
             return;
         }
-        int rendus = 0;
+        Pile[] cases = cases(joueur);
+        List<Plan> plans = new ArrayList<>();
         int restants = 0;
-        List<Runnable> ecritures = new ArrayList<>();
         for (DepotRetours.Retour retour : retours) {
             ItemStack[] contenu;
             try {
@@ -106,53 +119,110 @@ public final class Restitution implements Listener {
                         + e.getMessage());
                 continue;
             }
+            List<ItemStack> donnes = new ArrayList<>();
             List<ItemStack> reste = new ArrayList<>();
             for (ItemStack objet : contenu) {
                 if (objet == null || objet.isEmpty()) {
                     continue;
                 }
-                Map<Integer, ItemStack> pasRentres = joueur.getInventory().addItem(objet.clone());
-                int nonDonnes = pasRentres.values().stream().mapToInt(ItemStack::getAmount).sum();
+                Pile pile = new Pile(this.plugin.lecteur().exacte(objet), "", objet.getAmount(), objet.getMaxStackSize());
+                int rentre = Piles.combienRentrent(cases, List.of(pile));
+                if (rentre > 0) {
+                    poser(cases, pile, rentre);
+                    donnes.add(objet.asQuantity(rentre));
+                }
+                if (rentre < objet.getAmount()) {
+                    reste.add(objet.asQuantity(objet.getAmount() - rentre));
+                    restants += objet.getAmount() - rentre;
+                }
+            }
+            if (!donnes.isEmpty()) {
+                plans.add(new Plan(retour.id(), donnes, reste));
+            }
+        }
+        int enBase = restants;
+        this.plugin.arrierePlan().execute(() -> ecrireEtDonner(joueur, plans, enBase, annoncer));
+    }
+
+    /** En arrière-plan : la base d'abord ; puis, sur le fil du serveur, les objets retirés de la base. */
+    private void ecrireEtDonner(Player joueur, List<Plan> plans, int restants, boolean annoncer) {
+        UUID id = joueur.getUniqueId();
+        List<Plan> ecrits = new ArrayList<>();
+        for (Plan plan : plans) {
+            byte[] reste = plan.reste().isEmpty() ? null : ItemStack.serializeItemsAsBytes(plan.reste().toArray(ItemStack[]::new));
+            Ecriture ecriture = reste == null ? () -> this.depot.supprimer(plan.id()) : () -> this.depot.remplacer(plan.id(), reste);
+            try {
+                ecriture.faire();
+                ecrits.add(plan);
+            } catch (Exception e) {
+                this.plugin.getLogger().log(Level.WARNING, "Retour " + plan.id() + " non mis à jour, rien donné (réessayé) : " + e.getMessage());
+            }
+        }
+        boolean toutEcrit = ecrits.size() == plans.size();
+        this.plugin.getServer().getScheduler().runTask(this.plugin, () -> donner(joueur, ecrits, restants, annoncer, toutEcrit));
+    }
+
+    private void donner(Player joueur, List<Plan> ecrits, int restants, boolean annoncer, boolean toutEcrit) {
+        UUID id = joueur.getUniqueId();
+        int rendus = 0;
+        List<ItemStack> pasRentres = new ArrayList<>();
+        for (Plan plan : ecrits) {
+            for (ItemStack objet : plan.donnes()) {
+                if (!joueur.isOnline()) {
+                    pasRentres.add(objet);
+                    continue;
+                }
+                Map<Integer, ItemStack> refuses = joueur.getInventory().addItem(objet.clone());
+                int nonDonnes = refuses.values().stream().mapToInt(ItemStack::getAmount).sum();
                 rendus += objet.getAmount() - nonDonnes;
-                restants += nonDonnes;
-                reste.addAll(pasRentres.values());
-            }
-            long numero = retour.id();
-            if (reste.isEmpty()) {
-                ecritures.add(() -> ecrire(() -> this.depot.supprimer(numero), numero));
-            } else {
-                byte[] octets = ItemStack.serializeItemsAsBytes(reste.toArray(ItemStack[]::new));
-                ecritures.add(() -> ecrire(() -> this.depot.remplacer(numero, octets), numero));
+                pasRentres.addAll(refuses.values());
             }
         }
-        if (rendus > 0) {
-            this.plugin.messages().envoyer(joueur, "succes.objets-rendus", Map.of("objets", String.valueOf(rendus)));
+        if (!pasRentres.isEmpty()) {
+            // l'inventaire a changé entre le calcul et le don : ce qui ne rentre plus retourne en base
+            byte[] octets = ItemStack.serializeItemsAsBytes(pasRentres.toArray(ItemStack[]::new));
+            this.plugin.arrierePlan().execute(() -> {
+                try {
+                    this.depot.ajouter(id, octets, "reste");
+                } catch (Exception e) {
+                    this.plugin.getLogger().severe("Objets rendus à " + joueur.getName() + " qui ne rentraient plus, non remis en base : "
+                            + e.getMessage());
+                }
+            });
         }
-        if (restants > 0) {
-            if (annoncer || rendus > 0) {
-                this.plugin.messages().envoyer(joueur, "info.objets-en-attente", Map.of("objets", String.valueOf(restants)));
+        int encore = restants + pasRentres.stream().mapToInt(ItemStack::getAmount).sum();
+        if (joueur.isOnline()) {
+            if (rendus > 0) {
+                this.plugin.messages().envoyer(joueur, "succes.objets-rendus", Map.of("objets", String.valueOf(rendus)));
             }
+            if (encore > 0 && (annoncer || rendus > 0)) {
+                this.plugin.messages().envoyer(joueur, "info.objets-en-attente", Map.of("objets", String.valueOf(encore)));
+            }
+        }
+        if (encore > 0 || !toutEcrit) {
             this.enAttente.add(id);
         } else {
             this.enAttente.remove(id);
         }
-        this.plugin.arrierePlan().execute(() -> {
-            for (Runnable ecriture : ecritures) {
-                ecriture.run();
+        this.enCours.remove(id);
+    }
+
+    private Pile[] cases(Player joueur) {
+        ItemStack[] contenu = joueur.getInventory().getStorageContents();
+        Pile[] cases = new Pile[contenu.length];
+        for (int i = 0; i < contenu.length; i++) {
+            ItemStack objet = contenu[i];
+            if (objet != null && !objet.isEmpty()) {
+                cases[i] = new Pile(this.plugin.lecteur().exacte(objet), "", objet.getAmount(), objet.getMaxStackSize());
             }
-            this.enCours.remove(id);
-        });
+        }
+        return cases;
     }
 
-    private interface Ecriture {
-        void faire() throws Exception;
-    }
-
-    private void ecrire(Ecriture ecriture, long numero) {
-        try {
-            ecriture.faire();
-        } catch (Exception e) {
-            this.plugin.getLogger().severe("Retour " + numero + " donné mais pas mis à jour en base (à vérifier) : " + e.getMessage());
+    private static void poser(Pile[] cases, Pile pile, int quantite) {
+        for (int[] ajout : Piles.ajouts(cases, pile.exacte(), pile.max(), quantite)) {
+            Pile present = cases[ajout[0]];
+            cases[ajout[0]] = new Pile(pile.exacte(), "", (present == null ? 0 : present.quantite()) + ajout[1], pile.max());
         }
     }
 }

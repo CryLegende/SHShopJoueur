@@ -133,6 +133,9 @@ public final class Shop {
         return true;
     }
 
+    /** Le shop doit être enregistré de nouveau en entier (après une fermeture refusée par la base). */
+    public synchronized void aEnregistrer() { marquer(); }
+
     /** La fermeture a échoué (base injoignable) : le shop rouvre. */
     public synchronized void annulerFermeture() { this.fermeture = false; }
 

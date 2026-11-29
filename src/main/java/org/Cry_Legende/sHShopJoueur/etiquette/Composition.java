@@ -82,6 +82,8 @@ public final class Composition {
         for (String ligne : lignes) {
             texte.append(LEGACY.deserialize(ligne)).append(Component.newline());
         }
+        // une ligne vide au-dessus de la jauge : le haut du loquet ne cache aucune ligne de la visée
+        texte.append(Component.text(" ")).append(Component.newline());
         return texte.append(etiquette(c, t)).build();
     }
 

@@ -18,6 +18,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.inventory.ItemStack;
 
 import java.time.Duration;
 import java.util.Map;
@@ -48,10 +49,12 @@ public final class Protections implements Listener {
         }
         Optional<Shop> trouve = this.plugin.registre().parBloc(CleBloc.de(bloc));
         if (trouve.isEmpty()) {
-            if (CoffreBoutique.niveauDuBloc(bloc) > 0 && CoffreBoutique.shopDuBloc(bloc) >= 0) {
+            long ancien = CoffreBoutique.shopDuBloc(bloc);
+            if (CoffreBoutique.niveauDuBloc(bloc) > 0 && ancien >= 0 && this.plugin.registre().parId(ancien).isPresent()) {
                 // coffre d'un shop qui ferme : il disparaît tout seul
                 evenement.setCancelled(true);
             }
+            // sinon : coffre resté d'un shop disparu, il se casse comme un coffre ordinaire
             return;
         }
         evenement.setCancelled(true);
@@ -79,20 +82,36 @@ public final class Protections implements Listener {
         });
     }
 
-    /** Coffre boutique pas encore réglé : si la casse passe les protections de l'île, il rend son objet. */
+    /**
+     * Coffre boutique pas encore réglé cassé : le coffre ordinaire qui tombe redevient le Coffre boutique de son niveau ;
+     * ce que des entonnoirs y avaient mis tombe aussi, rien n'est perdu.
+     */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void casseNonRegle(BlockBreakEvent evenement) {
-        Block bloc = evenement.getBlock();
-        if (bloc.getType() != Material.CHEST || this.plugin.registre().parBloc(CleBloc.de(bloc)).isPresent()) {
+    public void objetsDuCoffreNonRegle(org.bukkit.event.block.BlockDropItemEvent evenement) {
+        if (!(evenement.getBlockState() instanceof org.bukkit.block.TileState etat)) {
             return;
         }
-        int niveau = CoffreBoutique.niveauDuBloc(bloc);
-        if (niveau <= 0 || CoffreBoutique.shopDuBloc(bloc) >= 0) {
+        Integer niveau = etat.getPersistentDataContainer().get(CoffreBoutique.NIVEAU, org.bukkit.persistence.PersistentDataType.INTEGER);
+        if (niveau == null || niveau <= 0 || etat.getPersistentDataContainer().has(CoffreBoutique.SHOP)) {
             return;
         }
-        evenement.setDropItems(false);
-        bloc.getWorld().dropItemNaturally(bloc.getLocation().add(0.5, 0.5, 0.5),
-                CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null));
+        for (org.bukkit.entity.Item objet : evenement.getItems()) {
+            ItemStack pile = objet.getItemStack();
+            if (pile.getType() == Material.CHEST && !pile.hasItemMeta()) {
+                if (pile.getAmount() > 1) {
+                    objet.setItemStack(pile.asQuantity(pile.getAmount() - 1));
+                    bloc(evenement).getWorld().dropItemNaturally(bloc(evenement).getLocation().add(0.5, 0.5, 0.5),
+                            CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null));
+                } else {
+                    objet.setItemStack(CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null));
+                }
+                return;
+            }
+        }
+    }
+
+    private static Block bloc(org.bukkit.event.block.BlockDropItemEvent evenement) {
+        return evenement.getBlock();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

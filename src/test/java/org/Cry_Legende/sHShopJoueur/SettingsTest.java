@@ -63,7 +63,7 @@ class SettingsTest {
         assertTrue(s.ventesPartielles());
         assertTrue(s.rachatPlafonne());
         assertEquals(2, s.ecritureSecondes());
-        assertEquals(8, s.ticksParObjet());
+        assertEquals(40, s.balayageTicks());
     }
 
     @Test

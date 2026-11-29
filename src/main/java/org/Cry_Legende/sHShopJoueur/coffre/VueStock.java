@@ -41,6 +41,10 @@ public final class VueStock implements Listener {
     }
 
     public void ouvrir(Player joueur, Shop shop, Block bloc) {
+        if (shop.retire() || shop.enFermeture()) {
+            this.plugin.messages().envoyer(joueur, "erreur.coffre-disparu");
+            return;
+        }
         Stock stock = this.plugin.stocks().stock(shop);
         this.ouvertures.put(joueur.getUniqueId(), new Ouverture(shop.id(), stock.compter(shop.identite())));
         joueur.openInventory(stock.getInventory());
@@ -55,7 +59,12 @@ public final class VueStock implements Listener {
             return;
         }
         Optional<Shop> shop = this.plugin.registre().parId(stock.shopId());
-        if (shop.isEmpty()) {
+        // shop qui ferme, ou vue restée sur l'ancien inventaire après un agrandissement : plus rien ne bouge
+        if (shop.isEmpty() || shop.get().enFermeture() || evenement.getView().getTopInventory() != stock.getInventory()) {
+            evenement.setCancelled(true);
+            return;
+        }
+        if (evenement.getAction().name().contains("BUNDLE")) {
             evenement.setCancelled(true);
             return;
         }
@@ -76,7 +85,8 @@ public final class VueStock implements Listener {
         }
         Optional<Shop> shop = this.plugin.registre().parId(stock.shopId());
         boolean versLeStock = evenement.getRawSlots().stream().anyMatch(caseBrute -> caseBrute < haut.getSize());
-        if (shop.isEmpty() || versLeStock && !accepte(shop.get(), evenement.getOldCursor())) {
+        if (shop.isEmpty() || shop.get().enFermeture() || haut != stock.getInventory()
+                || versLeStock && !accepte(shop.get(), evenement.getOldCursor())) {
             evenement.setCancelled(true);
             shop.ifPresent(s -> refuser(evenement.getWhoClicked(), s));
             return;
