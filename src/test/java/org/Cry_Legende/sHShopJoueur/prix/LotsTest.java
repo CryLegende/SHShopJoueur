@@ -8,15 +8,33 @@ class LotsTest {
 
     @Test
     void prixAuProrata() {
-        assertEquals(15_625, Lots.prix(100_000, 64, 10));
-        assertEquals(100_000, Lots.prix(100_000, 64, 64));
-        assertEquals(200_000, Lots.prix(100_000, 64, 128));
+        assertEquals(15_625, Lots.prixAchat(100_000, 64, 10));
+        assertEquals(100_000, Lots.prixAchat(100_000, 64, 64));
+        assertEquals(200_000, Lots.prixAchat(100_000, 64, 128));
+        assertEquals(15_625, Lots.prixRachat(100_000, 64, 10));
     }
 
     @Test
-    void arrondiAuCentimeLePlusProche() {
-        assertEquals(1, Lots.prix(1, 3, 2));
-        assertEquals(33_333, Lots.prix(100_000, 3, 1));
+    void leClientQuiAchetePaieLeCentimeEntame() {
+        // lot de 3 456 objets à 10 SHCoins : un objet seul coûte 0,29 centime, il est payé 1 centime
+        assertEquals(1, Lots.prixAchat(1_000, 3_456, 1));
+        assertEquals(33_334, Lots.prixAchat(100_000, 3, 1));
+    }
+
+    @Test
+    void lePropritaireQuiRachetePaieLeCentimeComplet() {
+        // lot de 64 à 0,32 SHCoin : un objet seul vaut 0,5 centime, il ne rapporte rien
+        assertEquals(0, Lots.prixRachat(32, 64, 1));
+        assertEquals(1, Lots.prixRachat(32, 64, 2));
+        assertEquals(33_333, Lots.prixRachat(100_000, 3, 1));
+    }
+
+    @Test
+    void minimumDObjetsPourToucherUnCentime() {
+        assertEquals(2, Lots.minimumPaye(32, 64));
+        assertEquals(1, Lots.minimumPaye(100_000, 64));
+        assertEquals(346, Lots.minimumPaye(10, 3_456));
+        assertEquals(1, Lots.minimumPaye(0, 64));
     }
 
     @Test

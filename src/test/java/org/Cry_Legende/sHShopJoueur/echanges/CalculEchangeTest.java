@@ -139,9 +139,56 @@ class CalculEchangeTest {
     void lArrondiNeFaitJamaisPayerPlusQueLArgentDisponible() {
         Shop s = terre();
         s.prix(3, 100, -1);
-        // 1 objet coûte 33,33 arrondi à 33 centimes ; 2 objets 66,67 arrondi à 67
+        // 1 objet coûte 33,33 payé 34 centimes ; 2 objets 66,67 payés 67
         CalculEchange.Decision d = CalculEchange.achat(s, 1, 3, 3, 66, true);
         assertEquals(1, d.objets());
-        assertEquals(33, d.prix());
+        assertEquals(34, d.prix());
+    }
+
+    /** Lot de 3 456 objets vendu 10 SHCoins : un objet seul ne doit jamais partir gratuitement. */
+    @Test
+    void unAchatPartielNEstJamaisGratuit() {
+        Shop s = terre();
+        s.prix(3_456, 1_000, -1);
+        CalculEchange.Decision sansArgent = CalculEchange.achat(s, 1, 3_456, 10_000, 0, true);
+        assertFalse(sansArgent.ok());
+        assertEquals(Raison.ARGENT_CLIENT, sansArgent.raison());
+        // avec 1 centime : 3 objets (0,87 centime, payés 1), pas 4 (1,16 centime, payés 2)
+        CalculEchange.Decision unCentime = CalculEchange.achat(s, 1, 3_456, 10_000, 1, true);
+        assertTrue(unCentime.ok());
+        assertEquals(3, unCentime.objets());
+        assertEquals(1, unCentime.prix());
+    }
+
+    /** Lot de 64 racheté 0,32 SHCoin : un objet seul ne rapporte rien, il en faut 2 pour toucher 1 centime. */
+    @Test
+    void uneVentePartielleRapporteAuMoinsUnCentime() {
+        Shop s = terre();
+        s.prix(64, -1, 32);
+        CalculEchange.Decision un = CalculEchange.vente(s, 1, 1, 1000, ILLIMITE, true);
+        assertFalse(un.ok());
+        assertEquals(Raison.OBJETS_MANQUANTS, un.raison());
+        CalculEchange.Decision trois = CalculEchange.vente(s, 1, 3, 1000, ILLIMITE, true);
+        assertTrue(trois.ok());
+        assertEquals(3, trois.objets());
+        assertEquals(1, trois.prix());
+        assertEquals(Raison.PLEIN, CalculEchange.vente(s, 1, 3, 1, ILLIMITE, true).raison());
+    }
+
+    @Test
+    void uneVenteObjetParObjetNeRapportePasPlusQueLeLot() {
+        Shop s = terre();
+        s.prix(64, -1, 32);
+        long total = 0;
+        for (int i = 0; i < 32; i++) {
+            total += CalculEchange.vente(s, 1, 2, 1000, ILLIMITE, true).prix();
+        }
+        assertEquals(32, total);
+    }
+
+    @Test
+    void zeroLotOuMoinsEstRefuse() {
+        assertEquals(Raison.QUANTITE_INVALIDE, CalculEchange.achat(terre(), 0, 1000, 1000, ILLIMITE, true).raison());
+        assertEquals(Raison.QUANTITE_INVALIDE, CalculEchange.vente(terre(), -1, 1000, 1000, ILLIMITE, true).raison());
     }
 }

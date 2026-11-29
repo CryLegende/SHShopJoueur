@@ -35,10 +35,12 @@ public final class Shop {
     private int stockConnu;
     private int placeConnue;
     private boolean sale;
+    private boolean retire;
 
     public Shop(long id, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
                 int lot, long prixVente, long prixRachat, int niveau, boolean pause, boolean filtreEntree,
                 boolean sortieBas, Type type, long creeLe, long modifieLe) {
+        verifierLot(lot);
         this.id = id;
         this.proprietaire = proprietaire;
         this.bloc = bloc;
@@ -91,6 +93,7 @@ public final class Shop {
     public synchronized void objet(byte[] nouvelObjet) { this.objet = nouvelObjet; marquer(); }
 
     public synchronized void prix(int nouveauLot, long nouveauPrixVente, long nouveauPrixRachat) {
+        verifierLot(nouveauLot);
         this.lot = nouveauLot;
         this.prixVente = nouveauPrixVente;
         this.prixRachat = nouveauPrixRachat;
@@ -113,6 +116,17 @@ public final class Shop {
 
     /** Remis à zéro par l'écriture en base après avoir copié le shop. */
     public synchronized void nettoyer() { this.sale = false; }
+
+    /** Vrai une fois le shop retiré du registre : plus aucun échange ni changement ne doit le toucher. */
+    public synchronized boolean retire() { return this.retire; }
+
+    synchronized void marquerRetire() { this.retire = true; }
+
+    private static void verifierLot(int lot) {
+        if (lot <= 0) {
+            throw new IllegalArgumentException("un lot compte au moins un objet (reçu " + lot + ")");
+        }
+    }
 
     private void marquer() {
         this.modifieLe = System.currentTimeMillis();

@@ -23,6 +23,20 @@ class DonneesTest {
         assertTrue(schema.getFirst().contains("test_shops"));
     }
 
+    /** Une requête bloquée (disque plein…) finit en erreur au lieu de retenir l'arrêt du serveur pour toujours. */
+    @Test
+    void lesRequetesOntUneLimiteDeTemps() {
+        String url = BaseDeDonnees.url(new org.Cry_Legende.sHShopJoueur.Settings.BaseConfig("127.0.0.1", 3306, "Opale",
+                "Serveur", "x", "shopjoueur_"));
+        assertTrue(url.startsWith("jdbc:mariadb://127.0.0.1:3306/Opale?"), url);
+        assertTrue(url.contains("socketTimeout=30000"), url);
+    }
+
+    @Test
+    void lePremierCoteDUnCoffreTientDansLaColonne() {
+        assertTrue(BaseDeDonnees.schema("p_").getFirst().contains("face VARCHAR(16)"));
+    }
+
     @Test
     void ligneDuJournalPourUnAchat() {
         long ts = LocalDateTime.of(2026, 12, 8, 14, 3, 22).atZone(ZoneId.of("Europe/Paris")).toInstant().toEpochMilli();

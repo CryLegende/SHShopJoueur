@@ -80,6 +80,24 @@ public final class MoteurIdentite {
         return new MoteurIdentite(familles, new LinkedHashSet<>(fichier.getStringList("ignorer-partout")));
     }
 
+    /** Longueur maximale d'une identité (colonne de la base). */
+    static final int LONGUEUR_MAX = 190;
+
+    /** Une identité trop longue garde sa famille et son objet, et remplace ses valeurs par leur empreinte. */
+    private static String raccourcir(String cle, String famille, String materiau) {
+        if (cle.length() <= LONGUEUR_MAX) {
+            return cle;
+        }
+        String debut = famille + '|' + materiau + '|';
+        try {
+            byte[] hache = java.security.MessageDigest.getInstance("SHA-1")
+                    .digest(cle.substring(debut.length()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return debut + '#' + java.util.HexFormat.of().formatHex(hache);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public Identite identifier(FaitsObjet faits) {
         for (RegleFamille famille : this.familles) {
             if (famille.reconnait(faits)) {
@@ -88,7 +106,7 @@ public final class MoteurIdentite {
                     String valeur = faits.valeur(chemin);
                     cle.append('|').append(valeur == null ? "" : valeur);
                 }
-                return new Identite(cle.toString(), famille.id());
+                return new Identite(raccourcir(cle.toString(), famille.id(), faits.materiau()), famille.id());
             }
         }
         return new Identite("exact|" + faits.materiau() + "|" + faits.empreinte(this.ignorerPartout), null);

@@ -134,6 +134,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         instance = this;
+        FilPrincipal.retenir();
         Permissions.enregistrerManquantes(this);
         saveDefaultConfig();
         for (String fichier : FICHIERS) {
@@ -152,9 +153,12 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             this.base = BaseDeDonnees.ouvrir(this.settings.base());
             this.base.creerTables();
             this.depot = new DepotShops(this.base, this.settings.serveur());
-            for (Shop shop : this.depot.chargerTous()) {
-                this.registre.ajouter(shop);
+            for (Shop shop : this.depot.chargerTous(getLogger()::warning)) {
+                if (!this.registre.ajouter(shop)) {
+                    getLogger().warning("Shop " + shop.id() + " laissé de côté : son coffre appartient déjà à un autre shop.");
+                }
             }
+            recalculerIdentites();
             this.stocks = new Stocks(this.lecteur, niveau -> this.settings.niveau(niveau).lignes(),
                     () -> this.messages.texte("textes.titre-stock", Map.of()));
             this.stocks.bruts(this.depot.chargerTousLesStocks());
@@ -166,7 +170,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             return;
         }
         this.journal = new Journal(new File(getDataFolder(), "ventes.log"), this.base, getLogger());
-        this.ecrivain = new Ecrivain(this, this.registre, this.depot, this.stocks::octetsSiCharge);
+        this.ecrivain = new Ecrivain(this, this.registre, this.depot, id -> this.registre.parId(id).map(shop -> {
+            synchronized (shop) {
+                return this.stocks.octetsSiCharge(id);
+            }
+        }).orElse(null));
         this.stocks.ecrivain(this.ecrivain);
         this.ecrivain.demarrer(this.settings.ecritureSecondes());
         this.economie = Economie.depuis(getServer());
@@ -189,22 +197,66 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                         "economie", this.economie.disponible() ? "oui" : "non")));
     }
 
+    /** Chaque étape de l'arrêt se fait même si la précédente a échoué (la base se ferme toujours en dernier). */
     @Override
     public void onDisable() {
-        if (this.aveuglement != null) {
-            this.aveuglement.shutdown();
-        }
-        if (this.ecrivain != null) {
-            this.ecrivain.vider();
-        }
-        if (this.journal != null) {
-            this.journal.close();
-        }
-        this.arrierePlan.shutdown();
-        if (this.base != null) {
-            this.base.close();
-        }
+        arreter("fenêtres", () -> {
+            if (this.aveuglement != null) {
+                this.aveuglement.shutdown();
+            }
+        });
+        arreter("enregistrement des shops", () -> {
+            if (this.ecrivain != null) {
+                this.ecrivain.vider();
+            }
+        });
+        arreter("journal", () -> {
+            if (this.journal != null) {
+                this.journal.close();
+            }
+        });
+        arreter("tâches en arrière-plan", this.arrierePlan::shutdown);
+        arreter("base de données", () -> {
+            if (this.base != null) {
+                this.base.close();
+            }
+        });
         instance = null;
+    }
+
+    private void arreter(String etape, Runnable action) {
+        try {
+            action.run();
+        } catch (RuntimeException e) {
+            getLogger().log(Level.SEVERE, "Arrêt : " + etape + " : " + e.getMessage(), e);
+        }
+    }
+
+    /** Lance une action sur le fil du serveur : tout de suite si on y est déjà, au tick suivant sinon. */
+    public void surLeFilDuServeur(Runnable action) {
+        if (FilPrincipal.ici()) {
+            action.run();
+        } else {
+            getServer().getScheduler().runTask(this, action);
+        }
+    }
+
+    /**
+     * Recalcule l'identité de chaque shop depuis son objet enregistré : de nouvelles règles d'objets.yml, ou une mise à
+     * jour du jeu qui change la forme des objets, ne doivent pas faire perdre aux shops leur propre stock.
+     */
+    private void recalculerIdentites() {
+        int changes = this.registre.recalculerIdentites(shop -> {
+            try {
+                return this.lecteur.identite(org.bukkit.inventory.ItemStack.deserializeBytes(shop.objet())).cle();
+            } catch (RuntimeException e) {
+                getLogger().warning("Objet du shop " + shop.id() + " illisible, identité enregistrée gardée : " + e.getMessage());
+                return null;
+            }
+        });
+        if (changes > 0) {
+            getLogger().info(changes + " shops ont une nouvelle identité d'objet (règles d'objets.yml ou mise à jour du jeu).");
+        }
     }
 
     @EventHandler
@@ -254,6 +306,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             this.lecteur = new LecteurObjet(moteur);
         } else {
             this.lecteur.changerMoteur(moteur);
+            recalculerIdentites();
         }
     }
 }

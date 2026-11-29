@@ -36,6 +36,30 @@ public final class Piles {
         return total;
     }
 
+    /**
+     * Combien des objets donnés, pris dans l'ordre (plusieurs variantes d'une même identité, comme une vente au shop
+     * les prend dans l'inventaire du client), trouvent place dans le stock : le compte s'arrête au premier objet qui ne
+     * rentre plus, comme le rangement réel.
+     */
+    public static int combienRentrent(Pile[] cases, List<Pile> objets) {
+        Pile[] simulation = cases.clone();
+        int ranges = 0;
+        for (Pile objet : objets) {
+            int reste = objet.quantite();
+            for (int[] ajout : ajouts(simulation, objet.exacte(), objet.max(), reste)) {
+                Pile present = simulation[ajout[0]];
+                int avant = present == null ? 0 : present.quantite();
+                simulation[ajout[0]] = new Pile(objet.exacte(), objet.identite(), avant + ajout[1], objet.max());
+                reste -= ajout[1];
+                ranges += ajout[1];
+            }
+            if (reste > 0) {
+                break;
+            }
+        }
+        return ranges;
+    }
+
     /** Où prendre « quantite » objets de cette identité, en commençant par les dernières cases. */
     public static List<int[]> retraits(Pile[] cases, String identite, int quantite) {
         List<int[]> retraits = new ArrayList<>();

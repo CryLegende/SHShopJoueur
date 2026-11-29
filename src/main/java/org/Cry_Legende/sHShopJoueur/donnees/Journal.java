@@ -24,7 +24,8 @@ import java.util.logging.Logger;
 
 /**
  * Journal des échanges : une ligne lisible par échange dans ventes.log (même ordre que l'ancien ChestShop.log, pour
- * les recherches du staff) et une ligne dans la table des échanges. Tout est écrit par un seul fil en arrière-plan.
+ * les recherches du staff) et une ligne dans la table des échanges. Le fichier et la base ont chacun leur fil : une
+ * base lente ne retarde jamais ventes.log, qui reste complet même à l'arrêt.
  */
 public final class Journal implements AutoCloseable {
 
@@ -40,11 +41,16 @@ public final class Journal implements AutoCloseable {
     private final File fichier;
     private final BaseDeDonnees base;
     private final Logger logger;
-    private final ExecutorService fil = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "SHShopJoueur-journal");
-        t.setDaemon(true);
-        return t;
-    });
+    private final ExecutorService filFichier = fil("SHShopJoueur-journal");
+    private final ExecutorService filBase = fil("SHShopJoueur-journal-base");
+
+    private static ExecutorService fil(String nom) {
+        return Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, nom);
+            t.setDaemon(true);
+            return t;
+        });
+    }
 
     public Journal(File fichier, BaseDeDonnees base, Logger logger) {
         this.fichier = fichier;
@@ -62,11 +68,11 @@ public final class Journal implements AutoCloseable {
 
     public void echange(Echange e) {
         String ligne = ligne(e);
-        this.fil.execute(() -> {
-            ecrireFichier(ligne);
-            if (this.base == null) {
-                return;
-            }
+        this.filFichier.execute(() -> ecrireFichier(ligne));
+        if (this.base == null) {
+            return;
+        }
+        this.filBase.execute(() -> {
             try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("INSERT INTO "
                     + this.base.table("echanges") + " (ts, serveur, shop_id, client, proprietaire, sens, objets, prix, "
                     + "identite, nom) VALUES (?,?,?,?,?,?,?,?,?,?)")) {
@@ -93,7 +99,7 @@ public final class Journal implements AutoCloseable {
             return;
         }
         long ts = System.currentTimeMillis();
-        this.fil.execute(() -> {
+        this.filBase.execute(() -> {
             try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("INSERT INTO "
                     + this.base.table("mouvements") + " (ts, shop_id, joueur, sens, identite, objets) VALUES (?,?,?,?,?,?)")) {
                 s.setTimestamp(1, new Timestamp(ts));
@@ -123,13 +129,17 @@ public final class Journal implements AutoCloseable {
         return texte.length() <= 190 ? texte : texte.substring(0, 190);
     }
 
-    /** Termine les écritures en attente (arrêt du serveur). */
+    /** Termine les écritures en attente (arrêt du serveur) : ventes.log d'abord, puis la base. */
     @Override
     public void close() {
-        this.fil.shutdown();
+        this.filFichier.shutdown();
+        this.filBase.shutdown();
         try {
-            if (!this.fil.awaitTermination(10, TimeUnit.SECONDS)) {
-                this.logger.warning("Journal : écritures encore en attente à l'arrêt.");
+            if (!this.filFichier.awaitTermination(10, TimeUnit.SECONDS)) {
+                this.logger.warning("Journal : lignes de ventes.log encore en attente à l'arrêt.");
+            }
+            if (!this.filBase.awaitTermination(10, TimeUnit.SECONDS)) {
+                this.logger.warning("Journal : échanges encore en attente d'écriture en base à l'arrêt (ils sont dans ventes.log).");
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

@@ -15,11 +15,19 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Un objet vu sous forme d'arbre : le JSON que donne le serveur (id, count, components), où les données au format
- * SNBT (custom_data, block_entity_data…) sont dépliées pour qu'un chemin puisse y entrer, par exemple
- * components/minecraft:custom_data/PublicBukkitValues/shcrates:shcrates_keyid.
+ * Un objet vu sous forme d'arbre : le JSON que donne le serveur (id, count, components), où les données des plugins et
+ * des blocs (custom_data, block_entity_data, entity_data, bucket_entity_data, écrites en SNBT) sont dépliées pour
+ * qu'un chemin puisse y entrer, par exemple components/minecraft:custom_data/PublicBukkitValues/shcrates:shcrates_keyid.
+ * Aucun autre texte n'est déplié : un nom tapé à l'enclume qui ressemble à du SNBT reste un texte.
  */
 public final class FaitsObjet {
+
+    /** Les seuls composants écrits en SNBT dans le JSON du serveur. */
+    private static final Set<String> DONNEES_SNBT = Set.of(
+            "components/minecraft:custom_data",
+            "components/minecraft:block_entity_data",
+            "components/minecraft:entity_data",
+            "components/minecraft:bucket_entity_data");
 
     private final JsonObject racine;
 
@@ -43,21 +51,22 @@ public final class FaitsObjet {
      */
     public String valeur(String chemin) {
         JsonElement courant = this.racine;
+        String parcouru = "";
         for (String segment : chemin.split("/")) {
-            courant = deplier(courant);
             if (courant == null || !courant.isJsonObject()) {
                 return null;
             }
             courant = courant.getAsJsonObject().get(segment);
+            parcouru = parcouru.isEmpty() ? segment : parcouru + "/" + segment;
+            courant = deplier(courant, parcouru);
         }
-        courant = deplier(courant);
         if (courant == null || courant.isJsonNull()) {
             return null;
         }
         if (courant.isJsonPrimitive()) {
             return texte(courant.getAsJsonPrimitive());
         }
-        return canonique(courant, "", Set.of()).toString();
+        return canonique(courant, parcouru, Set.of()).toString();
     }
 
     /** Empreinte de l'objet entier, sans la quantité ni la version des données, ni les chemins ignorés. */
@@ -71,9 +80,10 @@ public final class FaitsObjet {
         }
     }
 
-    /** Déplie un texte SNBT ({…} ou […]) en arbre ; laisse le reste tel quel. */
-    private static JsonElement deplier(JsonElement element) {
-        if (element != null && element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+    /** Déplie le texte SNBT ({…} ou […]) d'un composant de données ; laisse tout le reste tel quel. */
+    private static JsonElement deplier(JsonElement element, String chemin) {
+        if (DONNEES_SNBT.contains(chemin) && element != null && element.isJsonPrimitive()
+                && element.getAsJsonPrimitive().isString()) {
             String texte = element.getAsString();
             if (texte.length() >= 2 && (texte.charAt(0) == '{' && texte.endsWith("}") || texte.charAt(0) == '[' && texte.endsWith("]"))) {
                 try {
@@ -86,9 +96,12 @@ public final class FaitsObjet {
         return element;
     }
 
-    /** Forme canonique : clés triées, SNBT déplié, nombres normalisés, sans count / DataVersion à la racine ni chemins ignorés. */
+    /**
+     * Forme canonique : clés triées, données SNBT dépliées, nombres normalisés (1.0 et 1 se valent, mais un nombre
+     * n'est jamais le texte du même nombre), sans count / DataVersion à la racine ni chemins ignorés.
+     */
     private static JsonElement canonique(JsonElement element, String chemin, Set<String> cheminsIgnores) {
-        element = deplier(element);
+        element = deplier(element, chemin);
         if (element == null || element.isJsonNull()) {
             return element;
         }
@@ -116,7 +129,7 @@ public final class FaitsObjet {
             return sortie;
         }
         JsonPrimitive primitive = element.getAsJsonPrimitive();
-        return primitive.isNumber() ? new JsonPrimitive(texte(primitive)) : primitive;
+        return primitive.isNumber() ? new JsonPrimitive(new BigDecimal(texte(primitive))) : primitive;
     }
 
     private static String texte(JsonPrimitive primitive) {

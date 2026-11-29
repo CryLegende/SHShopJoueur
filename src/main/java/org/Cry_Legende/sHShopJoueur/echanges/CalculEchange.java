@@ -3,16 +3,20 @@ package org.Cry_Legende.sHShopJoueur.echanges;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.prix.Lots;
 
+import java.util.function.IntToLongFunction;
+
 /**
  * Décide ce qu'un échange peut faire, sans rien toucher : combien d'objets passent et pour quel prix, ou pourquoi
  * rien ne passe. Un achat est limité par le stock, la place du client et son argent ; une vente au shop par les objets
- * du client, la place du shop et l'argent du propriétaire. Sans vente partielle, seuls des lots complets passent.
+ * du client, la place du shop et l'argent du propriétaire. Sans vente partielle, seuls des lots complets passent ; avec,
+ * une vente au shop doit rapporter au moins un centime. Le prix et le lot sont lus sous le verrou du shop : l'appelant
+ * qui tient déjà ce verrou (ServiceEchanges) décide et exécute avec les mêmes valeurs.
  */
 public final class CalculEchange {
 
     public enum Raison {
         OK, NE_VEND_PAS, NE_RACHETE_PAS, EN_PAUSE, RUPTURE, PLEIN, ARGENT_CLIENT, ARGENT_PROPRIETAIRE, INVENTAIRE_PLEIN,
-        OBJETS_MANQUANTS, PROPRE_SHOP, ECONOMIE_ABSENTE
+        OBJETS_MANQUANTS, PROPRE_SHOP, ECONOMIE_ABSENTE, QUANTITE_INVALIDE, SHOP_FERME, PRIX_CHANGE
     }
 
     public record Decision(boolean ok, Raison raison, int objets, long prix) {
@@ -28,6 +32,9 @@ public final class CalculEchange {
     /** Le client achète au shop « lotsDemandes » lots. */
     public static Decision achat(Shop shop, int lotsDemandes, int stockObjets, int placeClient, long argentClient,
                                  boolean partiel) {
+        if (lotsDemandes <= 0) {
+            return Decision.refus(Raison.QUANTITE_INVALIDE);
+        }
         int lot;
         long prixLot;
         synchronized (shop) {
@@ -40,14 +47,17 @@ public final class CalculEchange {
             lot = shop.lot();
             prixLot = shop.prixVente();
         }
-        return decider(lot, prixLot, lotsDemandes, partiel,
+        return decider(lot, lotsDemandes, partiel ? 1 : lot, partiel,
                 new int[]{stockObjets, placeClient}, new Raison[]{Raison.RUPTURE, Raison.INVENTAIRE_PLEIN},
-                argentClient, Raison.ARGENT_CLIENT);
+                argentClient, Raison.ARGENT_CLIENT, n -> Lots.prixAchat(prixLot, lot, n));
     }
 
     /** Le client vend au shop « lotsDemandes » lots. */
     public static Decision vente(Shop shop, int lotsDemandes, int objetsClient, int placeShop, long argentProprietaire,
                                  boolean partiel) {
+        if (lotsDemandes <= 0) {
+            return Decision.refus(Raison.QUANTITE_INVALIDE);
+        }
         int lot;
         long prixLot;
         synchronized (shop) {
@@ -60,28 +70,26 @@ public final class CalculEchange {
             lot = shop.lot();
             prixLot = shop.prixRachat();
         }
-        return decider(lot, prixLot, lotsDemandes, partiel,
+        return decider(lot, lotsDemandes, partiel ? Lots.minimumPaye(prixLot, lot) : lot, partiel,
                 new int[]{objetsClient, placeShop}, new Raison[]{Raison.OBJETS_MANQUANTS, Raison.PLEIN},
-                argentProprietaire, Raison.ARGENT_PROPRIETAIRE);
+                argentProprietaire, Raison.ARGENT_PROPRIETAIRE, n -> Lots.prixRachat(prixLot, lot, n));
     }
 
     /**
      * Les limites sont rangées par ordre de priorité du message de refus : la première qui empêche tout échange
-     * donne la raison.
+     * donne la raison. « minimum » : le moins d'objets qu'un échange peut faire passer.
      */
-    private static Decision decider(int lot, long prixLot, int lotsDemandes, boolean partiel, int[] limites,
-                                    Raison[] raisons, long argent, Raison raisonArgent) {
-        long voulu = (long) Math.max(1, lotsDemandes) * lot;
-        long objets = voulu;
+    private static Decision decider(int lot, int lotsDemandes, int minimum, boolean partiel, int[] limites,
+                                    Raison[] raisons, long argent, Raison raisonArgent, IntToLongFunction prixDe) {
+        long objets = (long) lotsDemandes * lot;
         for (int limite : limites) {
             objets = Math.min(objets, Math.max(0, limite));
         }
-        objets = Math.min(objets, abordables(prixLot, lot, argent));
+        objets = Math.min(objets, abordables(prixDe, argent, objets));
         if (!partiel) {
             objets = objets / lot * lot;
         }
-        if (objets <= 0) {
-            int minimum = partiel ? 1 : lot;
+        if (objets < minimum) {
             for (int i = 0; i < limites.length; i++) {
                 if (limites[i] < minimum) {
                     return Decision.refus(raisons[i]);
@@ -90,22 +98,24 @@ public final class CalculEchange {
             return Decision.refus(raisonArgent);
         }
         int n = (int) objets;
-        return new Decision(true, Raison.OK, n, Lots.prix(prixLot, lot, n));
+        return new Decision(true, Raison.OK, n, prixDe.applyAsLong(n));
     }
 
-    /** Le plus grand nombre d'objets que « argent » permet de payer, arrondi du prix compris. */
-    private static long abordables(long prixLot, int lot, long argent) {
-        if (prixLot <= 0) {
-            return Long.MAX_VALUE;
+    /** Le plus grand nombre d'objets (au plus « plafond ») que « argent » permet de payer, arrondi du prix compris. */
+    private static long abordables(IntToLongFunction prixDe, long argent, long plafond) {
+        long haut = Math.min(plafond, Integer.MAX_VALUE);
+        if (haut <= 0 || prixDe.applyAsLong((int) haut) <= argent) {
+            return Math.max(0, haut);
         }
-        long estimation = argent >= Long.MAX_VALUE / lot ? Long.MAX_VALUE : argent * lot / prixLot;
-        if (estimation >= Integer.MAX_VALUE) {
-            return Integer.MAX_VALUE;
+        long bas = 0;
+        while (bas < haut) {
+            long milieu = (bas + haut + 1) >>> 1;
+            if (prixDe.applyAsLong((int) milieu) <= argent) {
+                bas = milieu;
+            } else {
+                haut = milieu - 1;
+            }
         }
-        long n = estimation + 1;
-        while (n > 0 && Lots.prix(prixLot, lot, (int) n) > argent) {
-            n--;
-        }
-        return n;
+        return bas;
     }
 }

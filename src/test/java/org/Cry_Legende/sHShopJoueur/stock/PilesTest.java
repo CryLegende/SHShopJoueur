@@ -81,6 +81,23 @@ class PilesTest {
         assertArrayEquals(new int[]{1, 64}, ajouts.get(0));
     }
 
+    /** Une vente au shop peut mélanger plusieurs variantes de la même clé : la place se compte pour ce mélange. */
+    @Test
+    void placePourUnMelangeDeVariantes() {
+        Pile[] cases = {cleA(60), null};
+        // le client donne d'abord 10 clés B (case vide) puis 10 clés A (4 complètent la pile, plus de case libre)
+        assertEquals(14, Piles.combienRentrent(cases, List.of(cleB(10), cleA(10))));
+        // dans l'autre ordre : 4 A complètent la pile, 6 A prennent la case vide, les B ne rentrent plus
+        assertEquals(10, Piles.combienRentrent(cases, List.of(cleA(10), cleB(10))));
+    }
+
+    @Test
+    void placePourUnMelangeQuiRentreEntier() {
+        Pile[] cases = {null, null, terre(10)};
+        assertEquals(84, Piles.combienRentrent(cases, List.of(cleA(64), cleB(20))));
+        assertEquals(0, Piles.combienRentrent(new Pile[]{terre(64)}, List.of(cleA(3))));
+    }
+
     @Test
     void stockVide() {
         Pile[] cases = new Pile[9];

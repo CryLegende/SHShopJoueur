@@ -8,23 +8,21 @@ import java.util.Map;
 
 /**
  * Lit un objet du jeu sous forme d'arbre (JSON du serveur) et le confie au moteur d'identité. Les dernières lectures
- * sont gardées en mémoire : un même exemplaire revient souvent (stock, menus, entonnoirs).
+ * sont gardées en mémoire : un même exemplaire revient souvent (stock, menus, entonnoirs). Une lecture donne en une
+ * fois l'identité et la clé exacte (un seul passage par le JSON du serveur).
  */
 public final class LecteurObjet {
 
     private static final int TAILLE_MEMOIRE = 512;
 
-    private volatile MoteurIdentite moteur;
-    private final Map<ItemStack, Identite> memoire = new LinkedHashMap<>(TAILLE_MEMOIRE, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<ItemStack, Identite> plusAncienne) {
-            return size() > TAILLE_MEMOIRE;
-        }
-    };
+    /** Identité et clé exacte d'un exemplaire, avec le moteur qui a calculé l'identité. */
+    private record Lu(Identite identite, String exacte, MoteurIdentite moteur) {
+    }
 
-    private final Map<ItemStack, String> exactes = new LinkedHashMap<>(TAILLE_MEMOIRE, 0.75f, true) {
+    private volatile MoteurIdentite moteur;
+    private final Map<ItemStack, Lu> memoire = new LinkedHashMap<>(TAILLE_MEMOIRE, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<ItemStack, String> plusAncienne) {
+        protected boolean removeEldestEntry(Map.Entry<ItemStack, Lu> plusAncienne) {
             return size() > TAILLE_MEMOIRE;
         }
     };
@@ -51,33 +49,31 @@ public final class LecteurObjet {
 
     /** Identité d'un objet (sa quantité ne compte pas). */
     public Identite identite(ItemStack objet) {
-        ItemStack un = objet.asOne();
-        synchronized (this.memoire) {
-            Identite connue = this.memoire.get(un);
-            if (connue != null) {
-                return connue;
-            }
-        }
-        Identite calculee = this.moteur.identifier(faits(un));
-        synchronized (this.memoire) {
-            this.memoire.put(un, calculee);
-        }
-        return calculee;
+        return lire(objet).identite();
     }
 
     /** Clé des objets qui s'empilent ensemble (identiques, quantité mise à part). */
     public String exacte(ItemStack objet) {
+        return lire(objet).exacte();
+    }
+
+    private Lu lire(ItemStack objet) {
         ItemStack un = objet.asOne();
-        synchronized (this.exactes) {
-            String connue = this.exactes.get(un);
-            if (connue != null) {
-                return connue;
+        MoteurIdentite actuel = this.moteur;
+        synchronized (this.memoire) {
+            Lu connu = this.memoire.get(un);
+            if (connu != null && connu.moteur() == actuel) {
+                return connu;
             }
         }
-        String calculee = faits(un).empreinte(java.util.Set.of());
-        synchronized (this.exactes) {
-            this.exactes.put(un, calculee);
+        FaitsObjet faits = faits(un);
+        Lu calcule = new Lu(actuel.identifier(faits), faits.empreinte(java.util.Set.of()), actuel);
+        synchronized (this.memoire) {
+            // un rechargement pendant le calcul : l'identité de l'ancien moteur n'est pas gardée
+            if (this.moteur == actuel) {
+                this.memoire.put(un, calcule);
+            }
         }
-        return calculee;
+        return calcule;
     }
 }

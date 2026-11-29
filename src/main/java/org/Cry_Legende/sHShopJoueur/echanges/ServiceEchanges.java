@@ -1,11 +1,14 @@
 package org.Cry_Legende.sHShopJoueur.echanges;
 
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.Cry_Legende.sHShopJoueur.FilPrincipal;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.donnees.Journal;
 import org.Cry_Legende.sHShopJoueur.donnees.Noms;
 import org.Cry_Legende.sHShopJoueur.objets.LecteurObjet;
 import org.Cry_Legende.sHShopJoueur.prix.Lots;
+import org.Cry_Legende.sHShopJoueur.stock.Pile;
+import org.Cry_Legende.sHShopJoueur.stock.Piles;
 import org.Cry_Legende.sHShopJoueur.stock.Stock;
 import org.Cry_Legende.sHShopJoueur.stock.Stocks;
 import org.bukkit.Bukkit;
@@ -24,15 +27,24 @@ import java.util.logging.Logger;
 import static org.Cry_Legende.sHShopJoueur.echanges.CalculEchange.Raison;
 
 /**
- * Achats et ventes. Chaque échange se fait sur le fil du serveur, sous le verrou du shop, dans cet ordre : l'argent de
- * celui qui paie d'abord, puis les objets, puis l'argent de celui qui est payé. Ce qui ne trouve pas de place revient
- * d'où il venait et le prix suit la quantité réellement passée.
+ * Achats et ventes. Chaque échange se fait sur le fil du serveur, sous le verrou du shop (décision et exécution avec
+ * les mêmes lot et prix), dans cet ordre : l'argent de celui qui paie d'abord, puis les objets, puis l'argent de celui
+ * qui est payé. La place se compte pour les objets réellement échangés (plusieurs variantes d'une même famille), ce qui
+ * ne trouve quand même pas de place revient d'où il venait et le prix suit la quantité réellement passée.
  */
 public final class ServiceEchanges {
 
     /** Prévenu après chaque échange réussi (notifications, étiquette). */
     public interface Ecouteur {
         void apres(Shop shop, Journal.Echange echange);
+    }
+
+    /**
+     * Le lot et le prix que le client a vus dans le menu : si le propriétaire les a changés depuis, l'échange est
+     * refusé (PRIX_CHANGE) au lieu de passer à un prix que le client n'a pas lu. null quand rien n'a été affiché
+     * (achat accroupi, au prix de l'étiquette).
+     */
+    public record Vu(int lot, long prixLot) {
     }
 
     public record Resultat(Raison raison, int objets, long prix) {
@@ -83,7 +95,8 @@ public final class ServiceEchanges {
     }
 
     /** Le client achète « lots » lots au shop. */
-    public Resultat acheter(Player client, Shop shop, int lots) {
+    public Resultat acheter(Player client, Shop shop, int lots, Vu vu) {
+        FilPrincipal.verifier("Un achat");
         if (this.pause) {
             return Resultat.refus(Raison.EN_PAUSE);
         }
@@ -91,13 +104,20 @@ public final class ServiceEchanges {
             return Resultat.refus(Raison.ECONOMIE_ABSENTE);
         }
         synchronized (shop) {
+            if (shop.retire()) {
+                return Resultat.refus(Raison.SHOP_FERME);
+            }
+            if (vu != null && (vu.lot() != shop.lot() || vu.prixLot() != shop.prixVente())) {
+                return Resultat.refus(Raison.PRIX_CHANGE);
+            }
             if (client.getUniqueId().equals(shop.proprietaire())) {
                 return Resultat.refus(Raison.PROPRE_SHOP);
             }
             Stock stock = this.stocks.stock(shop);
             ItemStack modele = modele(shop);
-            int stockObjets = stock.compter(shop.identite());
-            int placeClient = place(client.getInventory(), modele);
+            List<Pile> objetsDuStock = stock.ordreDeRetrait(shop.identite());
+            int stockObjets = total(objetsDuStock);
+            int placeClient = Piles.combienRentrent(cases(client.getInventory()), objetsDuStock);
             CalculEchange.Decision d = CalculEchange.achat(shop, lots, stockObjets, placeClient,
                     this.economie.solde(client), this.ventesPartielles.getAsBoolean());
             if (!d.ok()) {
@@ -116,7 +136,7 @@ public final class ServiceEchanges {
                     stock.ajouter(retour);
                 }
             }
-            long prix = donnes == d.objets() ? d.prix() : Lots.prix(shop.prixVente(), shop.lot(), donnes);
+            long prix = donnes == d.objets() ? d.prix() : Lots.prixAchat(shop.prixVente(), shop.lot(), donnes);
             if (prix < d.prix()) {
                 this.economie.deposer(client, d.prix() - prix);
             }
@@ -132,7 +152,8 @@ public final class ServiceEchanges {
     }
 
     /** Le client vend « lots » lots au shop. */
-    public Resultat vendre(Player client, Shop shop, int lots) {
+    public Resultat vendre(Player client, Shop shop, int lots, Vu vu) {
+        FilPrincipal.verifier("Une vente");
         if (this.pause) {
             return Resultat.refus(Raison.EN_PAUSE);
         }
@@ -140,14 +161,22 @@ public final class ServiceEchanges {
             return Resultat.refus(Raison.ECONOMIE_ABSENTE);
         }
         synchronized (shop) {
+            if (shop.retire()) {
+                return Resultat.refus(Raison.SHOP_FERME);
+            }
+            if (vu != null && (vu.lot() != shop.lot() || vu.prixLot() != shop.prixRachat())) {
+                return Resultat.refus(Raison.PRIX_CHANGE);
+            }
             if (client.getUniqueId().equals(shop.proprietaire())) {
                 return Resultat.refus(Raison.PROPRE_SHOP);
             }
             Stock stock = this.stocks.stock(shop);
             ItemStack modele = modele(shop);
             OfflinePlayer proprietaire = Bukkit.getOfflinePlayer(shop.proprietaire());
-            int objetsClient = compter(client.getInventory(), shop.identite());
-            CalculEchange.Decision d = CalculEchange.vente(shop, lots, objetsClient, stock.place(modele),
+            List<Pile> objetsDuClient = piles(client.getInventory(), shop.identite());
+            int objetsClient = total(objetsDuClient);
+            int placeShop = Piles.combienRentrent(stock.cases(), objetsDuClient);
+            CalculEchange.Decision d = CalculEchange.vente(shop, lots, objetsClient, placeShop,
                     this.economie.solde(proprietaire), this.ventesPartielles.getAsBoolean());
             if (!d.ok()) {
                 return Resultat.refus(d.raison());
@@ -164,7 +193,7 @@ public final class ServiceEchanges {
                     client.getInventory().addItem(objet.asQuantity(reste));
                 }
             }
-            long prix = ranges == d.objets() ? d.prix() : Lots.prix(shop.prixRachat(), shop.lot(), ranges);
+            long prix = ranges == d.objets() ? d.prix() : Lots.prixRachat(shop.prixRachat(), shop.lot(), ranges);
             if (prix < d.prix()) {
                 this.economie.deposer(proprietaire, d.prix() - prix);
             }
@@ -197,26 +226,34 @@ public final class ServiceEchanges {
         return ItemStack.deserializeBytes(shop.objet());
     }
 
-    /** Place libre pour cet objet dans l'inventaire (sans l'armure ni la seconde main). */
-    private static int place(PlayerInventory inventaire, ItemStack modele) {
-        int place = 0;
-        int max = modele.getMaxStackSize();
-        for (ItemStack objet : inventaire.getStorageContents()) {
-            if (objet == null || objet.isEmpty()) {
-                place += max;
-            } else if (objet.isSimilar(modele)) {
-                place += Math.max(0, max - objet.getAmount());
+    /** Les cases de l'inventaire (sans l'armure ni la seconde main), pour compter la place comme le jeu range. */
+    private Pile[] cases(PlayerInventory inventaire) {
+        ItemStack[] contenu = inventaire.getStorageContents();
+        Pile[] cases = new Pile[contenu.length];
+        for (int i = 0; i < contenu.length; i++) {
+            ItemStack objet = contenu[i];
+            if (objet != null && !objet.isEmpty()) {
+                cases[i] = new Pile(this.lecteur.exacte(objet), "", objet.getAmount(), objet.getMaxStackSize());
             }
         }
-        return place;
+        return cases;
     }
 
-    private int compter(PlayerInventory inventaire, String identite) {
-        int total = 0;
+    /** Les objets de cette identité dans l'inventaire, dans l'ordre où « retirer » les prend. */
+    private List<Pile> piles(PlayerInventory inventaire, String identite) {
+        List<Pile> piles = new ArrayList<>();
         for (ItemStack objet : inventaire.getStorageContents()) {
             if (objet != null && !objet.isEmpty() && this.lecteur.identite(objet).cle().equals(identite)) {
-                total += objet.getAmount();
+                piles.add(new Pile(this.lecteur.exacte(objet), identite, objet.getAmount(), objet.getMaxStackSize()));
             }
+        }
+        return piles;
+    }
+
+    private static int total(List<Pile> piles) {
+        int total = 0;
+        for (Pile pile : piles) {
+            total += pile.quantite();
         }
         return total;
     }

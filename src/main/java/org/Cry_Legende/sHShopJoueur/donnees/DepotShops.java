@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Lecture et écriture des shops et de leurs stocks dans MariaDB. */
-public final class DepotShops {
+public final class DepotShops implements EcritureEnAttente.Cible {
 
     /** Copie figée des colonnes d'un shop qui changent, prise sous son verrou pour l'écriture en arrière-plan. */
     public record InstantaneShop(long id, UUID proprietaire, byte[] objet, String identite, int lot, long prixVente,
@@ -42,14 +42,19 @@ public final class DepotShops {
         this.serveur = serveur;
     }
 
-    public List<Shop> chargerTous() throws SQLException {
+    /** Tous les shops de ce serveur ; une ligne illisible est passée et signalée, les autres se chargent. */
+    public List<Shop> chargerTous(java.util.function.Consumer<String> avertir) throws SQLException {
         List<Shop> shops = new ArrayList<>();
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement(
                 "SELECT * FROM " + this.base.table("shops") + " WHERE serveur = ?")) {
             s.setString(1, this.serveur);
             try (ResultSet r = s.executeQuery()) {
                 while (r.next()) {
-                    shops.add(lire(r));
+                    try {
+                        shops.add(lire(r));
+                    } catch (RuntimeException e) {
+                        avertir.accept("Shop " + r.getLong("id") + " illisible, laissé de côté : " + e.getMessage());
+                    }
                 }
             }
         }
@@ -141,8 +146,26 @@ public final class DepotShops {
         }
     }
 
-    /** Écrit en une transaction les shops et les stocks modifiés. */
-    public void sauver(List<InstantaneShop> shops, List<InstantaneStock> stocks) throws SQLException {
+    @Override
+    public void tout(java.util.Collection<InstantaneShop> shops, java.util.Collection<InstantaneStock> stocks) throws SQLException {
+        sauver(shops, stocks);
+    }
+
+    @Override
+    public void unShop(InstantaneShop shop) throws SQLException {
+        sauver(List.of(shop), List.of());
+    }
+
+    @Override
+    public void unStock(InstantaneStock stock) throws SQLException {
+        sauver(List.of(), List.of(stock));
+    }
+
+    /**
+     * Écrit en une transaction les shops et les stocks modifiés. Le stock d'un shop qui n'existe plus en base n'est pas
+     * écrit (pas de stock orphelin après une suppression).
+     */
+    public void sauver(java.util.Collection<InstantaneShop> shops, java.util.Collection<InstantaneStock> stocks) throws SQLException {
         if (shops.isEmpty() && stocks.isEmpty()) {
             return;
         }
@@ -175,13 +198,15 @@ public final class DepotShops {
                 }
                 if (!stocks.isEmpty()) {
                     try (PreparedStatement s = c.prepareStatement("INSERT INTO " + this.base.table("stock")
-                            + " (shop_id, contenu, modifie_le) VALUES (?,?,?) ON DUPLICATE KEY UPDATE contenu = VALUES(contenu), "
+                            + " (shop_id, contenu, modifie_le) SELECT ?, ?, ? FROM DUAL WHERE EXISTS (SELECT 1 FROM "
+                            + this.base.table("shops") + " WHERE id = ?) ON DUPLICATE KEY UPDATE contenu = VALUES(contenu), "
                             + "modifie_le = VALUES(modifie_le)")) {
                         Timestamp maintenant = new Timestamp(System.currentTimeMillis());
                         for (InstantaneStock i : stocks) {
                             s.setLong(1, i.shopId());
                             s.setBytes(2, i.contenu());
                             s.setTimestamp(3, maintenant);
+                            s.setLong(4, i.shopId());
                             s.addBatch();
                         }
                         s.executeBatch();
@@ -195,15 +220,23 @@ public final class DepotShops {
         }
     }
 
+    /** Supprime un shop et son stock en une transaction. */
     public void supprimer(long shopId) throws SQLException {
         try (Connection c = this.base.connexion()) {
-            try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("shops") + " WHERE id = ?")) {
-                s.setLong(1, shopId);
-                s.executeUpdate();
-            }
-            try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("stock") + " WHERE shop_id = ?")) {
-                s.setLong(1, shopId);
-                s.executeUpdate();
+            c.setAutoCommit(false);
+            try {
+                try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("stock") + " WHERE shop_id = ?")) {
+                    s.setLong(1, shopId);
+                    s.executeUpdate();
+                }
+                try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("shops") + " WHERE id = ?")) {
+                    s.setLong(1, shopId);
+                    s.executeUpdate();
+                }
+                c.commit();
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
             }
         }
     }

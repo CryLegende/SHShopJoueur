@@ -6,29 +6,36 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.LongFunction;
 import java.util.logging.Level;
 
 /**
- * Enregistre les shops et les stocks modifiés toutes les quelques secondes. La copie se fait sur le fil du serveur
- * (lecture des stocks), l'écriture en base sur un seul fil à part ; un échec garde les copies pour le passage suivant.
- * À l'arrêt, tout ce qui reste est écrit tout de suite.
+ * Enregistre les shops et les stocks modifiés toutes les quelques secondes. Les copies se prennent sur le fil du
+ * serveur (là où les stocks changent) ; seul le fil d'écriture touche la base, dans l'ordre, si bien qu'une copie
+ * ancienne ne peut jamais écraser une plus récente. Rien n'est perdu quand la base ne répond pas : la dernière copie
+ * de chaque shop attend le passage suivant. À l'arrêt, une dernière copie est prise et le fil d'écriture la termine.
  */
 public final class Ecrivain {
+
+    /** Attente maximale de la base à l'arrêt du serveur (une requête bloquée finit en erreur après 30 s). */
+    private static final int ATTENTE_ARRET_SECONDES = 40;
 
     private final Plugin plugin;
     private final Registre registre;
     private final DepotShops depot;
     private final LongFunction<byte[]> stockEnOctets;
     private final Set<Long> stocksSales = ConcurrentHashMap.newKeySet();
-    private final List<DepotShops.InstantaneShop> shopsEnAttente = new ArrayList<>();
-    private final List<DepotShops.InstantaneStock> stocksEnAttente = new ArrayList<>();
+    private final EcritureEnAttente attente = new EcritureEnAttente();
+    private final AtomicBoolean ecriturePrevue = new AtomicBoolean();
     private final ExecutorService fil = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "SHShopJoueur-ecriture");
         t.setDaemon(true);
@@ -36,7 +43,10 @@ public final class Ecrivain {
     });
     private BukkitTask tache;
 
-    /** « stockEnOctets » rend le contenu d'un stock chargé, ou null s'il n'est pas en mémoire. */
+    /**
+     * « stockEnOctets » rend le contenu d'un stock en mémoire, ou null s'il n'y a rien à écrire (stock jamais chargé,
+     * ou shop supprimé entre-temps).
+     */
     public Ecrivain(Plugin plugin, Registre registre, DepotShops depot, LongFunction<byte[]> stockEnOctets) {
         this.plugin = plugin;
         this.registre = registre;
@@ -54,69 +64,105 @@ public final class Ecrivain {
         this.stocksSales.add(shopId);
     }
 
-    private void passage() {
-        List<DepotShops.InstantaneShop> shops = new ArrayList<>();
-        List<DepotShops.InstantaneStock> stocks = new ArrayList<>();
-        copier(shops, stocks);
-        if (shops.isEmpty() && stocks.isEmpty()) {
-            return;
-        }
-        this.fil.execute(() -> ecrire(shops, stocks));
+    /**
+     * Supprime un shop de la base : ses copies en attente sont oubliées et la suppression passe par le fil d'écriture,
+     * après les écritures déjà commencées. « apres » est appelé sur ce fil, avec true si la suppression a réussi.
+     */
+    public void supprimer(long shopId, Consumer<Boolean> apres) {
+        this.stocksSales.remove(shopId);
+        this.attente.oublier(shopId);
+        this.fil.execute(() -> {
+            boolean ok = true;
+            try {
+                this.depot.supprimer(shopId);
+            } catch (Exception e) {
+                ok = false;
+                this.plugin.getLogger().log(Level.WARNING, "Shop " + shopId + " non supprimé de la base : " + e.getMessage());
+            }
+            apres.accept(ok);
+        });
     }
 
-    private void copier(List<DepotShops.InstantaneShop> shops, List<DepotShops.InstantaneStock> stocks) {
-        for (Shop shop : this.registre.tous()) {
+    private void passage() {
+        try {
+            EcritureEnAttente.Lot lot = copier(this.registre.tous(), this.stocksSales, this.stockEnOctets, this::avertir);
+            this.attente.ajouter(lot.shops(), lot.stocks());
+        } catch (RuntimeException e) {
+            this.plugin.getLogger().log(Level.WARNING, "Copie des shops pour l'enregistrement : " + e.getMessage(), e);
+        }
+        planifier();
+    }
+
+    /** Au plus une écriture en cours et une en file : une base lente ne fait pas s'empiler les passages. */
+    private void planifier() {
+        if (this.attente.enAttente() == 0 || !this.ecriturePrevue.compareAndSet(false, true)) {
+            return;
+        }
+        this.fil.execute(() -> {
+            this.ecriturePrevue.set(false);
+            this.attente.ecrire(this.depot, this::avertir);
+        });
+    }
+
+    private void avertir(String message) {
+        this.plugin.getLogger().warning(message);
+    }
+
+    /**
+     * Copie les shops modifiés (et les marque propres) et les stocks signalés. Un stock illisible reste signalé pour le
+     * passage suivant et n'empêche pas la copie des autres.
+     */
+    static EcritureEnAttente.Lot copier(Collection<Shop> shops, Set<Long> stocksSales, LongFunction<byte[]> stockEnOctets,
+                                        Consumer<String> avertir) {
+        List<DepotShops.InstantaneShop> copiesShops = new ArrayList<>();
+        for (Shop shop : shops) {
             synchronized (shop) {
                 if (shop.estSale()) {
-                    shops.add(DepotShops.InstantaneShop.de(shop));
+                    copiesShops.add(DepotShops.InstantaneShop.de(shop));
                     shop.nettoyer();
                 }
             }
         }
-        for (Long id : List.copyOf(this.stocksSales)) {
-            this.stocksSales.remove(id);
-            byte[] octets = this.stockEnOctets.apply(id);
-            if (octets != null) {
-                stocks.add(new DepotShops.InstantaneStock(id, octets));
-            }
-        }
-    }
-
-    private void ecrire(List<DepotShops.InstantaneShop> shops, List<DepotShops.InstantaneStock> stocks) {
-        synchronized (this.shopsEnAttente) {
-            this.shopsEnAttente.addAll(shops);
-            this.stocksEnAttente.addAll(stocks);
+        List<DepotShops.InstantaneStock> copiesStocks = new ArrayList<>();
+        for (Long id : List.copyOf(stocksSales)) {
+            stocksSales.remove(id);
             try {
-                this.depot.sauver(this.shopsEnAttente, this.stocksEnAttente);
-                this.shopsEnAttente.clear();
-                this.stocksEnAttente.clear();
-            } catch (Exception e) {
-                this.plugin.getLogger().log(Level.WARNING, "Enregistrement des shops remis au passage suivant ("
-                        + this.shopsEnAttente.size() + " shops, " + this.stocksEnAttente.size() + " stocks) : " + e.getMessage());
+                byte[] octets = stockEnOctets.apply(id);
+                if (octets != null) {
+                    copiesStocks.add(new DepotShops.InstantaneStock(id, octets));
+                }
+            } catch (RuntimeException e) {
+                stocksSales.add(id);
+                avertir.accept("Stock du shop " + id + " illisible, réessayé au prochain passage : " + e);
             }
         }
+        return new EcritureEnAttente.Lot(copiesShops, copiesStocks);
     }
 
-    /** Arrêt : arrête la tâche, attend l'écriture en cours, puis écrit tout ce qui reste sur ce fil. */
+    /** Arrêt : dernière copie sur le fil du serveur, puis le fil d'écriture termine tout ce qui attend, dans l'ordre. */
     public void vider() {
         if (this.tache != null) {
             this.tache.cancel();
         }
+        try {
+            EcritureEnAttente.Lot lot = copier(this.registre.tous(), this.stocksSales, this.stockEnOctets, this::avertir);
+            this.attente.ajouter(lot.shops(), lot.stocks());
+        } catch (RuntimeException e) {
+            this.plugin.getLogger().log(Level.SEVERE, "Dernière copie des shops impossible à l'arrêt : " + e.getMessage(), e);
+        }
+        this.fil.execute(() -> this.attente.ecrire(this.depot, this::avertir));
         this.fil.shutdown();
         try {
-            this.fil.awaitTermination(10, TimeUnit.SECONDS);
+            if (!this.fil.awaitTermination(ATTENTE_ARRET_SECONDES, TimeUnit.SECONDS)) {
+                this.plugin.getLogger().severe("La base n'a pas répondu à temps à l'arrêt.");
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        List<DepotShops.InstantaneShop> shops = new ArrayList<>();
-        List<DepotShops.InstantaneStock> stocks = new ArrayList<>();
-        copier(shops, stocks);
-        ecrire(shops, stocks);
-        synchronized (this.shopsEnAttente) {
-            if (!this.shopsEnAttente.isEmpty() || !this.stocksEnAttente.isEmpty()) {
-                this.plugin.getLogger().severe("Shops non enregistrés à l'arrêt : " + this.shopsEnAttente.size()
-                        + " shops, " + this.stocksEnAttente.size() + " stocks (voir les erreurs ci-dessus).");
-            }
+        int restants = this.attente.enAttente();
+        if (restants > 0) {
+            this.plugin.getLogger().severe("Shops non enregistrés à l'arrêt : " + restants
+                    + " copies de shops ou de stocks (voir les erreurs ci-dessus).");
         }
     }
 }

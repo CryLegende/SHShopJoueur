@@ -78,6 +78,18 @@ public final class Stock implements InventoryHolder {
         return Piles.compter(cases(), identite);
     }
 
+    /** Les piles de cette identité dans l'ordre où « retirer » les prend (dernières cases d'abord). */
+    public List<Pile> ordreDeRetrait(String identite) {
+        Pile[] cases = cases();
+        List<Pile> ordre = new ArrayList<>();
+        for (int i = cases.length - 1; i >= 0; i--) {
+            if (cases[i] != null && cases[i].identite().equals(identite)) {
+                ordre.add(cases[i]);
+            }
+        }
+        return ordre;
+    }
+
     /** Combien d'objets identiques à cet exemplaire le stock peut encore recevoir. */
     public int place(ItemStack exemplaire) {
         return Piles.place(cases(), this.lecteur.exacte(exemplaire), exemplaire.getMaxStackSize());
@@ -136,6 +148,8 @@ public final class Stock implements InventoryHolder {
             nouveau.setItem(i, contenu[i]);
         }
         this.inventaire = nouveau;
+        // l'ancien inventaire est vidé : une vue restée ouverte dessus ne peut plus en sortir des objets en double
+        ancien.clear();
         for (HumanEntity spectateur : spectateurs) {
             spectateur.openInventory(nouveau);
         }

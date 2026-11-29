@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MoteurIdentiteTest {
 
@@ -93,5 +94,31 @@ class MoteurIdentiteTest {
     @Test
     void objetRenommeNEstPasLObjetSimple() {
         assertNotEquals(id("terre").cle(), id("terre-renommee").cle());
+    }
+
+    /** Un livre à 13 % de réussite ne passe pas pour le même livre à 87 %. */
+    @Test
+    void livresDEnchantementSelonLeursTaux() {
+        assertNotEquals(id("livre-ae-a").cle(), id("livre-ae-b").cle());
+        assertEquals("livres-enchantements", id("livre-ae-a").famille());
+        assertEquals("livres-enchantements", id("livre-ae-b").famille());
+    }
+
+    /** Une identité tient toujours dans la colonne de la base (190 caractères), même avec une très longue valeur. */
+    @Test
+    void identiteTropLongueRaccourcieSansSeConfondre() {
+        Identite longue1 = this.moteur.identifier(bon("x".repeat(300)));
+        Identite longue2 = this.moteur.identifier(bon("x".repeat(299) + "y"));
+        assertTrue(longue1.cle().length() <= 190, longue1.cle());
+        assertTrue(longue1.cle().startsWith("bons-crazyvouchers|minecraft:paper|"), longue1.cle());
+        assertNotEquals(longue1.cle(), longue2.cle());
+        assertEquals(longue1.cle(), this.moteur.identifier(bon("x".repeat(300))).cle());
+        assertEquals("bons-crazyvouchers|minecraft:paper|court", this.moteur.identifier(bon("court")).cle());
+    }
+
+    static FaitsObjet bon(String valeur) {
+        String json = "{\"id\":\"minecraft:paper\",\"count\":1,\"components\":{\"minecraft:custom_data\":"
+                + "\"{PublicBukkitValues:{\\\"crazyvouchers:crazyvouchers_voucher_item\\\":\\\"" + valeur + "\\\"}}\"}}";
+        return FaitsObjet.depuis(JsonParser.parseString(json).getAsJsonObject());
     }
 }

@@ -24,8 +24,7 @@ public final class BaseDeDonnees implements AutoCloseable {
         HikariConfig hikari = new HikariConfig();
         // Sans pilote nommé, Hikari ne trouve que celui qu'un autre plugin a déjà enregistré
         hikari.setDriverClassName("org.mariadb.jdbc.Driver");
-        hikari.setJdbcUrl("jdbc:mariadb://" + config.hote() + ":" + config.port() + "/" + config.nom()
-                + "?useUnicode=true&characterEncoding=utf8");
+        hikari.setJdbcUrl(url(config));
         hikari.setUsername(config.utilisateur());
         hikari.setPassword(config.motDePasse());
         hikari.setPoolName("SHShopJoueur");
@@ -33,6 +32,12 @@ public final class BaseDeDonnees implements AutoCloseable {
         hikari.setMaximumPoolSize(3);
         hikari.setConnectionTimeout(5_000);
         return new BaseDeDonnees(new HikariDataSource(hikari), config.prefixe());
+    }
+
+    /** Adresse de la base ; une requête bloquée (disque plein…) finit en erreur après 30 s au lieu d'attendre toujours. */
+    static String url(Settings.BaseConfig config) {
+        return "jdbc:mariadb://" + config.hote() + ":" + config.port() + "/" + config.nom()
+                + "?useUnicode=true&characterEncoding=utf8&socketTimeout=30000";
     }
 
     public Connection connexion() throws SQLException {
@@ -61,7 +66,7 @@ public final class BaseDeDonnees implements AutoCloseable {
         return List.of(
                 "CREATE TABLE IF NOT EXISTS " + p + "shops (id BIGINT AUTO_INCREMENT PRIMARY KEY, serveur VARCHAR(32) NOT NULL, "
                         + "monde VARCHAR(64) NOT NULL, x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, x2 INT NULL, y2 INT NULL, "
-                        + "z2 INT NULL, face VARCHAR(8) NOT NULL, proprietaire CHAR(36) NOT NULL, objet MEDIUMBLOB NOT NULL, "
+                        + "z2 INT NULL, face VARCHAR(16) NOT NULL, proprietaire CHAR(36) NOT NULL, objet MEDIUMBLOB NOT NULL, "
                         + "identite VARCHAR(190) NOT NULL, lot INT NOT NULL, prix_vente BIGINT NOT NULL, prix_rachat BIGINT NOT NULL, "
                         + "niveau TINYINT NOT NULL, en_pause TINYINT NOT NULL DEFAULT 0, filtre_entree TINYINT NOT NULL DEFAULT 0, "
                         + "sortie_bas TINYINT NOT NULL DEFAULT 0, type VARCHAR(16) NOT NULL DEFAULT 'JOUEUR', "

@@ -97,6 +97,9 @@ familles:
     identite:
       - "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:ae_book"
       - "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:ae_book_level"
+      # Taux de réussite et de destruction : un livre à 13 % ne vaut pas un livre à 87 %
+      - "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:ae_book_success"
+      - "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:ae_book_failure"
 
   livres-mysteres:
     nom: "Livre mystère"

@@ -164,7 +164,14 @@ public final class Creation {
             this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                 Shop shop = new Shop(id, proprietaire, bloc, null, face, objet, identite, lot, vente, rachat, niveau,
                         false, false, false, Shop.Type.JOUEUR, maintenant, maintenant);
-                this.plugin.registre().ajouter(shop);
+                // le coffre a pu être cassé, ou un autre shop posé dessus, pendant l'enregistrement
+                if (bloque.getType() != Material.CHEST || CoffreBoutique.niveauDuBloc(bloque) <= 0
+                        || !this.plugin.registre().ajouter(shop)) {
+                    this.plugin.ecrivain().supprimer(id, ok -> { });
+                    this.dialogue.fermer(joueur);
+                    this.plugin.messages().envoyer(joueur, "erreur.coffre-disparu");
+                    return;
+                }
                 CoffreBoutique.lierShop(bloque, id);
                 this.plugin.stocks().stock(shop);
                 this.dialogue.fermer(joueur);
