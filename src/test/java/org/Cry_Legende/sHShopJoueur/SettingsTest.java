@@ -49,6 +49,28 @@ class SettingsTest {
     }
 
     @Test
+    void unFichierPartielReprendLesValeursLivrees() throws Exception {
+        YamlConfiguration partiel = new YamlConfiguration();
+        partiel.loadFromString("base-de-donnees:\n  nom: mc_test\n");
+        Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(partiel, livre()));
+        assertEquals("mc_test", s.base().nom());
+        assertEquals(6, s.niveaux().size());
+        assertEquals(new Settings.Niveau(3, 3, 3_000_000L, "aqua"), s.niveau(3));
+        assertEquals(1, s.prixCoffre().objets().get(Material.ECHO_SHARD));
+    }
+
+    @Test
+    void uneListeDuServeurRemplaceCelleDuJarSansMelange() throws Exception {
+        YamlConfiguration partiel = new YamlConfiguration();
+        partiel.loadFromString("niveaux:\n  1: {lignes: 1, cout: 0, couleur: gray}\n  2: {lignes: 3, cout: 5, couleur: green}\n"
+                + "coffre:\n  prix:\n    objets:\n      DIAMOND: 2\n");
+        Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(partiel, livre()));
+        assertEquals(2, s.niveaux().size());
+        assertEquals(1, s.prixCoffre().objets().size());
+        assertEquals(2, s.prixCoffre().objets().get(Material.DIAMOND));
+    }
+
+    @Test
     void niveauAvecTropDeLignesRefuse() throws Exception {
         YamlConfiguration c = livre();
         c.set("niveaux.6.lignes", 7);

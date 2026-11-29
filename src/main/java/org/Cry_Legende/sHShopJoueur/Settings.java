@@ -39,33 +39,32 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
     }
 
     public static Settings lire(ConfigurationSection c) {
-        BaseConfig base = new BaseConfig(c.getString("base-de-donnees.hote", "127.0.0.1"),
-                c.getInt("base-de-donnees.port", 3306), c.getString("base-de-donnees.nom", "Opale"),
-                c.getString("base-de-donnees.utilisateur", "Serveur"), c.getString("base-de-donnees.mot-de-passe", ""),
-                c.getString("base-de-donnees.prefixe", "shopjoueur_"));
+        BaseConfig base = new BaseConfig(texte(c, "base-de-donnees.hote"), c.getInt("base-de-donnees.port"),
+                texte(c, "base-de-donnees.nom"), texte(c, "base-de-donnees.utilisateur"),
+                texte(c, "base-de-donnees.mot-de-passe"), texte(c, "base-de-donnees.prefixe"));
         if (!base.prefixe().matches("[a-z0-9_]{0,32}")) {
             throw new IllegalArgumentException("base-de-donnees.prefixe : lettres minuscules, chiffres et _ seulement");
         }
-        return new Settings(c.getString("serveur", "opale"), base,
-                centimes(c, "prix.maximum", "1000000000000"),
-                c.getBoolean("prix.ventes-partielles", true),
-                centimes(c, "prix.confirmation-au-dela", "100000"),
-                c.getBoolean("prix.rachat-plafonne", true),
+        return new Settings(texte(c, "serveur"), base,
+                centimes(c, "prix.maximum"),
+                c.getBoolean("prix.ventes-partielles"),
+                centimes(c, "prix.confirmation-au-dela"),
+                c.getBoolean("prix.rachat-plafonne"),
                 prixCoffre(c),
                 niveaux(c),
-                positif(c, "etiquettes.distance", 32),
-                c.getDouble("etiquettes.echelle", 0.34),
-                c.getDouble("etiquettes.echelle-double", 0.40),
-                c.getDouble("etiquettes.echelle-minimum", 0.26),
-                positif(c, "etiquettes.lignes-nom", 2),
-                positif(c, "ecriture.secondes", 2),
-                positif(c, "entonnoirs.ticks-par-objet", 8),
-                positif(c, "entonnoirs.balayage-ticks", 40));
+                positif(c, "etiquettes.distance"),
+                c.getDouble("etiquettes.echelle"),
+                c.getDouble("etiquettes.echelle-double"),
+                c.getDouble("etiquettes.echelle-minimum"),
+                positif(c, "etiquettes.lignes-nom"),
+                positif(c, "ecriture.secondes"),
+                positif(c, "entonnoirs.ticks-par-objet"),
+                positif(c, "entonnoirs.balayage-ticks"));
     }
 
     private static PrixCoffre prixCoffre(ConfigurationSection c) {
         Map<Material, Integer> objets = new EnumMap<>(Material.class);
-        ConfigurationSection section = c.getConfigurationSection("coffre.prix.objets");
+        ConfigurationSection section = sectionEntiere(c, "coffre.prix.objets");
         if (section != null) {
             for (String cle : section.getKeys(false)) {
                 Material materiau = Material.matchMaterial(cle);
@@ -79,16 +78,17 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
                 objets.put(materiau, quantite);
             }
         }
-        return new PrixCoffre(Collections.unmodifiableMap(objets), centimes(c, "coffre.prix.shcoins", "0"));
+        return new PrixCoffre(Collections.unmodifiableMap(objets), centimes(c, "coffre.prix.shcoins"));
     }
 
     private static List<Niveau> niveaux(ConfigurationSection c) {
-        ConfigurationSection section = c.getConfigurationSection("niveaux");
+        ConfigurationSection section = sectionEntiere(c, "niveaux");
         if (section == null) {
             throw new IllegalArgumentException("niveaux : section absente");
         }
         List<Niveau> niveaux = new ArrayList<>();
-        for (int numero = 1; section.isConfigurationSection(String.valueOf(numero)); numero++) {
+        for (int numero = 1; section.contains(String.valueOf(numero), true)
+                && section.isConfigurationSection(String.valueOf(numero)); numero++) {
             ConfigurationSection n = section.getConfigurationSection(String.valueOf(numero));
             int lignes = n.getInt("lignes");
             if (lignes < 1 || lignes > 6) {
@@ -97,7 +97,7 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
             if (!niveaux.isEmpty() && lignes < niveaux.getLast().lignes()) {
                 throw new IllegalArgumentException("niveaux." + numero + ".lignes ne peut pas être plus petit que le niveau d'avant");
             }
-            niveaux.add(new Niveau(numero, lignes, centimes(n, "cout", "0"), n.getString("couleur", "gray")));
+            niveaux.add(new Niveau(numero, lignes, centimes(n, "cout"), texte(n, "couleur")));
         }
         if (niveaux.isEmpty()) {
             throw new IllegalArgumentException("niveaux : au moins le niveau 1");
@@ -105,8 +105,28 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
         return List.copyOf(niveaux);
     }
 
-    private static long centimes(ConfigurationSection c, String cle, String defaut) {
-        String texte = String.valueOf(c.get(cle, defaut));
+    /**
+     * Une liste lue en entier depuis un seul fichier : celle du serveur si elle y est écrite, sinon celle du jar. Les
+     * entrées ne se mélangent jamais (retirer un niveau ou un objet du prix dans le fichier du serveur le retire vraiment).
+     */
+    private static ConfigurationSection sectionEntiere(ConfigurationSection c, String cle) {
+        if (c.contains(cle, true) || c.getRoot() == null || c.getRoot().getDefaults() == null) {
+            return c.getConfigurationSection(cle);
+        }
+        return c.getRoot().getDefaults().getConfigurationSection(cle);
+    }
+
+    /** Les valeurs absentes du fichier du serveur viennent de la copie du jar (valeurs par défaut) : jamais de défaut ici. */
+    private static String texte(ConfigurationSection c, String cle) {
+        String valeur = c.getString(cle);
+        if (valeur == null) {
+            throw new IllegalArgumentException(cle + " : valeur absente");
+        }
+        return valeur;
+    }
+
+    private static long centimes(ConfigurationSection c, String cle) {
+        String texte = texte(c, cle);
         try {
             BigDecimal valeur = new BigDecimal(texte.trim());
             if (valeur.signum() < 0) {
@@ -118,8 +138,8 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
         }
     }
 
-    private static int positif(ConfigurationSection c, String cle, int defaut) {
-        int valeur = c.getInt(cle, defaut);
+    private static int positif(ConfigurationSection c, String cle) {
+        int valeur = c.getInt(cle);
         if (valeur <= 0) {
             throw new IllegalArgumentException(cle + " doit être plus grand que 0");
         }

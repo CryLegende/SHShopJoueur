@@ -1,0 +1,195 @@
+package org.Cry_Legende.sHShopJoueur.donnees;
+
+import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
+import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.bukkit.block.BlockFace;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** Lecture et écriture des shops et de leurs stocks dans MariaDB. */
+public final class DepotShops {
+
+    /** Copie figée des colonnes d'un shop qui changent, prise sous son verrou pour l'écriture en arrière-plan. */
+    public record InstantaneShop(long id, UUID proprietaire, byte[] objet, String identite, int lot, long prixVente,
+                                 long prixRachat, int niveau, boolean pause, boolean filtreEntree, boolean sortieBas,
+                                 int stockConnu, int placeConnue, long modifieLe) {
+
+        public static InstantaneShop de(Shop shop) {
+            synchronized (shop) {
+                return new InstantaneShop(shop.id(), shop.proprietaire(), shop.objet(), shop.identite(), shop.lot(),
+                        shop.prixVente(), shop.prixRachat(), shop.niveau(), shop.enPause(), shop.filtreEntree(),
+                        shop.sortieBas(), shop.stockConnu(), shop.placeConnue(), shop.modifieLe());
+            }
+        }
+    }
+
+    public record InstantaneStock(long shopId, byte[] contenu) {
+    }
+
+    private final BaseDeDonnees base;
+    private final String serveur;
+
+    public DepotShops(BaseDeDonnees base, String serveur) {
+        this.base = base;
+        this.serveur = serveur;
+    }
+
+    public List<Shop> chargerTous() throws SQLException {
+        List<Shop> shops = new ArrayList<>();
+        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement(
+                "SELECT * FROM " + this.base.table("shops") + " WHERE serveur = ?")) {
+            s.setString(1, this.serveur);
+            try (ResultSet r = s.executeQuery()) {
+                while (r.next()) {
+                    shops.add(lire(r));
+                }
+            }
+        }
+        return shops;
+    }
+
+    private static Shop lire(ResultSet r) throws SQLException {
+        String monde = r.getString("monde");
+        CleBloc bloc = new CleBloc(monde, r.getInt("x"), r.getInt("y"), r.getInt("z"));
+        int x2 = r.getInt("x2");
+        CleBloc bloc2 = r.wasNull() ? null : new CleBloc(monde, x2, r.getInt("y2"), r.getInt("z2"));
+        Shop shop = new Shop(r.getLong("id"), UUID.fromString(r.getString("proprietaire")), bloc, bloc2,
+                BlockFace.valueOf(r.getString("face")), r.getBytes("objet"), r.getString("identite"), r.getInt("lot"),
+                r.getLong("prix_vente"), r.getLong("prix_rachat"), r.getInt("niveau"), r.getBoolean("en_pause"),
+                r.getBoolean("filtre_entree"), r.getBoolean("sortie_bas"), Shop.Type.valueOf(r.getString("type")),
+                r.getTimestamp("cree_le").getTime(), r.getTimestamp("modifie_le").getTime());
+        shop.connus(r.getInt("stock_connu"), r.getInt("place_connue"));
+        shop.nettoyer();
+        return shop;
+    }
+
+    public byte[] chargerStock(long shopId) throws SQLException {
+        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement(
+                "SELECT contenu FROM " + this.base.table("stock") + " WHERE shop_id = ?")) {
+            s.setLong(1, shopId);
+            try (ResultSet r = s.executeQuery()) {
+                return r.next() ? r.getBytes(1) : null;
+            }
+        }
+    }
+
+    /** Enregistre un nouveau shop et rend son numéro (origine : NOUVEAU ou CHESTSHOP). */
+    public long inserer(UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
+                        int lot, long prixVente, long prixRachat, int niveau, Shop.Type type, String origine)
+            throws SQLException {
+        Timestamp maintenant = new Timestamp(System.currentTimeMillis());
+        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("INSERT INTO "
+                + this.base.table("shops") + " (serveur, monde, x, y, z, x2, y2, z2, face, proprietaire, objet, identite, lot, "
+                + "prix_vente, prix_rachat, niveau, type, origine, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                Statement.RETURN_GENERATED_KEYS)) {
+            s.setString(1, this.serveur);
+            s.setString(2, bloc.monde());
+            s.setInt(3, bloc.x());
+            s.setInt(4, bloc.y());
+            s.setInt(5, bloc.z());
+            if (bloc2 == null) {
+                s.setNull(6, java.sql.Types.INTEGER);
+                s.setNull(7, java.sql.Types.INTEGER);
+                s.setNull(8, java.sql.Types.INTEGER);
+            } else {
+                s.setInt(6, bloc2.x());
+                s.setInt(7, bloc2.y());
+                s.setInt(8, bloc2.z());
+            }
+            s.setString(9, face.name());
+            s.setString(10, proprietaire.toString());
+            s.setBytes(11, objet);
+            s.setString(12, identite);
+            s.setInt(13, lot);
+            s.setLong(14, prixVente);
+            s.setLong(15, prixRachat);
+            s.setInt(16, niveau);
+            s.setString(17, type.name());
+            s.setString(18, origine);
+            s.setTimestamp(19, maintenant);
+            s.setTimestamp(20, maintenant);
+            s.executeUpdate();
+            try (ResultSet cles = s.getGeneratedKeys()) {
+                if (!cles.next()) {
+                    throw new SQLException("pas de numéro rendu pour le nouveau shop");
+                }
+                return cles.getLong(1);
+            }
+        }
+    }
+
+    /** Écrit en une transaction les shops et les stocks modifiés. */
+    public void sauver(List<InstantaneShop> shops, List<InstantaneStock> stocks) throws SQLException {
+        if (shops.isEmpty() && stocks.isEmpty()) {
+            return;
+        }
+        try (Connection c = this.base.connexion()) {
+            c.setAutoCommit(false);
+            try {
+                if (!shops.isEmpty()) {
+                    try (PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("shops") + " SET proprietaire = ?, "
+                            + "objet = ?, identite = ?, lot = ?, prix_vente = ?, prix_rachat = ?, niveau = ?, en_pause = ?, "
+                            + "filtre_entree = ?, sortie_bas = ?, stock_connu = ?, place_connue = ?, modifie_le = ? WHERE id = ?")) {
+                        for (InstantaneShop i : shops) {
+                            s.setString(1, i.proprietaire().toString());
+                            s.setBytes(2, i.objet());
+                            s.setString(3, i.identite());
+                            s.setInt(4, i.lot());
+                            s.setLong(5, i.prixVente());
+                            s.setLong(6, i.prixRachat());
+                            s.setInt(7, i.niveau());
+                            s.setBoolean(8, i.pause());
+                            s.setBoolean(9, i.filtreEntree());
+                            s.setBoolean(10, i.sortieBas());
+                            s.setInt(11, i.stockConnu());
+                            s.setInt(12, i.placeConnue());
+                            s.setTimestamp(13, new Timestamp(i.modifieLe()));
+                            s.setLong(14, i.id());
+                            s.addBatch();
+                        }
+                        s.executeBatch();
+                    }
+                }
+                if (!stocks.isEmpty()) {
+                    try (PreparedStatement s = c.prepareStatement("INSERT INTO " + this.base.table("stock")
+                            + " (shop_id, contenu, modifie_le) VALUES (?,?,?) ON DUPLICATE KEY UPDATE contenu = VALUES(contenu), "
+                            + "modifie_le = VALUES(modifie_le)")) {
+                        Timestamp maintenant = new Timestamp(System.currentTimeMillis());
+                        for (InstantaneStock i : stocks) {
+                            s.setLong(1, i.shopId());
+                            s.setBytes(2, i.contenu());
+                            s.setTimestamp(3, maintenant);
+                            s.addBatch();
+                        }
+                        s.executeBatch();
+                    }
+                }
+                c.commit();
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            }
+        }
+    }
+
+    public void supprimer(long shopId) throws SQLException {
+        try (Connection c = this.base.connexion()) {
+            try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("shops") + " WHERE id = ?")) {
+                s.setLong(1, shopId);
+                s.executeUpdate();
+            }
+            try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("stock") + " WHERE shop_id = ?")) {
+                s.setLong(1, shopId);
+                s.executeUpdate();
+            }
+        }
+    }
+}
