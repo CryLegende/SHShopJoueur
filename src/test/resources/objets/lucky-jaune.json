@@ -1,0 +1,37 @@
+{
+ "id": "minecraft:player_head",
+ "count": 1,
+ "components": {
+  "minecraft:custom_name": {
+   "text": "",
+   "extra": [
+    {
+     "text": "LuckyBlock Jaune",
+     "color": "yellow",
+     "bold": false,
+     "italic": false,
+     "underlined": false,
+     "strikethrough": false,
+     "obfuscated": false
+    }
+   ]
+  },
+  "minecraft:custom_data": "{luckyblock_type:\"yellow\"}",
+  "minecraft:profile": {
+   "id": [
+    305419896,
+    305402420,
+    305397760,
+    4
+   ],
+   "name": "",
+   "properties": [
+    {
+     "name": "textures",
+     "value": "e3RleHR1cmVzOntTS0lOOnt1cmw6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMTdiYzFiNjRjYmEzZGM0Y2VmZTRlMTIxYzNjZGJiYjBmYTk5YWJhMGUxMTNiNWM5MTY4MTVmYzliMzA0ZTYzNiJ9fX0="
+    }
+   ]
+  }
+ },
+ "DataVersion": 5023
+}

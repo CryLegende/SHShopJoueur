@@ -1,0 +1,11 @@
+{
+ "id": "minecraft:dirt",
+ "count": 1,
+ "components": {
+  "minecraft:custom_name": {
+   "text": "Clé Légendaire",
+   "italic": true
+  }
+ },
+ "DataVersion": 5023
+}

@@ -1,0 +1,67 @@
+{
+ "id": "minecraft:player_head",
+ "count": 1,
+ "components": {
+  "minecraft:custom_name": {
+   "text": "",
+   "extra": [
+    {
+     "text": "LuckyBlock Violet",
+     "color": "dark_purple",
+     "bold": false,
+     "italic": false,
+     "underlined": false,
+     "strikethrough": false,
+     "obfuscated": false
+    }
+   ]
+  },
+  "minecraft:lore": [
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "Des boosts à garder ou à utiliser",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "quand tu veux.",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     }
+    ]
+   }
+  ],
+  "minecraft:custom_data": "{luckyblock_type:\"purple\"}",
+  "minecraft:profile": {
+   "id": [
+    305419896,
+    305402420,
+    305397760,
+    10
+   ],
+   "name": "",
+   "properties": [
+    {
+     "name": "textures",
+     "value": "e3RleHR1cmVzOntTS0lOOnt1cmw6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNmNmYjRlYmMzYmE0ZmVjMDRkODk3OGExNjYwYmI3Yzk4ZTk2MzQyZmYyYTIzOGFkYTlkZjJmNzRiZjAzMmI0MCJ9fX0="
+    }
+   ]
+  }
+ },
+ "DataVersion": 5023
+}

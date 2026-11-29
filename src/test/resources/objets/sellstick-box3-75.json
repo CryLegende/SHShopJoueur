@@ -1,0 +1,192 @@
+{
+ "id": "minecraft:golden_hoe",
+ "count": 1,
+ "components": {
+  "minecraft:custom_name": {
+   "text": "",
+   "extra": [
+    {
+     "text": "SellStick ",
+     "color": "light_purple",
+     "bold": false,
+     "italic": false,
+     "underlined": false,
+     "strikethrough": false,
+     "obfuscated": false
+    },
+    {
+     "text": "(",
+     "color": "gray",
+     "italic": false
+    },
+    {
+     "text": "Vente x1.10",
+     "color": "green",
+     "italic": false
+    },
+    {
+     "text": ")",
+     "color": "gray",
+     "italic": false
+    }
+   ]
+  },
+  "minecraft:lore": [
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Multiplicateur de vente: ",
+      "color": "white",
+      "italic": false
+     },
+     {
+      "text": "x1.10",
+      "color": "light_purple",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Durabilité: ",
+      "color": "white",
+      "italic": false
+     },
+     {
+      "text": "75",
+      "color": "light_purple",
+      "italic": false
+     },
+     {
+      "text": "/",
+      "color": "gray",
+      "italic": false
+     },
+     {
+      "text": "75",
+      "color": "light_purple",
+      "italic": false
+     }
+    ]
+   },
+   "",
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "------------------------------",
+      "color": "dark_gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": true,
+      "obfuscated": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Vous permet de ",
+      "color": "white",
+      "italic": false
+     },
+     {
+      "text": "vendre",
+      "color": "light_purple",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": " tout le contenu d'un coffre",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": " ou coffre piégé en un clic !",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "------------------------------",
+      "color": "dark_gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": true,
+      "obfuscated": false
+     }
+    ]
+   }
+  ],
+  "minecraft:custom_data": "{tool-type:\"sellstick_box3\",tool-uses:75}"
+ },
+ "DataVersion": 5023
+}

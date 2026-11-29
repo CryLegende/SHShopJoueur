@@ -1,0 +1,127 @@
+# ======================================================================== #
+# SHShopJoueur, reconnaissance des objets
+#
+# Dit quand deux objets comptent comme le même objet pour un shop. Chaque famille donne :
+#   nom        Nom de la famille (menus, catalogue des objets SkyHand).
+#   materiaux  Identifiants d'objet acceptés (facultatif, tous si absent).
+#   si         Chemins qui doivent exister (« * ») ou valoir une valeur précise.
+#   identite   Chemins dont les valeurs font l'identité : deux objets de même famille, même identifiant d'objet
+#              et mêmes valeurs sont le même objet, même si leur nom ou leur description diffère.
+# La première famille qui reconnaît un objet gagne. Un objet qu'aucune famille ne reconnaît doit être identique
+# (tout compte sauf la quantité et les chemins de « ignorer-partout »).
+#
+# Un chemin descend dans l'objet tel que le serveur l'écrit (components/…), les données des plugins comprises,
+# par exemple components/minecraft:custom_data/PublicBukkitValues/shcrates:shcrates_keyid. La commande
+# /iteminfo montre aux membres du staff ce chemin pour l'objet en main.
+# ======================================================================== #
+
+ignorer-partout: []
+
+familles:
+  cles:
+    nom: "Clé de box"
+    si:
+      "components/minecraft:custom_data/PublicBukkitValues/shcrates:shcrates_keyid": "*"
+    identite:
+      - "components/minecraft:custom_data/PublicBukkitValues/shcrates:shcrates_keyid"
+
+  lucky-blocks:
+    nom: "Lucky block"
+    si:
+      "components/minecraft:custom_data/luckyblock_type": "*"
+    identite:
+      - "components/minecraft:custom_data/luckyblock_type"
+
+  spawners:
+    nom: "Spawner"
+    materiaux: [SPAWNER]
+    si:
+      "components/minecraft:block_entity_data/SpawnData/entity/id": "*"
+    identite:
+      - "components/minecraft:block_entity_data/SpawnData/entity/id"
+
+  fioles-xp:
+    nom: "Fiole d'XP"
+    si:
+      "components/minecraft:custom_data/bWithdrawXp": "*"
+    identite:
+      - "components/minecraft:custom_data/bWithdrawXp"
+
+  fioles-xp-enchantements:
+    nom: "Fiole d'XP (enchantements)"
+    si:
+      "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:worth": "*"
+    identite:
+      - "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:worth"
+
+  cheques:
+    nom: "Chèque"
+    si:
+      "components/minecraft:custom_data/bCashNote": "*"
+    identite:
+      - "components/minecraft:custom_data/bCashNote"
+
+  coffres-ameliores:
+    nom: "Coffre amélioré"
+    si:
+      "components/minecraft:custom_data/AdvancedChest": "*"
+    identite:
+      - "components/minecraft:custom_data/AdvancedChest"
+
+  sellsticks:
+    nom: "SellStick"
+    si:
+      "components/minecraft:custom_data/tool-type": "*"
+    identite:
+      - "components/minecraft:custom_data/tool-type"
+      - "components/minecraft:custom_data/tool-uses"
+
+  bons:
+    nom: "Bon"
+    si:
+      "components/minecraft:custom_data/voucher": "*"
+    identite:
+      - "components/minecraft:custom_data/voucher"
+
+  bons-crazyvouchers:
+    nom: "Bon"
+    si:
+      "components/minecraft:custom_data/PublicBukkitValues/crazyvouchers:crazyvouchers_voucher_item": "*"
+    identite:
+      - "components/minecraft:custom_data/PublicBukkitValues/crazyvouchers:crazyvouchers_voucher_item"
+
+  livres-enchantements:
+    nom: "Livre d'enchantement"
+    si:
+      "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:ae_book": "*"
+    identite:
+      - "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:ae_book"
+      - "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:ae_book_level"
+
+  livres-mysteres:
+    nom: "Livre mystère"
+    si:
+      "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:rcbook_new": "*"
+    identite:
+      - "components/minecraft:custom_data/PublicBukkitValues/advancedenchantments:rcbook_new"
+
+  etiquettes:
+    nom: "Étiquette"
+    si:
+      "components/minecraft:custom_data/ItemTagType": "*"
+    identite:
+      - "components/minecraft:custom_data/ItemTagType"
+
+  blocs-decoratifs:
+    nom: "Bloc décoratif"
+    si:
+      "components/minecraft:custom_data/PublicBukkitValues/blockdisplaycreator:custom-block-material": "*"
+    identite:
+      - "components/minecraft:custom_data/PublicBukkitValues/blockdisplaycreator:custom-block-material"
+
+  anciennes-decorations:
+    nom: "Ancienne décoration"
+    si:
+      "components/minecraft:custom_data/PublicBukkitValues/furniturelib:model": "*"
+    identite:
+      - "components/minecraft:custom_data/PublicBukkitValues/furniturelib:model"

@@ -1,0 +1,277 @@
+{
+ "id": "minecraft:ender_chest",
+ "count": 1,
+ "components": {
+  "minecraft:custom_name": {
+   "text": "",
+   "extra": [
+    {
+     "text": "Spawner Mystère ",
+     "color": "gold",
+     "bold": false,
+     "italic": false,
+     "underlined": false,
+     "strikethrough": false,
+     "obfuscated": false
+    },
+    {
+     "text": "(",
+     "color": "gray",
+     "italic": false
+    },
+    {
+     "text": "Rare",
+     "color": "dark_purple",
+     "italic": false
+    },
+    {
+     "text": ")",
+     "color": "gray",
+     "italic": false
+    }
+   ]
+  },
+  "minecraft:lore": [
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "dark_gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Obtenez un type de",
+      "color": "gray",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "spawner aléatoire parmis",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "la liste ci dessous:",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     }
+    ]
+   },
+   "",
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Vache",
+      "color": "yellow",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Zombie",
+      "color": "yellow",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Squelette",
+      "color": "yellow",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Creeper",
+      "color": "yellow",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Araignée",
+      "color": "yellow",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Ours Polaire",
+      "color": "yellow",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Blaze",
+      "color": "light_purple",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "• ",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Enderman",
+      "color": "dark_purple",
+      "italic": false
+     }
+    ]
+   },
+   "",
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "(( ",
+      "color": "dark_gray",
+      "bold": false,
+      "italic": true,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Clic droit ",
+      "color": "white",
+      "italic": true
+     },
+     {
+      "text": "pour l'utiliser ",
+      "color": "gray",
+      "italic": true
+     },
+     {
+      "text": "))",
+      "color": "dark_gray",
+      "italic": true
+     }
+    ]
+   }
+  ],
+  "minecraft:enchantments": {
+   "minecraft:luck_of_the_sea": 1
+  },
+  "minecraft:tooltip_display": {
+   "hidden_components": [
+    "minecraft:enchantments"
+   ]
+  },
+  "minecraft:custom_data": "{voucher:\"mysteryspawner2\"}"
+ },
+ "DataVersion": 5023
+}

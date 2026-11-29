@@ -1,0 +1,96 @@
+{
+ "id": "minecraft:paper",
+ "count": 1,
+ "components": {
+  "minecraft:custom_name": {
+   "text": "",
+   "extra": [
+    {
+     "text": "Cheque ",
+     "color": "aqua",
+     "bold": true,
+     "italic": false,
+     "underlined": false,
+     "strikethrough": false,
+     "obfuscated": false
+    },
+    {
+     "text": "(Clic droit)",
+     "color": "gray",
+     "bold": false,
+     "italic": false
+    }
+   ]
+  },
+  "minecraft:lore": [
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "Chèque de banque encaissable",
+      "color": "white",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     }
+    ]
+   },
+   "",
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "Montant: ",
+      "color": "aqua",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "96.90 SHCoins",
+      "color": "gray",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "Fait par: ",
+      "color": "aqua",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "Luchu_u",
+      "color": "gray",
+      "italic": false
+     }
+    ]
+   }
+  ],
+  "minecraft:custom_model_data": {
+   "floats": [
+    0.0
+   ]
+  },
+  "minecraft:enchantments": {
+   "minecraft:unbreaking": 1
+  },
+  "minecraft:tooltip_display": {
+   "hidden_components": [
+    "minecraft:enchantments"
+   ]
+  },
+  "minecraft:custom_data": "{bCashNote:96.9d,bCraft:1b}"
+ },
+ "DataVersion": 5023
+}

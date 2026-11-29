@@ -1,0 +1,164 @@
+{
+ "id": "minecraft:ender_chest",
+ "count": 1,
+ "components": {
+  "minecraft:custom_name": {
+   "text": "Spawner Mystère ",
+   "extra": [
+    {
+     "text": "(",
+     "extra": [
+      {
+       "text": "Commun",
+       "extra": [
+        {
+         "text": ")",
+         "color": "gray"
+        }
+       ],
+       "color": "yellow"
+      }
+     ],
+     "color": "gray"
+    }
+   ],
+   "color": "gold",
+   "italic": false
+  },
+  "minecraft:lore": [
+   {
+    "text": "• ",
+    "extra": [
+     {
+      "text": "Obtenez un type de",
+      "color": "gray"
+     }
+    ],
+    "color": "dark_gray",
+    "italic": false
+   },
+   {
+    "text": "spawner aléatoire parmis",
+    "color": "gray",
+    "italic": false
+   },
+   {
+    "text": "la liste ci dessous:",
+    "color": "gray",
+    "italic": false
+   },
+   {
+    "text": "",
+    "italic": false
+   },
+   {
+    "text": "• ",
+    "extra": [
+     {
+      "text": "Cochon",
+      "color": "yellow"
+     }
+    ],
+    "color": "white",
+    "italic": false
+   },
+   {
+    "text": "• ",
+    "extra": [
+     {
+      "text": "Poulet",
+      "color": "yellow"
+     }
+    ],
+    "color": "white",
+    "italic": false
+   },
+   {
+    "text": "• ",
+    "extra": [
+     {
+      "text": "Lapin",
+      "color": "yellow"
+     }
+    ],
+    "color": "white",
+    "italic": false
+   },
+   {
+    "text": "• ",
+    "extra": [
+     {
+      "text": "Mouton",
+      "color": "yellow"
+     }
+    ],
+    "color": "white",
+    "italic": false
+   },
+   {
+    "text": "• ",
+    "extra": [
+     {
+      "text": "Vache",
+      "color": "light_purple"
+     }
+    ],
+    "color": "white",
+    "italic": false
+   },
+   {
+    "text": "• ",
+    "extra": [
+     {
+      "text": "Zombie",
+      "color": "dark_purple"
+     }
+    ],
+    "color": "white",
+    "italic": false
+   },
+   {
+    "text": "",
+    "italic": false
+   },
+   {
+    "text": "(( ",
+    "extra": [
+     {
+      "text": "Clic droit ",
+      "extra": [
+       {
+        "text": "pour l'utiliser ",
+        "extra": [
+         {
+          "text": "))",
+          "color": "dark_gray",
+          "italic": true
+         }
+        ],
+        "color": "gray",
+        "italic": true
+       }
+      ],
+      "color": "white",
+      "italic": true
+     }
+    ],
+    "color": "dark_gray",
+    "italic": true
+   }
+  ],
+  "minecraft:tooltip_display": {
+   "hidden_components": [
+    "minecraft:trim"
+   ]
+  },
+  "minecraft:enchantment_glint_override": true,
+  "minecraft:trim": {
+   "material": "minecraft:quartz",
+   "pattern": "minecraft:sentry"
+  },
+  "minecraft:custom_data": "{PublicBukkitValues:{\"crazyvouchers:crazyvouchers_voucher_item\":\"mysteryspawner1\",\"crazyvouchers:crazyvouchers_voucher_item_admin\":\"mysteryspawner1\"},voucher:\"mysteryspawner1\"}"
+ },
+ "DataVersion": 5023
+}
