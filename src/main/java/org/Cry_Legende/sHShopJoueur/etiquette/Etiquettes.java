@@ -415,6 +415,7 @@ public final class Etiquettes implements Listener {
         int limite;
         int enStock;
         int place;
+        int capacite;
         ItemStack modele = ServiceEchanges.modele(shop);
         synchronized (shop) {
             lot = shop.lot();
@@ -423,13 +424,14 @@ public final class Etiquettes implements Listener {
             limite = shop.limiteRachat();
             Stock stock = this.plugin.stocks().stock(shop);
             enStock = stock.compter(shop.identite());
-            place = stock.place(modele);
+            place = stock.place();
+            capacite = stock.capacite();
         }
         Composition.Role role = role(joueur, shop);
         int rachats = rachat >= 0 ? CalculEchange.rachatsPossibles(shop, place, solde(shop.proprietaire()),
                 this.plugin.settings().ventesPartielles()) : -1;
         Composition.Details details = new Composition.Details(this.plugin.noms().nom(shop.proprietaire()),
-                role == Composition.Role.CLIENT && vente < 0 ? -1 : enStock, enStock + place, rachats, limite,
+                role == Composition.Role.CLIENT && vente < 0 ? -1 : enStock, capacite, rachats, limite,
                 lot > 1 && vente >= 0 ? Lots.prixAchat(vente, lot, 1) : -1, lot > 1 && rachat >= 0 ? Lots.prixRachat(rachat, lot, 1) : -1,
                 role);
         Component texte = Composition.visee(vue.contenu, details, this.plugin.textesEtiquettes());
@@ -491,7 +493,7 @@ public final class Etiquettes implements Listener {
         boolean partiel = settings.ventesPartielles();
         Composition.Cote coteVente = new Composition.Cote(EtatShop.vente(shop, stock.compter(shop.identite()), partiel), vente);
         Composition.Cote coteRachat = rachat >= 0
-                ? new Composition.Cote(EtatShop.rachat(shop, stock.place(modele), solde(shop.proprietaire()), partiel), rachat)
+                ? new Composition.Cote(EtatShop.rachat(shop, stock.place(), solde(shop.proprietaire()), partiel), rachat)
                 : new Composition.Cote(EtatShop.ABSENT, -1);
         return new Composition.Contenu(settings.niveau(niveau), settings.niveauMaximum(),
                 icone(this.plugin.lecteur().faits(modele), modele), List.of(), coteVente, coteRachat);

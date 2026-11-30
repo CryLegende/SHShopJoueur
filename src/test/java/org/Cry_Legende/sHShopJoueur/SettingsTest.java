@@ -41,8 +41,8 @@ class SettingsTest {
     void lesSixNiveauxLivres() throws Exception {
         Settings s = Settings.lire(livre());
         assertEquals(6, s.niveaux().size());
-        assertEquals(new Settings.Niveau(1, 1, 0, "gray"), s.niveau(1));
-        assertEquals(new Settings.Niveau(6, 6, 100_000_000L, "red"), s.niveau(6));
+        assertEquals(new Settings.Niveau(1, 192, 0, "gray"), s.niveau(1));
+        assertEquals(new Settings.Niveau(6, 17280, 100_000_000L, "red"), s.niveau(6));
     }
 
     @Test
@@ -73,14 +73,17 @@ class SettingsTest {
         Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(partiel, livre()));
         assertEquals("mc_test", s.base().nom());
         assertEquals(6, s.niveaux().size());
-        assertEquals(new Settings.Niveau(3, 3, 3_000_000L, "aqua"), s.niveau(3));
+        assertEquals(new Settings.Niveau(3, 1728, 3_000_000L, "aqua"), s.niveau(3));
+        assertEquals(192, s.niveau(1).capacite());
+        assertEquals(3456, s.niveau(4).capacite());
+        assertEquals(17280, s.niveau(6).capacite());
         assertEquals(1, s.prixCoffre().objets().get(Material.ECHO_SHARD));
     }
 
     @Test
     void uneListeDuServeurRemplaceCelleDuJarSansMelange() throws Exception {
         YamlConfiguration partiel = new YamlConfiguration();
-        partiel.loadFromString("niveaux:\n  1: {lignes: 1, cout: 0, couleur: gray}\n  2: {lignes: 3, cout: 5, couleur: green}\n"
+        partiel.loadFromString("niveaux:\n  1: {capacite: 100, cout: 0, couleur: gray}\n  2: {capacite: 300, cout: 5, couleur: green}\n"
                 + "coffre:\n  prix:\n    objets:\n      DIAMOND: 2\n");
         Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(partiel, livre()));
         assertEquals(2, s.niveaux().size());
@@ -88,11 +91,31 @@ class SettingsTest {
         assertEquals(2, s.prixCoffre().objets().get(Material.DIAMOND));
     }
 
+    /** Un fichier du serveur écrit avant la réserve (niveaux en lignes) prend la capacité du jar pour chaque niveau. */
     @Test
-    void niveauAvecTropDeLignesRefuse() throws Exception {
+    void unNiveauDuServeurSansCapacitePrendCelleDuJar() throws Exception {
+        YamlConfiguration ancien = new YamlConfiguration();
+        ancien.loadFromString("niveaux:\n  1: {lignes: 1, cout: 0, couleur: gray}\n  2: {lignes: 2, cout: 5, couleur: green}\n");
+        Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(ancien, livre()));
+        assertEquals(2, s.niveaux().size());
+        assertEquals(192, s.niveau(1).capacite());
+        assertEquals(576, s.niveau(2).capacite());
+        assertEquals(500, s.niveau(2).coutCentimes());
+    }
+
+    @Test
+    void uneCapaciteNulleEstRefusee() throws Exception {
         YamlConfiguration c = livre();
-        c.set("niveaux.6.lignes", 7);
+        c.set("niveaux.1.capacite", 0);
         assertThrows(IllegalArgumentException.class, () -> Settings.lire(c));
+    }
+
+    @Test
+    void uneCapacitePlusPetiteQueLeNiveauDAvantEstRefusee() throws Exception {
+        YamlConfiguration c = livre();
+        c.set("niveaux.3.capacite", 100);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Settings.lire(c));
+        assertTrue(e.getMessage().contains("niveaux.3.capacite"), e.getMessage());
     }
 
     @Test

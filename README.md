@@ -4,7 +4,7 @@
 
 # SHShopJoueur
 
-*Shops joueurs : Coffre boutique, stock par niveau, étiquette sur le coffre, annuaire « Shops joueurs ».*
+*Shops joueurs : Coffre boutique, réserve comptée à l'unité par niveau, étiquette sur le coffre, annuaire « Shops joueurs ».*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale%20(pr%C3%A9vu)-3aa655?style=for-the-badge" alt="SkyHand Opale (prévu)">
 
@@ -14,7 +14,7 @@
 
 ## Présentation
 
-Shops joueurs : Coffre boutique, stock par niveau, étiquette sur le coffre, annuaire « Shops joueurs ».
+Shops joueurs : Coffre boutique, réserve comptée à l'unité par niveau, étiquette sur le coffre, annuaire « Shops joueurs ».
 
 Un joueur pose un **Coffre boutique** sur son île (1 éclat d'écho au stand du spawn, ou par le bouton « Obtenir un
 Coffre boutique » des menus), choisit l'objet, le lot et ses prix dans une fenêtre, et le coffre devient un shop.
@@ -24,12 +24,17 @@ Prévu pour : **Opale** (pas encore installé).
 ## Pour les joueurs
 
 - Une étiquette collée sur la face du coffre montre l'objet, le prix de vente, le prix de rachat et une jauge du niveau
-  (I à VI, une ligne de stock par niveau). En visant le coffre, l'étiquette donne le propriétaire, le stock et les clics.
+  (I à VI). En visant le coffre, l'étiquette donne le propriétaire, le stock et les clics.
+- Le stock d'un shop est une réserve comptée à l'unité, quelle que soit la taille des piles : 192 objets au niveau I,
+  576 au II, 1 728 au III, 3 456 au IV, 6 912 au V, 17 280 au VI (`niveaux` de config.yml).
 - Clic droit : le menu du shop (1, 5, 10 lots ou tout). Accroupi + clic droit : un lot acheté tout de suite ;
   accroupi + clic gauche : un lot vendu tout de suite.
-- Le propriétaire ouvre son stock par un clic droit, et « Mon shop » accroupi : prix, pause, sortie par le bas,
-  amélioration, fermeture (le Coffre boutique lui revient avec ses réglages).
-- Un entonnoir au-dessus remplit le stock ; un entonnoir dessous le vide quand la sortie par le bas est allumée.
+- Le propriétaire (et les membres de l'île qui ont accès aux coffres) ouvre la réserve par un clic droit : son contenu
+  sur sa capacité, « Tout déposer », « Retirer une pile », « Retirer ce qui rentre », « Retirer un nombre précis », un
+  clic sur un objet de son inventaire le dépose. « Mon shop » accroupi : prix, pause, sortie par le bas, limite de
+  rachat, amélioration, retrait du shop (le Coffre boutique lui revient avec ses réglages).
+- Un entonnoir au-dessus remplit la réserve tant qu'elle a de la place ; un entonnoir dessous la vide quand la sortie
+  par le bas est allumée.
 - `/shopsjoueurs` : tous les objets en vente, du plus acheté au moins acheté sur 7 jours, par catégorie, achat et
   vente rapides (un clic emmène devant le meilleur shop, son menu ouvert), recherche, et « Mes shops » (ses shops, son
   historique, ses objets à récupérer, ses messages).
@@ -41,8 +46,8 @@ Prévu pour : **Opale** (pas encore installé).
 Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: true` (ou `/shsj migration start`).
 
 - Chaque pancarte ChestShop (journal `ChestShop.log`, plus un fichier de positions issu d'un scan des régions) devient
-  un shop sur le même coffre : propriétaire, objet lu par ChestShop, lot, prix, entonnoirs. Coffre double → niveau VI,
-  coffre simple, piégé ou tonneau → niveau III. Ce qui n'est pas l'objet du shop va aux objets à récupérer.
+  un shop sur le même coffre : propriétaire, objet lu par ChestShop, lot, prix, entonnoirs. Coffre double → niveau IV
+  (3 456 objets, ses 54 piles), coffre simple, piégé ou tonneau → niveau III (1 728, ses 27 piles). Ce qui n'est pas l'objet du shop va aux objets à récupérer.
 - Le shop devient un Coffre boutique comme ceux qu'on pose : un coffre simple dont l'avant est là où était la pancarte
   (au-dessus ou en dessous : dans le sens où elle se lisait). L'autre moitié d'un coffre double disparaît, un tonneau ou
   un coffre piégé devient un coffre. Ce qui tenait sur un bloc retiré ou changé (cadre et son objet, pancarte, torche)
@@ -122,7 +127,8 @@ plugins/SHShopJoueur/
 │   ├── <a href="src/main/resources/menus/annuaire.yml">annuaire.yml</a>
 │   ├── <a href="src/main/resources/menus/boutique.yml">boutique.yml</a>
 │   ├── <a href="src/main/resources/menus/mes-shops.yml">mes-shops.yml</a>
-│   └── <a href="src/main/resources/menus/mon-shop.yml">mon-shop.yml</a>
+│   ├── <a href="src/main/resources/menus/mon-shop.yml">mon-shop.yml</a>
+│   └── <a href="src/main/resources/menus/reserve.yml">reserve.yml</a>
 └── assets/
     ├── <a href="src/main/resources/assets/icones.yml">icones.yml</a>
     ├── <a href="src/main/resources/assets/largeurs.yml">largeurs.yml</a>

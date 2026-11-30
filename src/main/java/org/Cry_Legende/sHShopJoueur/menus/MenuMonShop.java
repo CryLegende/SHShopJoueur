@@ -81,7 +81,9 @@ public final class MenuMonShop extends Menu {
             pause = this.shop.enPause();
             sortieBas = this.shop.sortieBas();
         }
-        int stock = this.plugin.stocks().stock(this.shop).compter(this.shop.identite());
+        org.Cry_Legende.sHShopJoueur.stock.Stock reserve = this.plugin.stocks().stock(this.shop);
+        int stock = reserve.compter(this.shop.identite());
+        int capacite = reserve.capacite();
         Settings.Niveau actuel = settings.niveau(niveau);
         List<Component> lecture = reglable() ? List.of() : List.of(Component.empty(), m.texte("menus.mon-shop.lecture-seule", Map.of()));
 
@@ -93,9 +95,10 @@ public final class MenuMonShop extends Menu {
             infos.add(m.texte("menus.boutique.infos-rachete", Map.of("lot", String.valueOf(lot), "objet", nomObjet, "prix", Prix.ecrire(rachat))));
         }
         infos.add(Component.empty());
-        infos.add(m.texte("menus.boutique.infos-stock", Map.of("stock", Prix.ecrireEntier(stock))));
+        infos.add(m.texte("menus.mon-shop.infos-reserve", Map.of("stock", Prix.ecrireEntier(stock),
+                "capacite", Prix.ecrireEntier(capacite))));
         infos.add(m.texte("menus.mon-shop.infos-niveau", Map.of("romain", Niveaux.romain(niveau),
-                "jauge", Niveaux.jauge(actuel, settings.niveauMaximum()), "lignes", String.valueOf(actuel.lignes()))));
+                "jauge", Niveaux.jauge(actuel, settings.niveauMaximum()), "capacite", Prix.ecrireEntier(actuel.capacite()))));
         // l'objet lui-même (nom donné, description, enchantements), la fiche du shop sous sa description
         ItemStack vitrine = modele.clone();
         vitrine.setAmount(Math.max(1, Math.min(lot, modele.getMaxStackSize())));
@@ -154,7 +157,8 @@ public final class MenuMonShop extends Menu {
         });
 
         poser(config.caseDe("stock"), bouton(config.objet("stock", "objet"), m.texte("menus.mon-shop.stock-nom", Map.of()),
-                m.lignes("menus.mon-shop.stock-description", Map.of("stock", Prix.ecrireEntier(stock), "objet", nomObjet))),
+                m.lignes("menus.mon-shop.stock-description", Map.of("stock", Prix.ecrireEntier(stock),
+                        "capacite", Prix.ecrireEntier(capacite), "objet", nomObjet))),
                 clic -> {
                     if (this.shop.retire() || this.shop.enFermeture()) {
                         this.plugin.settings().sonRefus().jouer(this.joueur);
@@ -207,8 +211,8 @@ public final class MenuMonShop extends Menu {
             return;
         }
         Settings.Niveau suivant = d.suivant();
-        Map<String, String> v = Map.of("romain", Niveaux.romain(suivant.numero()), "lignes", String.valueOf(suivant.lignes()),
-                "lignes-actuelles", String.valueOf(actuel.lignes()), "cout", Prix.ecrire(suivant.coutCentimes()),
+        Map<String, String> v = Map.of("romain", Niveaux.romain(suivant.numero()), "capacite", Prix.ecrireEntier(suivant.capacite()),
+                "capacite-actuelle", Prix.ecrireEntier(actuel.capacite()), "cout", Prix.ecrire(suivant.coutCentimes()),
                 "manque", Prix.ecrire(Math.max(0, suivant.coutCentimes() - solde)));
         List<Component> description = new ArrayList<>(m.lignes("menus.mon-shop.ameliorer-description", v));
         description.add(m.texte(d.ok() ? "menus.mon-shop.ameliorer-cliquez" : "menus.mon-shop.ameliorer-argent", v));
@@ -264,7 +268,7 @@ public final class MenuMonShop extends Menu {
         }
         synchronized (this.shop) {
             this.shop.niveau(suivant.numero());
-            this.plugin.stocks().stock(this.shop).agrandir(suivant.lignes(), this.plugin.messages().texte("textes.titre-stock", Map.of()));
+            this.plugin.stocks().stock(this.shop).capacite(suivant.capacite());
         }
         if (this.bloc.getType() == Material.CHEST) {
             CoffreBoutique.marquerBloc(this.bloc, suivant.numero(), this.shop.proprietaire());
@@ -275,15 +279,15 @@ public final class MenuMonShop extends Menu {
         monde.spawnParticle(Particle.HAPPY_VILLAGER, centre, 20, 0.4, 0.4, 0.4, 0);
         this.plugin.etiquettes().redessiner(this.shop);
         this.plugin.messages().envoyer(this.joueur, "succes.niveau", Map.of("romain", Niveaux.romain(suivant.numero()),
-                "lignes", String.valueOf(suivant.lignes()), "cout", Prix.ecrire(suivant.coutCentimes())));
+                "capacite", Prix.ecrireEntier(suivant.capacite()), "cout", Prix.ecrire(suivant.coutCentimes())));
         construire();
     }
 
     private void demanderFermeture(String nomObjet, int niveau) {
         Messages m = this.plugin.messages();
-        int stock = this.plugin.stocks().stock(this.shop).getInventory().isEmpty() ? 0
-                : this.plugin.stocks().stock(this.shop).compter(this.shop.identite());
-        boolean vide = this.plugin.stocks().stock(this.shop).getInventory().isEmpty();
+        org.Cry_Legende.sHShopJoueur.stock.Stock reserve = this.plugin.stocks().stock(this.shop);
+        int stock = reserve.total();
+        boolean vide = stock == 0;
         Map<String, String> v = Map.of("objet", nomObjet, "stock", Prix.ecrireEntier(stock), "romain", Niveaux.romain(niveau));
         this.joueur.closeInventory();
         this.plugin.dialogueConfirmation().demander(this.joueur,

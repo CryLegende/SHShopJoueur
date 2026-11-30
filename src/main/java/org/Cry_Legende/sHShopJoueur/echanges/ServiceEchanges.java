@@ -129,7 +129,8 @@ public final class ServiceEchanges {
             List<Pile> objetsDuClient = piles(client.getInventory(), shop.identite());
             long soldeProprietaire = shop.rachete() ? this.economie.solde(Bukkit.getOfflinePlayer(shop.proprietaire())) : 0;
             return new Entrees(total(objetsDuStock), Piles.combienRentrent(cases(client.getInventory()), objetsDuStock),
-                    this.economie.solde(client), total(objetsDuClient), Piles.combienRentrent(stock.cases(), objetsDuClient),
+                    // la réserve compte à l'unité : tout ce qui tient dans sa place rentre, quelle que soit la variante
+                    this.economie.solde(client), total(objetsDuClient), Math.min(total(objetsDuClient), stock.place()),
                     soldeProprietaire, this.ventesPartielles.getAsBoolean());
         }
     }
@@ -176,9 +177,8 @@ public final class ServiceEchanges {
                 Map<Integer, ItemStack> reste = client.getInventory().addItem(objet.clone());
                 int nonDonnes = reste.values().stream().mapToInt(ItemStack::getAmount).sum();
                 donnes += objet.getAmount() - nonDonnes;
-                for (ItemStack retour : reste.values()) {
-                    stock.ajouter(retour);
-                }
+                // ce qui ne rentre pas chez le client revient tel quel, même dans une réserve relue au-delà de sa capacité
+                stock.remettre(List.copyOf(reste.values()));
             }
             long prix = donnes == d.objets() ? d.prix() : Lots.prixAchat(shop.prixVente(), shop.lot(), donnes);
             if (prix < d.prix()) {
@@ -223,7 +223,7 @@ public final class ServiceEchanges {
                 // jamais plus que ce que le bouton montrait
                 objetsClient = Math.min(objetsClient, vu.objetsMax());
             }
-            int placeShop = Piles.combienRentrent(stock.cases(), objetsDuClient);
+            int placeShop = Math.min(total(objetsDuClient), stock.place());
             CalculEchange.Decision d = CalculEchange.vente(shop, lots, objetsClient, placeShop,
                     this.economie.solde(proprietaire), this.ventesPartielles.getAsBoolean());
             if (!d.ok()) {
@@ -277,6 +277,11 @@ public final class ServiceEchanges {
     }
 
     /** Les cases de l'inventaire (sans l'armure ni la seconde main), pour compter la place comme le jeu range. */
+    /** Combien de ces objets, pris dans l'ordre, trouvent place dans l'inventaire de ce joueur (retrait de la réserve). */
+    public int placeChez(org.bukkit.entity.Player joueur, List<Pile> objets) {
+        return Piles.combienRentrent(cases(joueur.getInventory()), objets);
+    }
+
     private Pile[] cases(PlayerInventory inventaire) {
         ItemStack[] contenu = inventaire.getStorageContents();
         Pile[] cases = new Pile[contenu.length];

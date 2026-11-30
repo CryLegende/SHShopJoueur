@@ -118,10 +118,9 @@ public final class Creation {
         });
     }
 
-    /** Objets que le stock de ce niveau peut contenir (plafond du lot), au plus 3 456. */
+    /** Plafond du lot : ce que la réserve de ce niveau contient, au plus 3 456. */
     public int lotMaximum(int niveau, ItemStack modele) {
-        int lignes = this.plugin.settings().niveau(niveau).lignes();
-        return Math.min(3456, lignes * 9 * Math.max(1, modele.getMaxStackSize()));
+        return Math.min(3456, this.plugin.settings().niveau(niveau).capacite());
     }
 
     private List<Component> corps(ItemStack modele, Identite identite) {

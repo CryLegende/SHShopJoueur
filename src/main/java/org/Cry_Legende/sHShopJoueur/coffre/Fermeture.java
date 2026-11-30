@@ -38,26 +38,18 @@ public final class Fermeture {
             return;
         }
         Stock stock = this.plugin.stocks().stock(shop);
-        for (HumanEntity spectateur : List.copyOf(stock.getInventory().getViewers())) {
-            spectateur.closeInventory();
-        }
+        this.plugin.vueStock().fermerPour(shop);
+        // le stock et sa copie mise de côté n'existent jamais en même temps : rien à prendre pendant la fermeture
+        List<ItemStack> copieStock = stock.vider();
         List<ItemStack> rendu = new ArrayList<>();
-        ItemStack[] contenuStock = stock.getInventory().getContents();
-        ItemStack[] copieStock = new ItemStack[contenuStock.length];
         int objetsDuStock = 0;
-        for (int i = 0; i < contenuStock.length; i++) {
-            ItemStack objet = contenuStock[i];
-            if (objet != null && !objet.isEmpty()) {
-                copieStock[i] = objet.clone();
-                rendu.add(objet.clone());
-                objetsDuStock += objet.getAmount();
-            }
+        for (ItemStack objet : copieStock) {
+            rendu.add(objet.clone());
+            objetsDuStock += objet.getAmount();
         }
         // ce qu'un autre plugin a laissé dans le coffre du monde revient aussi au propriétaire
         List<ItemStack> duMonde = viderCoffreDuMonde(shop, false);
         rendu.addAll(duMonde);
-        // le stock et sa copie mise de côté n'existent jamais en même temps : rien à prendre pendant la fermeture
-        stock.getInventory().clear();
         ItemStack modele = ServiceEchanges.modele(shop);
         String nomObjet = this.plugin.nomObjet(shop);
         ReglagesSauves reglages;
@@ -74,7 +66,7 @@ public final class Fermeture {
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                     if (retour < 0) {
                         // la base a refusé : le stock et le coffre du monde reviennent tels quels, à enregistrer de nouveau
-                        stock.getInventory().setContents(copieStock);
+                        stock.remettre(copieStock);
                         remettreDansLeMonde(shop, duMonde);
                         shop.aEnregistrer();
                         this.plugin.stocks().marquer(shop);

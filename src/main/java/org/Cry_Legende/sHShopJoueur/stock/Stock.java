@@ -1,157 +1,342 @@
 package org.Cry_Legende.sHShopJoueur.stock;
 
-import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHShopJoueur.objets.LecteurObjet;
 import org.bukkit.Bukkit;
-import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
- * Le stock d'un shop : un inventaire de 1 à 6 lignes rangé par le plugin (le coffre posé dans le monde reste vide).
- * Le propriétaire l'ouvre comme un coffre ; les échanges et les entonnoirs passent par compter, place, retirer et
- * ajouter. À appeler sous le verrou du shop.
+ * Le stock d'un shop : sa réserve, comptée à l'unité sous la capacité de son niveau (le coffre posé dans le monde reste
+ * vide). Les échanges, le menu de la réserve et les entonnoirs passent par compter, place, retirer et ajouter.
+ * <p>
+ * Les entonnoirs ne voient que deux petits guichets. L'entrée reçoit ce que poussent ceux qui remplissent le shop : chaque
+ * opération la vide d'abord dans la réserve. La sortie est garnie d'une pile au plus quand un entonnoir posé dessous
+ * cherche quoi tirer ; elle n'est jamais vidée d'office (le jeu réécrit la case tirée juste après l'évènement du
+ * déplacement : la vider pendant ce temps doublerait des objets), elle compte dans le stock et les retraits la prennent
+ * après la réserve. Toutes les opérations se font sous le verrou du stock.
  */
-public final class Stock implements InventoryHolder {
+public final class Stock {
+
+    private static final int TAILLE_GUICHET = 9;
+
+    /**
+     * Un guichet des entonnoirs, avec son propre titulaire : le serveur retrouve l'inventaire d'un évènement par son
+     * titulaire, l'entrée et la sortie ne doivent pas se confondre.
+     */
+    public static final class Guichet implements InventoryHolder {
+
+        private final Stock stock;
+        private final boolean entree;
+        private final Inventory inventaire;
+
+        private Guichet(Stock stock, boolean entree) {
+            this.stock = stock;
+            this.entree = entree;
+            this.inventaire = Bukkit.createInventory(this, TAILLE_GUICHET);
+        }
+
+        public Stock stock() {
+            return this.stock;
+        }
+
+        /** Vrai pour l'entrée (les entonnoirs y poussent), faux pour la sortie (un entonnoir dessous y tire). */
+        public boolean estEntree() {
+            return this.entree;
+        }
+
+        @Override
+        public @NotNull Inventory getInventory() {
+            return this.inventaire;
+        }
+    }
 
     private final long shopId;
     private final LecteurObjet lecteur;
-    private Inventory inventaire;
+    private final Reserve<ItemStack> reserve;
+    private final Inventory entree;
+    private final Inventory sortie;
 
-    private Stock(long shopId, LecteurObjet lecteur) {
+    private Stock(long shopId, int capacite, LecteurObjet lecteur) {
         this.shopId = shopId;
         this.lecteur = lecteur;
+        this.reserve = new Reserve<>(capacite);
+        this.entree = new Guichet(this, true).getInventory();
+        this.sortie = new Guichet(this, false).getInventory();
     }
 
-    public static Stock vide(long shopId, int lignes, Component titre, LecteurObjet lecteur) {
-        Stock stock = new Stock(shopId, lecteur);
-        stock.inventaire = Bukkit.createInventory(stock, lignes * 9, titre);
-        return stock;
+    public static Stock vide(long shopId, int capacite, LecteurObjet lecteur) {
+        return new Stock(shopId, capacite, lecteur);
     }
 
-    /** Stock relu depuis la base ; les objets en trop pour la taille donnée sont gardés à la fin (taille agrandie). */
-    public static Stock depuis(long shopId, byte[] donnees, int lignes, Component titre, LecteurObjet lecteur) {
-        ItemStack[] contenu = donnees == null || donnees.length == 0 ? new ItemStack[0] : ItemStack.deserializeItemsFromBytes(donnees);
-        int lignesUtiles = Math.max(lignes, Math.min(6, (contenu.length + 8) / 9));
-        Stock stock = vide(shopId, lignesUtiles, titre, lecteur);
-        for (int i = 0; i < contenu.length && i < stock.inventaire.getSize(); i++) {
-            ItemStack objet = contenu[i];
-            stock.inventaire.setItem(i, objet == null || objet.isEmpty() ? null : objet);
+    /**
+     * Stock relu depuis la base : une réserve, ou un ancien stock en cases (coffre repris, stock d'avant la réserve) dont
+     * les objets identiques se regroupent. Ce qui dépasse la capacité est gardé.
+     */
+    public static Stock depuis(long shopId, byte[] donnees, int capacite, LecteurObjet lecteur) {
+        Stock stock = new Stock(shopId, capacite, lecteur);
+        if (donnees == null || donnees.length == 0) {
+            return stock;
+        }
+        if (FormatReserve.estReserve(donnees)) {
+            FormatReserve.Lu lu = FormatReserve.lire(donnees);
+            ItemStack[] exemplaires = lu.exemplaires().length == 0 ? new ItemStack[0] : ItemStack.deserializeItemsFromBytes(lu.exemplaires());
+            if (exemplaires.length != lu.quantites().length) {
+                throw new IllegalArgumentException("réserve du shop " + shopId + " : " + exemplaires.length + " objets pour "
+                        + lu.quantites().length + " quantités");
+            }
+            for (int i = 0; i < exemplaires.length; i++) {
+                charger(stock.reserve, stock.lecteur, exemplaires[i], lu.quantites()[i]);
+            }
+        } else {
+            for (ItemStack objet : ItemStack.deserializeItemsFromBytes(donnees)) {
+                if (objet != null && !objet.isEmpty()) {
+                    charger(stock.reserve, stock.lecteur, objet, objet.getAmount());
+                }
+            }
         }
         return stock;
+    }
+
+    private static void charger(Reserve<ItemStack> reserve, LecteurObjet lecteur, ItemStack objet, int quantite) {
+        if (objet == null || objet.isEmpty()) {
+            return;
+        }
+        reserve.charger(objet.asOne(), lecteur.exacte(objet), lecteur.identite(objet).cle(), objet.getMaxStackSize(), quantite);
     }
 
     public long shopId() {
         return this.shopId;
     }
 
-    @Override
-    public @NotNull Inventory getInventory() {
-        return this.inventaire;
+    public Inventory entree() {
+        return this.entree;
     }
 
-    public int lignes() {
-        return this.inventaire.getSize() / 9;
+    public Inventory sortie() {
+        return this.sortie;
     }
 
-    /** Vue des cases pour les calculs. */
-    public Pile[] cases() {
-        ItemStack[] contenu = this.inventaire.getContents();
-        Pile[] cases = new Pile[contenu.length];
-        for (int i = 0; i < contenu.length; i++) {
-            ItemStack objet = contenu[i];
-            if (objet != null && !objet.isEmpty()) {
-                cases[i] = new Pile(this.lecteur.exacte(objet), this.lecteur.identite(objet).cle(), objet.getAmount(),
-                        objet.getMaxStackSize());
-            }
-        }
-        return cases;
+    public synchronized int capacite() {
+        return this.reserve.capacite();
     }
 
-    public int compter(String identite) {
-        return Piles.compter(cases(), identite);
+    /** Nouvelle capacité (amélioration) : rien de ce qui est déjà là ne bouge. */
+    public synchronized void capacite(int capacite) {
+        this.reserve.capacite(capacite);
     }
 
-    /** Les piles de cette identité dans l'ordre où « retirer » les prend (dernières cases d'abord). */
-    public List<Pile> ordreDeRetrait(String identite) {
-        Pile[] cases = cases();
-        List<Pile> ordre = new ArrayList<>();
-        for (int i = cases.length - 1; i >= 0; i--) {
-            if (cases[i] != null && cases[i].identite().equals(identite)) {
-                ordre.add(cases[i]);
+    public synchronized int total() {
+        rentrer();
+        return this.reserve.total() + quantite(this.sortie, null);
+    }
+
+    public synchronized boolean vide() {
+        return total() == 0;
+    }
+
+    public synchronized int compter(String identite) {
+        rentrer();
+        return this.reserve.compter(identite) + quantite(this.sortie, identite);
+    }
+
+    /** Objets que le stock peut encore recevoir, de n'importe quelle variante (comptés à l'unité). */
+    public synchronized int place() {
+        return Math.max(0, capacite() - total());
+    }
+
+    /**
+     * Place pour un entonnoir qui pousse, sans rien déplacer (appelé pendant l'évènement du déplacement) : ce qui attend
+     * déjà dans l'entrée compte comme rangé.
+     */
+    public synchronized int placePourEntonnoir() {
+        int total = this.reserve.total() + quantite(this.entree, null) + quantite(this.sortie, null);
+        return Math.max(0, this.reserve.capacite() - total);
+    }
+
+    /** Les variantes de cette identité dans l'ordre où « retirer » les prend (la réserve, puis la sortie). */
+    public synchronized List<Pile> ordreDeRetrait(String identite) {
+        rentrer();
+        List<Pile> ordre = new ArrayList<>(this.reserve.ordreDeRetrait(identite));
+        for (ItemStack objet : this.sortie.getContents()) {
+            if (objet != null && !objet.isEmpty() && this.lecteur.identite(objet).cle().equals(identite)) {
+                ordre.add(new Pile(this.lecteur.exacte(objet), identite, objet.getAmount(), objet.getMaxStackSize()));
             }
         }
         return ordre;
     }
 
-    /** Combien d'objets identiques à cet exemplaire le stock peut encore recevoir. */
-    public int place(ItemStack exemplaire) {
-        return Piles.place(cases(), this.lecteur.exacte(exemplaire), exemplaire.getMaxStackSize());
+    /** Les variantes du stock dans l'ordre d'arrivée, sortie comprise (menu de la réserve). */
+    public synchronized List<Reserve.Ligne<ItemStack>> lignes() {
+        rentrer();
+        return vue().lignes();
     }
 
-    /** Retire jusqu'à « quantite » objets de cette identité et les rend (exemplaires exacts, dans l'ordre de retrait). */
-    public List<ItemStack> retirer(String identite, int quantite) {
-        List<ItemStack> retires = new ArrayList<>();
-        for (int[] retrait : Piles.retraits(cases(), identite, quantite)) {
-            ItemStack objet = this.inventaire.getItem(retrait[0]);
-            if (objet == null) {
-                continue;
-            }
-            ItemStack pris = objet.clone();
-            pris.setAmount(retrait[1]);
-            retires.add(pris);
-            int reste = objet.getAmount() - retrait[1];
-            this.inventaire.setItem(retrait[0], reste <= 0 ? null : objet.asQuantity(reste));
+    /** Retire jusqu'à « quantite » objets de cette identité, en piles pleines au plus (dernières variantes d'abord). */
+    public synchronized List<ItemStack> retirer(String identite, int quantite) {
+        rentrer();
+        List<ItemStack> pris = enPiles(this.reserve.retirer(identite, quantite));
+        int reste = quantite - quantite(pris);
+        if (reste > 0) {
+            pris.addAll(prendreEnSortie(reste, objet -> this.lecteur.identite(objet).cle().equals(identite)));
         }
-        return retires;
+        return pris;
     }
 
-    /** Range ces objets (identiques entre eux) ; rend le nombre d'objets qui n'ont pas trouvé de place. */
-    public int ajouter(ItemStack objets) {
-        int total = objets.getAmount();
-        int poses = 0;
-        for (int[] ajout : Piles.ajouts(cases(), this.lecteur.exacte(objets), objets.getMaxStackSize(), total)) {
-            ItemStack present = this.inventaire.getItem(ajout[0]);
-            if (present == null || present.isEmpty()) {
-                this.inventaire.setItem(ajout[0], objets.asQuantity(ajout[1]));
-            } else {
-                this.inventaire.setItem(ajout[0], present.asQuantity(present.getAmount() + ajout[1]));
-            }
-            poses += ajout[1];
+    /** Retire jusqu'à « quantite » objets d'une variante précise, en piles pleines au plus. */
+    public synchronized List<ItemStack> retirerExacte(String exacte, int quantite) {
+        rentrer();
+        List<ItemStack> pris = enPiles(this.reserve.retirerExacte(exacte, quantite));
+        int reste = quantite - quantite(pris);
+        if (reste > 0) {
+            pris.addAll(prendreEnSortie(reste, objet -> this.lecteur.exacte(objet).equals(exacte)));
         }
-        return total - poses;
+        return pris;
     }
 
-    /** Contenu complet en octets (format du serveur, relisible après une mise à jour du jeu). */
-    public byte[] serialiser() {
-        ItemStack[] contenu = this.inventaire.getContents();
-        ItemStack[] copie = Arrays.stream(contenu).map(o -> o == null ? ItemStack.empty() : o).toArray(ItemStack[]::new);
-        return ItemStack.serializeItemsAsBytes(copie);
+    /** Range ces objets (identiques entre eux) dans la place qui reste ; rend le nombre d'objets restés dehors. */
+    public synchronized int ajouter(ItemStack objets) {
+        if (objets == null || objets.isEmpty()) {
+            return 0;
+        }
+        int ranges = Math.min(objets.getAmount(), place());
+        if (ranges > 0) {
+            this.reserve.charger(objets.asOne(), this.lecteur.exacte(objets), this.lecteur.identite(objets).cle(),
+                    objets.getMaxStackSize(), ranges);
+        }
+        return objets.getAmount() - ranges;
     }
 
-    /** Passe à plus de lignes ; les joueurs qui avaient le stock ouvert le voient rouvert à la nouvelle taille. */
-    public void agrandir(int lignes, Component titre) {
-        if (lignes * 9 <= this.inventaire.getSize()) {
+    /** Remet des objets sortis sans regarder la capacité (fermeture refusée par la base : tout revient). */
+    public synchronized void remettre(List<ItemStack> objets) {
+        for (ItemStack objet : objets) {
+            if (objet != null) {
+                charger(this.reserve, this.lecteur, objet, objet.getAmount());
+            }
+        }
+    }
+
+    /** Sort tout le stock en piles pleines au plus (fermeture du shop), guichets compris. */
+    public synchronized List<ItemStack> vider() {
+        rentrer();
+        List<ItemStack> tout = enPiles(this.reserve.vider());
+        for (ItemStack objet : this.sortie.getContents()) {
+            if (objet != null && !objet.isEmpty()) {
+                tout.add(objet.clone());
+            }
+        }
+        this.sortie.clear();
+        return tout;
+    }
+
+    /** Contenu complet en octets (réserve au format « SHR », sortie comprise, exemplaires au format du serveur). */
+    public synchronized byte[] serialiser() {
+        rentrer();
+        List<Reserve.Ligne<ItemStack>> lignes = vue().lignes();
+        int[] quantites = new int[lignes.size()];
+        ItemStack[] exemplaires = new ItemStack[lignes.size()];
+        for (int i = 0; i < lignes.size(); i++) {
+            quantites[i] = lignes.get(i).quantite();
+            exemplaires[i] = lignes.get(i).exemplaire();
+        }
+        return FormatReserve.ecrire(quantites, exemplaires.length == 0 ? new byte[0] : ItemStack.serializeItemsAsBytes(exemplaires));
+    }
+
+    /**
+     * Un entonnoir posé dessous cherche quoi tirer : la sortie vide reçoit une pile au plus de cette identité (dernière
+     * variante arrivée).
+     */
+    public synchronized void garnirSortie(String identite) {
+        if (!this.sortie.isEmpty()) {
             return;
         }
-        Inventory ancien = this.inventaire;
-        List<HumanEntity> spectateurs = new ArrayList<>(ancien.getViewers());
-        Inventory nouveau = Bukkit.createInventory(this, lignes * 9, titre);
-        ItemStack[] contenu = ancien.getContents();
-        for (int i = 0; i < contenu.length; i++) {
-            nouveau.setItem(i, contenu[i]);
+        rentrer();
+        List<Pile> ordre = this.reserve.ordreDeRetrait(identite);
+        if (ordre.isEmpty()) {
+            return;
         }
-        this.inventaire = nouveau;
-        // l'ancien inventaire est vidé : une vue restée ouverte dessus ne peut plus en sortir des objets en double
-        ancien.clear();
-        for (HumanEntity spectateur : spectateurs) {
-            spectateur.openInventory(nouveau);
+        for (ItemStack pile : enPiles(this.reserve.retirerExacte(ordre.getFirst().exacte(), ordre.getFirst().max()))) {
+            this.sortie.addItem(pile);
         }
+    }
+
+    /** Règles d'objets relues : les variantes reprennent leur identité (un shop ne doit pas paraître vide). */
+    public synchronized void reidentifier() {
+        rentrer();
+        this.reserve.reidentifier(this.lecteur::exacte, objet -> this.lecteur.identite(objet).cle());
+    }
+
+    /** Ce qu'ont poussé les entonnoirs entre dans la réserve (déjà compté comme du stock : sans regarder la capacité). */
+    public synchronized void rentrer() {
+        if (this.entree.isEmpty()) {
+            return;
+        }
+        for (ItemStack objet : this.entree.getContents()) {
+            if (objet != null && !objet.isEmpty()) {
+                charger(this.reserve, this.lecteur, objet, objet.getAmount());
+            }
+        }
+        this.entree.clear();
+    }
+
+    /** La réserve et la sortie ensemble, sans rien déplacer. */
+    private Reserve<ItemStack> vue() {
+        Reserve<ItemStack> vue = new Reserve<>(this.reserve.capacite());
+        for (Reserve.Ligne<ItemStack> ligne : this.reserve.lignes()) {
+            vue.charger(ligne.exemplaire(), ligne.exacte(), ligne.identite(), ligne.max(), ligne.quantite());
+        }
+        for (ItemStack objet : this.sortie.getContents()) {
+            if (objet != null && !objet.isEmpty()) {
+                charger(vue, this.lecteur, objet, objet.getAmount());
+            }
+        }
+        return vue;
+    }
+
+    private List<ItemStack> prendreEnSortie(int quantite, java.util.function.Predicate<ItemStack> lequel) {
+        List<ItemStack> pris = new ArrayList<>();
+        int reste = quantite;
+        for (int i = 0; i < this.sortie.getSize() && reste > 0; i++) {
+            ItemStack objet = this.sortie.getItem(i);
+            if (objet == null || objet.isEmpty() || !lequel.test(objet)) {
+                continue;
+            }
+            int n = Math.min(reste, objet.getAmount());
+            pris.add(objet.asQuantity(n));
+            this.sortie.setItem(i, n == objet.getAmount() ? null : objet.asQuantity(objet.getAmount() - n));
+            reste -= n;
+        }
+        return pris;
+    }
+
+    private int quantite(Inventory guichet, String identite) {
+        int n = 0;
+        for (ItemStack objet : guichet.getContents()) {
+            if (objet != null && !objet.isEmpty() && (identite == null || this.lecteur.identite(objet).cle().equals(identite))) {
+                n += objet.getAmount();
+            }
+        }
+        return n;
+    }
+
+    private static int quantite(List<ItemStack> objets) {
+        return objets.stream().mapToInt(ItemStack::getAmount).sum();
+    }
+
+    private static List<ItemStack> enPiles(List<Reserve.Ligne<ItemStack>> lignes) {
+        List<ItemStack> piles = new ArrayList<>();
+        for (Reserve.Ligne<ItemStack> ligne : lignes) {
+            int reste = ligne.quantite();
+            while (reste > 0) {
+                int n = Math.min(reste, ligne.max());
+                piles.add(ligne.exemplaire().asQuantity(n));
+                reste -= n;
+            }
+        }
+        return piles;
     }
 }

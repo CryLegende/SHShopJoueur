@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 /** Ce que la conversion calcule sans le serveur : chunks à charger, partage du coffre, face de l'étiquette. */
 class ConversionPureTest {
@@ -58,31 +57,45 @@ class ConversionPureTest {
         assertEquals(List.of(new CleBloc("SuperiorWorld", 1, 64, -2), new CleBloc("SuperiorWorld", -15583, 115, -33576)), lues);
     }
 
-    /**
-     * Le contenu du coffre : les objets du shop gardent leur case dans le stock (les deux moitiés d'un double l'une après
-     * l'autre), les autres vont aux objets à récupérer du propriétaire.
-     */
-    @Test
-    void leCoffrePartageEntreStockEtRetours() {
-        List<String> cases = new ArrayList<>(Arrays.asList(new String[54]));
-        cases.set(0, "terre");
-        cases.set(5, "pierre");
-        cases.set(30, "terre");
-        Repartition.Resultat<String> r = Repartition.repartir(cases, "terre"::equals, 54);
-        assertEquals(54, r.stock().size());
-        assertEquals("terre", r.stock().get(0));
-        assertNull(r.stock().get(5));
-        assertEquals("terre", r.stock().get(30));
-        assertEquals(List.of("pierre"), r.retours());
+    private record Objet(String nom, int n) {
     }
 
-    /** Un coffre plus grand que le stock (ne devrait pas arriver) : rien n'est jeté, le surplus du shop va aux retours. */
+    private static Repartition.Resultat<Objet> repartir(List<Objet> cases, int capacite) {
+        return Repartition.repartir(cases, o -> o.nom().equals("terre"), capacite, Objet::n, (o, n) -> new Objet(o.nom(), n));
+    }
+
+    /**
+     * Le contenu du coffre : les objets du shop vont à la réserve (les deux moitiés d'un double l'une après l'autre), les
+     * autres aux objets à récupérer du propriétaire.
+     */
     @Test
-    void rienNeSePerdQuandLeStockEstPlusPetit() {
-        List<String> cases = new ArrayList<>(Arrays.asList(new String[54]));
-        cases.set(40, "terre");
-        Repartition.Resultat<String> r = Repartition.repartir(cases, "terre"::equals, 27);
-        assertEquals(27, r.stock().size());
-        assertEquals(List.of("terre"), r.retours());
+    void leCoffrePartageEntreReserveEtRetours() {
+        List<Objet> cases = new ArrayList<>(Arrays.asList(new Objet[54]));
+        cases.set(0, new Objet("terre", 64));
+        cases.set(5, new Objet("pierre", 10));
+        cases.set(30, new Objet("terre", 20));
+        Repartition.Resultat<Objet> r = repartir(cases, 3456);
+        assertEquals(List.of(new Objet("terre", 64), new Objet("terre", 20)), r.stock());
+        assertEquals(List.of(new Objet("pierre", 10)), r.retours());
+    }
+
+    /** Plus d'objets du shop que la réserve n'en contient (piles de 99) : le surplus va aux retours, rien n'est jeté. */
+    @Test
+    void leSurplusDeLaReserveVaAuxRetours() {
+        Repartition.Resultat<Objet> r = repartir(List.of(new Objet("terre", 99), new Objet("terre", 99), new Objet("terre", 5)), 150);
+        assertEquals(List.of(new Objet("terre", 99), new Objet("terre", 51)), r.stock());
+        assertEquals(List.of(new Objet("terre", 48), new Objet("terre", 5)), r.retours());
+    }
+
+    /** Un coffre double plein de piles de 64 tient tout entier dans une réserve de niveau IV. */
+    @Test
+    void unCoffreDoublePleinTientDansLeNiveauQuatre() {
+        List<Objet> cases = new ArrayList<>();
+        for (int i = 0; i < 54; i++) {
+            cases.add(new Objet("terre", 64));
+        }
+        Repartition.Resultat<Objet> r = repartir(cases, 3456);
+        assertEquals(54, r.stock().size());
+        assertEquals(List.of(), r.retours());
     }
 }

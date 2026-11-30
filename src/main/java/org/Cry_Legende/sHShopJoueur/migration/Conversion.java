@@ -407,7 +407,7 @@ public final class Conversion {
         List<Block> blocs = autre == null ? List.of(principal) : List.of(principal, autre);
         BlockFace face = Forme.devant(retenue.getBlock(), principal);
         int niveau = PanneauChestShop.niveau(autre != null);
-        int taille = this.plugin.settings().niveau(niveau).lignes() * 9;
+        int capacite = this.plugin.settings().niveau(niveau).capacite();
         boolean sortieBas = principal.getRelative(BlockFace.DOWN).getType() == Material.HOPPER;
         ItemStack objet = lu.objet();
         String sauvee = sauvees.get(retenue);
@@ -439,7 +439,8 @@ public final class Conversion {
             try {
                 String identite = this.plugin.lecteur().identite(objet).cle();
                 Repartition.Resultat<ItemStack> partage = Repartition.repartir(cases,
-                        o -> this.plugin.lecteur().identite(o).cle().equals(identite), taille);
+                        o -> this.plugin.lecteur().identite(o).cle().equals(identite), capacite, ItemStack::getAmount,
+                        ItemStack::asQuantity);
                 ecriture = new DepotMigration.Ecriture(lieuRetenu, lu.proprietaire(), CleBloc.de(principal),
                         autre == null ? null : CleBloc.de(autre), face, Material.CHEST, objet.serializeAsBytes(), identite, offre.lot(),
                         offre.vente(), offre.rachat(), niveau, sortieBas, Contenus.octets(partage.stock()),

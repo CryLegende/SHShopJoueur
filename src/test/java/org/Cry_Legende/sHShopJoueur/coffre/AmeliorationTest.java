@@ -15,7 +15,7 @@ class AmeliorationTest {
         Amelioration.Decision d = Amelioration.decider(SIX, 2, 3_000_000);
         assertTrue(d.ok());
         assertEquals(3, d.suivant().numero());
-        assertEquals(3, d.suivant().lignes());
+        assertEquals(1728, d.suivant().capacite());
     }
 
     @Test

@@ -23,7 +23,7 @@ class CompositionTest {
             "&6Shop de {proprietaire} &8(gérant)", "&8{unitaire} l'unité",
             List.of("&6Coffre boutique", "&7Clic droit pour le préparer"));
 
-    static final Settings.Niveau NIVEAU_3 = new Settings.Niveau(3, 3, 3_000_000, "aqua");
+    static final Settings.Niveau NIVEAU_3 = new Settings.Niveau(3, 1728, 3_000_000, "aqua");
 
     static String texte(Component c) {
         return PlainTextComponentSerializer.plainText().serialize(c);

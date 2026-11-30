@@ -39,9 +39,10 @@ class PanneauChestShopTest {
         assertEquals("Golden Hoe#l", PanneauChestShop.renommer("Golden Hoe#l"));
     }
 
+    /** Un coffre double devient un Coffre boutique IV (3 456 objets), un coffre simple ou un tonneau un III (1 728). */
     @Test
     void niveauSelonLaTaille() {
-        assertEquals(6, PanneauChestShop.niveau(true));
+        assertEquals(4, PanneauChestShop.niveau(true));
         assertEquals(3, PanneauChestShop.niveau(false));
     }
 }

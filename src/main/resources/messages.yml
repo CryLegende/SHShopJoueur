@@ -19,10 +19,10 @@ succes:
   shop-ferme-staff: "&7Shop de &a{objet} &7de &a{proprietaire} &7retiré, son stock et son Coffre boutique lui reviennent."
   shop-transfere: "&7Shop de &a{objet} &7donné à &a{joueur} &8(avant {ancien})&7."
   migration-lancee: "&7Reprise des shops ChestShop lancée &8• &a{pancartes} &7pancartes dans &a{chunks} &7chunks."
-  shop-ouvert: "&7Votre shop de &a{objet} &7est ouvert. Clic droit sur le coffre pour ranger le stock, accroupi et clic droit pour le régler."
+  shop-ouvert: "&7Votre shop de &a{objet} &7est ouvert. Clic droit sur le coffre pour ouvrir sa réserve, accroupi et clic droit pour le régler."
   shop-reinstalle: "&7Votre shop de &a{objet} &7est rouvert ici, avec les mêmes prix."
   shop-ferme: "&7Shop de &a{objet} &7retiré, le Coffre boutique niveau &a{romain} &7vous revient avec ses réglages."
-  niveau: "&7Votre shop passe au niveau &a{romain}&7, avec &a{lignes} &7lignes de stock &8• &c-{cout} SHCoins"
+  niveau: "&7Votre shop passe au niveau &a{romain}&7, sa réserve contient &a{capacite} &7objets &8• &c-{cout} SHCoins"
   shop-retire-chef: "&7Shop de &a{proprietaire} &7retiré de votre île, tout ce qu'il contenait lui revient."
   direct-active: "&7Messages de vente en direct &aACTIVÉS&7."
   coffre-obtenu: "&7Vous avez un &6Coffre boutique &8• &a-{prix}&7. Posez-le sur votre île pour ouvrir un shop."
@@ -35,6 +35,8 @@ succes:
   coffre-donne: "&7Coffre boutique niveau &a{niveau} &7donné à &a{joueur}&7."
   limite-rachat: "&7Ce shop rachète encore &a{limite} &7objets, puis il arrête."
   limite-rachat-sans: "&7Ce shop rachète sans limite."
+  reserve-depot: "&7Vous déposez &a{n} {objet} &7dans la réserve."
+  reserve-retrait: "&7Vous retirez &a{n} {objet} &7de la réserve."
 
 info:
   usage: "&7Utilisation &e{usage}&7."
@@ -90,7 +92,7 @@ info:
 
 alerte:
   rupture: "&7Votre shop de &6{objet} &7est en &crupture de stock&7."
-  plein: "&7Le stock de votre shop de &6{objet} &7est &cplein&7."
+  plein: "&7La réserve de votre shop de &6{objet} &7est &cpleine&7."
   sans-argent: "&7Votre shop de &6{objet} &7ne peut plus racheter, il vous manque des &cSHCoins&7."
   shops-a-voir: "&6{n} &7de vos shops sont en rupture, pleins ou sans SHCoins pour racheter."
   shops-a-voir-un: "&7Un de vos shops est en rupture, plein ou sans SHCoins pour racheter."
@@ -130,11 +132,14 @@ erreur:
   pas-de-place-devant: "&7Pas de place pour arriver devant ce shop, &crien n'a bougé&7."
   echange: "{raison}&7."
   niveau-argent: "&7Il vous manque &c{manque} SHCoins &7pour ce niveau."
-  stock-autre-objet: "&7Ce stock ne prend que des &c{objet}&7."
+  stock-autre-objet: "&7Cette réserve ne prend que des &c{objet}&7."
+  reserve-pleine: "&7La réserve est &cpleine&7, retirez des objets ou améliorez le Coffre boutique."
+  reserve-vide: "&7La réserve est &cvide&7."
+  rien-a-deposer: "&7Vous n'avez pas de &c{objet} &7sur vous."
+  reserve-nombre-invalide: "&c« {texte} » &7n'est pas un nombre d'objets (exemple : 64, 500 ou 2k)."
 
 textes:
   console-pret: "SHShopJoueur prêt (base : {base}, économie : {economie}, shops : {shops})"
-  titre-stock: "&8Stock du shop"
   coffre-nom: "&6&lCoffre boutique"
   coffre-description:
     - ""
@@ -142,7 +147,7 @@ textes:
     - "&7ouvrir un shop joueur. &8&l»"
     - ""
     - " &8• &7Niveau &f{niveau} {jauge}"
-    - " &8• &7Stock de &f{lignes} &7ligne(s)"
+    - " &8• &7Réserve de &f{capacite} &7objets"
   coffre-description-reglages:
     - ""
     - "&7Garde les réglages de son shop"
@@ -363,7 +368,8 @@ menus:
   mon-shop:
     titre: "&8Mon shop"
     infos-nom: "&f{objet}"
-    infos-niveau: "&7Niveau &f{romain} {jauge} &8({lignes} lignes de stock)"
+    infos-reserve: "&7Réserve : &f{stock} &7/ &f{capacite} &7objets"
+    infos-niveau: "&7Niveau &f{romain} {jauge}"
     lecture-seule: "&8Seul le propriétaire change ces réglages"
     prix-nom: "&eChanger les prix"
     prix-description:
@@ -415,7 +421,7 @@ menus:
     ameliorer-nom: "&bAméliorer au niveau {romain}"
     ameliorer-description:
       - ""
-      - " &8• &7Stock de &f{lignes} &7lignes au lieu de &f{lignes-actuelles}"
+      - " &8• &7Réserve de &f{capacite} &7objets au lieu de &f{capacite-actuelle}"
       - " &8• &7Coût &e{cout} SHCoins"
       - ""
     ameliorer-cliquez: "&7&o(( &e&oCliquez pour améliorer &7&o))"
@@ -424,7 +430,7 @@ menus:
     ameliorer-maximum-description:
       - ""
       - "&8&l« &7Ce Coffre boutique a déjà"
-      - "&7toutes ses lignes de stock. &8&l»"
+      - "&7sa plus grande réserve. &8&l»"
     fermer-nom: "&cRetirer le shop"
     fermer-description:
       - ""
@@ -433,10 +439,62 @@ menus:
       - "&7le stock aussi. &8&l»"
       - ""
       - "&7&o(( &e&oCliquez pour retirer le shop &7&o))"
-    stock-nom: "&6Ouvrir le stock"
+    stock-nom: "&6Ouvrir la réserve"
     stock-description:
       - ""
-      - " &8• &f{stock} {objet} &7rangés"
+      - " &8• &f{stock} &7/ &f{capacite} &7objets rangés"
+      - ""
+      - "&7&o(( &e&oCliquez pour ouvrir la réserve &7&o))"
+  reserve:
+    titre: "&8Réserve du shop"
+    infos-nom: "&6Réserve &7(niveau {romain})"
+    infos-description:
+      - ""
+      - "&8&l« &7Le stock du shop, compté à l'unité."
+      - "&7Cliquez un objet de votre inventaire"
+      - "&7pour le déposer. &8&l»"
+      - ""
+      - " &8• &7Contenu &f{stock} &7/ &f{capacite} &7objets"
+      - " &8• &7Place libre &f{place} &7objets"
+    variante-description:
+      - ""
+      - " &8• &7En réserve &f{quantite}"
+      - ""
+      - "&7&o(( &e&oCliquez pour retirer une pile &7&o))"
+    vide-nom: "&7Réserve vide"
+    vide-description:
+      - ""
+      - "&8&l« &7Cliquez un objet du shop dans votre"
+      - "&7inventaire, ou « Tout déposer ». &8&l»"
+    precedent-nom: "&7Page précédente"
+    suivant-nom: "&7Page suivante"
+    pages: "&8Page {page} sur {pages}"
+    deposer-nom: "&aTout déposer"
+    deposer-description:
+      - ""
+      - "&8&l« &7Range dans la réserve tous les objets"
+      - "&7du shop que vous avez sur vous. &8&l»"
+      - ""
+      - "&7&o(( &e&oCliquez pour tout déposer &7&o))"
+    retirer-pile-nom: "&eRetirer une pile"
+    retirer-pile-description:
+      - ""
+      - "&8&l« &7Une pile pleine, ou ce qu'il reste. &8&l»"
+      - ""
+      - "&7&o(( &e&oCliquez pour retirer une pile &7&o))"
+    retirer-tout-nom: "&eRetirer ce qui rentre"
+    retirer-tout-description:
+      - ""
+      - "&8&l« &7Remplit votre inventaire avec les"
+      - "&7objets de la réserve. &8&l»"
+      - ""
+      - "&7&o(( &e&oCliquez pour remplir votre inventaire &7&o))"
+    retirer-nombre-nom: "&eRetirer un nombre précis"
+    retirer-nombre-description:
+      - ""
+      - "&8&l« &7Tapez combien d'objets vous voulez. &8&l»"
+      - ""
+      - "&7&o(( &e&oCliquez pour choisir le nombre &7&o))"
 
 dialogues:
   creation:
@@ -493,6 +551,14 @@ dialogues:
       - "&7Tapez son nom en français ou en anglais, son identifiant ou le nom d'un objet SkyHand, par exemple « diamant », « oak log » ou « coffre collecteur »."
     champ: "Nom de l'objet"
     bouton: "&a&lChercher"
+    annuler: "&c&lAnnuler"
+  reserve-nombre:
+    lignes:
+      - "&7&l« &6&lSkyHand &8&l»"
+      - "&fRetirer de la réserve"
+      - "&7Combien d'objets voulez-vous retirer ? La réserve en contient {stock}, votre inventaire a de la place pour {place}."
+    champ: "Nombre d'objets"
+    bouton: "&a&lRetirer"
     annuler: "&c&lAnnuler"
   limite-rachat:
     lignes:

@@ -52,9 +52,12 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
         return this.sons.navigation();
     }
 
-    /** Un niveau du Coffre boutique : lignes de stock, coût pour y passer (centimes), couleur de la jauge. */
-    public record Niveau(int numero, int lignes, long coutCentimes, String couleur) {
+    /** Un niveau du Coffre boutique : objets que contient sa réserve, coût pour y passer (centimes), couleur de la jauge. */
+    public record Niveau(int numero, int capacite, long coutCentimes, String couleur) {
     }
+
+    /** Plus grande réserve possible (objets). */
+    public static final int CAPACITE_MAXIMUM = 1_000_000;
 
     /** Prix d'un Coffre boutique : objets à donner et SHCoins (centimes). */
     public record PrixCoffre(Map<Material, Integer> objets, long centimes) {
@@ -157,19 +160,35 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
         for (int numero = 1; section.contains(String.valueOf(numero), true)
                 && section.isConfigurationSection(String.valueOf(numero)); numero++) {
             ConfigurationSection n = section.getConfigurationSection(String.valueOf(numero));
-            int lignes = n.getInt("lignes");
-            if (lignes < 1 || lignes > 6) {
-                throw new IllegalArgumentException("niveaux." + numero + ".lignes doit aller de 1 à 6");
+            int capacite = capacite(c, n, numero);
+            if (capacite < 1 || capacite > CAPACITE_MAXIMUM) {
+                throw new IllegalArgumentException("niveaux." + numero + ".capacite doit aller de 1 à " + CAPACITE_MAXIMUM);
             }
-            if (!niveaux.isEmpty() && lignes < niveaux.getLast().lignes()) {
-                throw new IllegalArgumentException("niveaux." + numero + ".lignes ne peut pas être plus petit que le niveau d'avant");
+            if (!niveaux.isEmpty() && capacite < niveaux.getLast().capacite()) {
+                throw new IllegalArgumentException("niveaux." + numero + ".capacite ne peut pas être plus petite que celle du niveau d'avant");
             }
-            niveaux.add(new Niveau(numero, lignes, centimes(n, "cout"), texte(n, "couleur")));
+            niveaux.add(new Niveau(numero, capacite, centimes(n, "cout"), texte(n, "couleur")));
         }
         if (niveaux.isEmpty()) {
             throw new IllegalArgumentException("niveaux : au moins le niveau 1");
         }
         return List.copyOf(niveaux);
+    }
+
+    /**
+     * Capacité d'un niveau ; un fichier du serveur écrit avant la réserve (niveaux en lignes) prend celle du même niveau
+     * dans la copie du jar.
+     */
+    private static int capacite(ConfigurationSection c, ConfigurationSection niveau, int numero) {
+        if (niveau.contains("capacite", true)) {
+            return niveau.getInt("capacite");
+        }
+        org.bukkit.configuration.Configuration defauts = c.getRoot() == null ? null : c.getRoot().getDefaults();
+        String cle = "niveaux." + numero + ".capacite";
+        if (defauts != null && defauts.contains(cle)) {
+            return defauts.getInt(cle);
+        }
+        throw new IllegalArgumentException(cle + " : valeur absente");
     }
 
     /**

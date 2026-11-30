@@ -67,7 +67,7 @@ public final class Protections implements Listener {
             if (shop.retire() || shop.enFermeture()) {
                 return;
             }
-            boolean vide = this.plugin.stocks().stock(shop).getInventory().isEmpty();
+            boolean vide = this.plugin.stocks().stock(shop).vide();
             switch (Casse.decider(proprietaireOuStaff, vide, chef)) {
                 case FERMER -> this.plugin.fermeture().fermer(joueur, shop, "casse");
                 case RETIRER_POUR_LE_PROPRIETAIRE -> {

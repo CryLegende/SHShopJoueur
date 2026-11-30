@@ -11,9 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NiveauxTest {
 
-    static final List<Settings.Niveau> SIX = List.of(new Settings.Niveau(1, 1, 0, "gray"), new Settings.Niveau(2, 2, 1_000_000, "green"),
-            new Settings.Niveau(3, 3, 3_000_000, "aqua"), new Settings.Niveau(4, 4, 10_000_000, "light_purple"),
-            new Settings.Niveau(5, 5, 30_000_000, "gold"), new Settings.Niveau(6, 6, 100_000_000, "red"));
+    static final List<Settings.Niveau> SIX = List.of(new Settings.Niveau(1, 192, 0, "gray"), new Settings.Niveau(2, 576, 1_000_000, "green"),
+            new Settings.Niveau(3, 1728, 3_000_000, "aqua"), new Settings.Niveau(4, 3456, 10_000_000, "light_purple"),
+            new Settings.Niveau(5, 6912, 30_000_000, "gold"), new Settings.Niveau(6, 17280, 100_000_000, "red"));
 
     @Test
     void chiffresRomains() {

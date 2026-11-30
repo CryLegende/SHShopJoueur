@@ -29,9 +29,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicIntegerArray;
 
 /**
- * Entonnoirs et tout ce qui remplit un coffre. Un entonnoir qui cherche l'inventaire d'un shop trouve directement son
- * stock : il le remplit au rythme du jeu (seulement avec l'objet du shop), et un entonnoir posé dessous le vide quand
- * la sortie par le bas est activée. Aucune copie d'objet n'est jamais posée dans le coffre du monde. Ce que d'autres
+ * Entonnoirs et tout ce qui remplit un coffre. Un entonnoir qui cherche l'inventaire d'un shop trouve un guichet de son
+ * stock : l'entrée, qu'il remplit au rythme du jeu (seulement avec l'objet du shop, tant que la réserve a de la place),
+ * ou la sortie, garnie d'une pile, qu'un entonnoir posé dessous vide quand la sortie par le bas est activée. Aucune copie d'objet n'est jamais posée dans le coffre du monde. Ce que d'autres
  * plugins déposent quand même dans le coffre du monde (générateurs, golems…) rejoint le stock au balayage suivant. Le
  * coffre du monde ne s'ouvre jamais.
  */
@@ -52,6 +52,8 @@ public final class PontEntonnoirs implements Listener {
     private final Map<Long, AtomicIntegerArray> mouvements = new ConcurrentHashMap<>();
     private Iterator<Long> balayage = List.<Long>of().iterator();
     private int parTick = SHOPS_PAR_TICK_MIN;
+    /** Shops dont le stock a bougé par entonnoir ce tick-ci, à marquer au tick suivant. */
+    private final java.util.Set<Long> aMarquer = ConcurrentHashMap.newKeySet();
     /** Shops dont le chunk est chargé : les seuls dont le coffre du monde peut recevoir quelque chose. */
     private final java.util.Set<Long> charges = ConcurrentHashMap.newKeySet();
 
@@ -86,27 +88,39 @@ public final class PontEntonnoirs implements Listener {
         Shop shop = trouve.get();
         Sens sens = evenement.getContainerType() == HopperInventorySearchEvent.ContainerType.SOURCE ? Sens.VIDER : Sens.REMPLIR;
         boolean ferme = shop.retire() || shop.enFermeture();
-        if (decider(sens, shop.sortieBas(), ferme) == Cible.STOCK) {
-            evenement.setInventory(this.plugin.stocks().stock(shop).getInventory());
-        } else {
+        if (decider(sens, shop.sortieBas(), ferme) != Cible.STOCK) {
             evenement.setInventory(null);
+            return;
+        }
+        Stock stock = this.plugin.stocks().stock(shop);
+        if (sens == Sens.VIDER) {
+            stock.garnirSortie(shop.identite());
+            evenement.setInventory(stock.sortie());
+        } else {
+            evenement.setInventory(stock.entree());
         }
     }
 
-    /** Le stock ne prend que l'objet du shop ; plus rien ne bouge pendant une fermeture. */
+    /**
+     * Le stock ne prend que l'objet du shop, tant que sa réserve a de la place ; plus rien ne bouge pendant une fermeture.
+     * Rien ici ne déplace d'objet : le jeu réécrit la case tirée juste après cet évènement.
+     */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void deplacement(InventoryMoveItemEvent evenement) {
-        if (evenement.getDestination().getHolder(false) instanceof Stock stock) {
+        if (evenement.getDestination().getHolder(false) instanceof Stock.Guichet guichet) {
+            Stock stock = guichet.stock();
             Optional<Shop> shop = this.plugin.registre().parId(stock.shopId());
-            if (shop.isEmpty() || shop.get().retire() || shop.get().enFermeture()
-                    || !this.plugin.lecteur().identite(evenement.getItem()).cle().equals(shop.get().identite())) {
+            ItemStack objet = evenement.getItem();
+            if (!guichet.estEntree() || shop.isEmpty() || shop.get().retire() || shop.get().enFermeture()
+                    || !this.plugin.lecteur().identite(objet).cle().equals(shop.get().identite())
+                    || stock.placePourEntonnoir() < objet.getAmount()) {
                 evenement.setCancelled(true);
             }
             return;
         }
-        if (evenement.getSource().getHolder(false) instanceof Stock stock) {
-            Optional<Shop> shop = this.plugin.registre().parId(stock.shopId());
-            if (shop.isEmpty() || shop.get().retire() || shop.get().enFermeture() || !shop.get().sortieBas()) {
+        if (evenement.getSource().getHolder(false) instanceof Stock.Guichet guichet) {
+            Optional<Shop> shop = this.plugin.registre().parId(guichet.stock().shopId());
+            if (guichet.estEntree() || shop.isEmpty() || shop.get().retire() || shop.get().enFermeture() || !shop.get().sortieBas()) {
                 evenement.setCancelled(true);
             }
         }
@@ -114,13 +128,20 @@ public final class PontEntonnoirs implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void apresDeplacement(InventoryMoveItemEvent evenement) {
-        boolean entree = evenement.getDestination().getHolder(false) instanceof Stock;
+        boolean entree = evenement.getDestination().getHolder(false) instanceof Stock.Guichet;
         InventoryHolder titulaire = entree ? evenement.getDestination().getHolder(false) : evenement.getSource().getHolder(false);
-        if (!(titulaire instanceof Stock stock)) {
+        if (!(titulaire instanceof Stock.Guichet guichet)) {
             return;
         }
-        this.plugin.registre().parId(stock.shopId()).ifPresent(this.plugin.stocks()::marquer);
-        this.mouvements.computeIfAbsent(stock.shopId(), id -> new AtomicIntegerArray(2))
+        long id = guichet.stock().shopId();
+        // l'objet n'a pas encore bougé : le stock se marque (étiquette, enregistrement) au tick suivant, une fois par shop
+        if (this.aMarquer.add(id)) {
+            this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
+                this.aMarquer.remove(id);
+                this.plugin.registre().parId(id).ifPresent(this.plugin.stocks()::marquer);
+            });
+        }
+        this.mouvements.computeIfAbsent(id, cle -> new AtomicIntegerArray(2))
                 .addAndGet(entree ? 0 : 1, evenement.getItem().getAmount());
     }
 
@@ -251,7 +272,7 @@ public final class PontEntonnoirs implements Listener {
                 duMonde.setItem(i, null);
                 continue;
             }
-            int place = Math.min(objet.getAmount(), stock.place(objet));
+            int place = Math.min(objet.getAmount(), stock.place());
             if (place <= 0) {
                 continue;
             }

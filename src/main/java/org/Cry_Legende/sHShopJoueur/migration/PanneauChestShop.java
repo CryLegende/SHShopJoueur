@@ -41,8 +41,11 @@ public final class PanneauChestShop {
         return nouveau == null ? ligne : nouveau + ligne.substring(fin);
     }
 
-    /** Un coffre double garde ses 54 cases (niveau VI), les autres leurs 27 (niveau III). */
+    /**
+     * Un coffre double devient un Coffre boutique IV (réserve de 3 456 objets, ses 54 piles de 64), un coffre simple ou
+     * un tonneau un III (1 728, ses 27 piles).
+     */
     public static int niveau(boolean double_) {
-        return double_ ? 6 : 3;
+        return double_ ? 4 : 3;
     }
 }

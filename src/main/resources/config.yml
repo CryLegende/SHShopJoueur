@@ -68,30 +68,32 @@ coffre:
 stand:
   blocs: []
 
-# Niveaux du Coffre boutique : lignes de stock, coût pour y passer (en SHCoins) et couleur de la jauge.
+# Niveaux du Coffre boutique : objets que sa réserve contient (comptés à l'unité, quelle que soit la taille des piles),
+# coût pour y passer (en SHCoins) et couleur de la jauge. 192 = 3 piles de 64, 576 = une ligne, 1 728 = un coffre,
+# 3 456 = un coffre double, 6 912 = deux coffres doubles, 17 280 = cinq coffres doubles.
 niveaux:
   1:
-    lignes: 1
+    capacite: 192
     cout: 0
     couleur: gray
   2:
-    lignes: 2
+    capacite: 576
     cout: 10000
     couleur: green
   3:
-    lignes: 3
+    capacite: 1728
     cout: 30000
     couleur: aqua
   4:
-    lignes: 4
+    capacite: 3456
     cout: 100000
     couleur: light_purple
   5:
-    lignes: 5
+    capacite: 6912
     cout: 300000
     couleur: gold
   6:
-    lignes: 6
+    capacite: 17280
     cout: 1000000
     couleur: red
 

@@ -37,7 +37,8 @@ public final class CoffreBoutique {
         ItemStack objet = ItemStack.of(Material.CHEST);
         ItemMeta meta = objet.getItemMeta();
         meta.itemName(messages.texte("textes.coffre-nom", Map.of()));
-        Map<String, String> variables = Map.of("niveau", Niveaux.romain(n.numero()), "lignes", String.valueOf(n.lignes()),
+        Map<String, String> variables = Map.of("niveau", Niveaux.romain(n.numero()),
+                "capacite", org.Cry_Legende.sHShopJoueur.prix.Prix.ecrireEntier(n.capacite()),
                 "jauge", Niveaux.jauge(n, settings.niveauMaximum()));
         List<Component> lore = new ArrayList<>(messages.lignes("textes.coffre-description", variables));
         if (reglages != null) {

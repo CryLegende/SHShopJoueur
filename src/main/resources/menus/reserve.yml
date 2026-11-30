@@ -1,0 +1,46 @@
+# ======================================================================== #
+# « Réserve du shop » : ce que le shop a en stock, compté à l'unité (clic droit sur son shop, ou bouton « Réserve »
+# de Mon shop). Les textes sont dans messages.yml (menus.reserve). Cases de 0 (en haut à gauche) à 26 (en bas à droite).
+# Un clic sur un objet de l'inventaire du joueur le dépose dans la réserve.
+# Rechargé par /shsj reload.
+# ======================================================================== #
+
+lignes: 3
+fond: BLACK_STAINED_GLASS_PANE
+
+# Cases des variantes de l'objet du shop (une seule pour la plupart des shops, plusieurs pour un shop qui accepte une
+# famille d'objets) : chacune montre ce qu'il en reste et se retire d'un clic, une pile à la fois. Au-delà, des pages.
+variantes: [10, 11, 12, 13, 14, 15, 16]
+
+boutons:
+  # Contenu de la réserve sur sa capacité
+  infos:
+    case: 4
+    objet: CHEST
+  # Montré à la place des variantes quand la réserve est vide
+  vide:
+    case: 13
+    objet: GRAY_DYE
+  # Pages des variantes (montrées seulement quand il y en a plusieurs)
+  precedent:
+    case: 9
+    objet: ARROW
+  suivant:
+    case: 17
+    objet: ARROW
+  # Range tous les objets du shop de l'inventaire du joueur
+  deposer:
+    case: 19
+    objet: HOPPER
+  # Une pile de la dernière variante arrivée
+  retirer-pile:
+    case: 21
+    objet: DROPPER
+  # Tout ce qui rentre dans l'inventaire du joueur
+  retirer-tout:
+    case: 23
+    objet: CHEST_MINECART
+  # Un nombre précis, tapé dans une fenêtre
+  retirer-nombre:
+    case: 25
+    objet: OAK_SIGN

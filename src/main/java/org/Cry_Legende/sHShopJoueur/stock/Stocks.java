@@ -1,6 +1,5 @@
 package org.Cry_Legende.sHShopJoueur.stock;
 
-import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.donnees.Ecrivain;
 import org.Cry_Legende.sHShopJoueur.objets.LecteurObjet;
@@ -8,26 +7,23 @@ import org.Cry_Legende.sHShopJoueur.objets.LecteurObjet;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntUnaryOperator;
-import java.util.function.Supplier;
 
 /**
- * Les stocks des shops. Au démarrage, le contenu brut de chaque stock est lu en une requête ; un stock n'est transformé
- * en inventaire qu'à sa première utilisation (sur le fil du serveur). Les stocks modifiés sont signalés à l'écriture.
+ * Les stocks des shops. Au démarrage, le contenu brut de chaque stock est lu en une requête ; un stock n'est relu qu'à sa
+ * première utilisation. Les stocks modifiés sont signalés à l'écriture.
  */
 public final class Stocks {
 
     private final LecteurObjet lecteur;
-    private final IntUnaryOperator lignesDuNiveau;
-    private final Supplier<Component> titre;
+    private final IntUnaryOperator capaciteDuNiveau;
     private final Map<Long, byte[]> bruts = new ConcurrentHashMap<>();
     private final Map<Long, Stock> charges = new ConcurrentHashMap<>();
     private volatile Ecrivain ecrivain;
     private volatile java.util.function.Consumer<Shop> surChangement = shop -> { };
 
-    public Stocks(LecteurObjet lecteur, IntUnaryOperator lignesDuNiveau, Supplier<Component> titre) {
+    public Stocks(LecteurObjet lecteur, IntUnaryOperator capaciteDuNiveau) {
         this.lecteur = lecteur;
-        this.lignesDuNiveau = lignesDuNiveau;
-        this.titre = titre;
+        this.capaciteDuNiveau = capaciteDuNiveau;
     }
 
     public void ecrivain(Ecrivain ecrivain) {
@@ -44,11 +40,27 @@ public final class Stocks {
         this.bruts.putAll(contenus);
     }
 
-    /** Le stock d'un shop (créé vide s'il n'existe pas encore). À appeler sur le fil du serveur. */
+    /** Le stock d'un shop (créé vide s'il n'existe pas encore), à la capacité de son niveau. */
     public Stock stock(Shop shop) {
-        int lignes = this.lignesDuNiveau.applyAsInt(shop.niveau());
-        return this.charges.computeIfAbsent(shop.id(),
-                id -> Stock.depuis(id, this.bruts.remove(id), lignes, this.titre.get(), this.lecteur));
+        int capacite = this.capaciteDuNiveau.applyAsInt(shop.niveau());
+        return this.charges.computeIfAbsent(shop.id(), id -> Stock.depuis(id, this.bruts.remove(id), capacite, this.lecteur));
+    }
+
+    /** Les stocks déjà relus reprennent la capacité de leur niveau (réglages relus). */
+    public void recalibrer(java.util.Collection<Shop> shops) {
+        for (Shop shop : shops) {
+            Stock stock = this.charges.get(shop.id());
+            if (stock != null) {
+                stock.capacite(this.capaciteDuNiveau.applyAsInt(shop.niveau()));
+            }
+        }
+    }
+
+    /** Règles d'objets relues : les stocks déjà relus reprennent l'identité de leurs objets. */
+    public void reidentifier() {
+        for (Stock stock : this.charges.values()) {
+            stock.reidentifier();
+        }
     }
 
     /** Le stock de ce shop a changé : il sera enregistré au prochain passage. */
