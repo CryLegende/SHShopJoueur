@@ -47,8 +47,20 @@ public final class VueStock implements Listener {
         Stock stock = this.plugin.stocks().stock(shop);
         this.ouvertures.put(joueur.getUniqueId(), new Ouverture(shop.id(), stock.compter(shop.identite())));
         joueur.openInventory(stock.getInventory());
-        if (bloc.getState(false) instanceof Lidded couvercle) {
-            couvercle.open();
+        // les deux moitiés d'un coffre double, quelle que soit celle cliquée : la fermeture referme les deux
+        couvercles(bloc.getWorld(), shop, true);
+    }
+
+    private static void couvercles(World monde, Shop shop, boolean ouvrir) {
+        for (org.Cry_Legende.sHShopJoueur.boutique.CleBloc cle : Blocs.blocs(shop)) {
+            if (monde.isChunkLoaded(cle.x() >> 4, cle.z() >> 4)
+                    && monde.getBlockAt(cle.x(), cle.y(), cle.z()).getState(false) instanceof Lidded couvercle) {
+                if (ouvrir) {
+                    couvercle.open();
+                } else {
+                    couvercle.close();
+                }
+            }
         }
     }
 
@@ -115,9 +127,8 @@ public final class VueStock implements Listener {
         // le joueur qui ferme compte encore parmi les spectateurs
         if (stock.getInventory().getViewers().size() <= 1) {
             World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
-            if (monde != null && monde.isChunkLoaded(shop.bloc().x() >> 4, shop.bloc().z() >> 4)
-                    && monde.getBlockAt(shop.bloc().x(), shop.bloc().y(), shop.bloc().z()).getState(false) instanceof Lidded couvercle) {
-                couvercle.close();
+            if (monde != null) {
+                couvercles(monde, shop, false);
             }
         }
     }

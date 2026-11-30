@@ -26,6 +26,17 @@ public final class Positions {
         return parChunk;
     }
 
+    /** Le chunk de ce bloc et ceux de ses quatre voisins de côté (un au moins au bord d'un chunk). */
+    public static java.util.Set<Chunk> chunksAutour(String monde, int x, int z) {
+        java.util.Set<Chunk> chunks = new java.util.LinkedHashSet<>();
+        chunks.add(new Chunk(monde, x >> 4, z >> 4));
+        chunks.add(new Chunk(monde, (x + 1) >> 4, z >> 4));
+        chunks.add(new Chunk(monde, (x - 1) >> 4, z >> 4));
+        chunks.add(new Chunk(monde, x >> 4, (z + 1) >> 4));
+        chunks.add(new Chunk(monde, x >> 4, (z - 1) >> 4));
+        return chunks;
+    }
+
     /** Fichier de positions (scan des régions) : « monde x y z » par ligne ; lignes vides, # et illisibles ignorées. */
     public static List<CleBloc> lire(Stream<String> lignes) {
         List<CleBloc> positions = new ArrayList<>();

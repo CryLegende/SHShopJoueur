@@ -83,6 +83,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration reglagesMigration;
     private org.Cry_Legende.sHShopJoueur.migration.AnnoncesMigration annoncesMigration;
     private org.Cry_Legende.sHShopJoueur.migration.Conversion conversion;
+    private org.Cry_Legende.sHShopJoueur.migration.Verrous verrous;
+    private org.Cry_Legende.sHShopJoueur.migration.Reprise reprise;
     private DepotShops depot;
     private Ecrivain ecrivain;
     private Journal journal;
@@ -257,6 +259,16 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     }
 
     /** La reprise des shops ChestShop, ou null quand ChestShop n'est pas là. */
+    /** Coffres et pancartes d'une reprise ChestShop pas encore sûre. */
+    public org.Cry_Legende.sHShopJoueur.migration.Verrous verrous() {
+        return this.verrous;
+    }
+
+    /** Reprise, au démarrage, des shops ChestShop repris pendant le dernier arrêt. */
+    public org.Cry_Legende.sHShopJoueur.migration.Reprise reprise() {
+        return this.reprise;
+    }
+
     public org.Cry_Legende.sHShopJoueur.migration.Conversion conversion() {
         return this.conversion;
     }
@@ -453,14 +465,21 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 new org.Cry_Legende.sHShopJoueur.donnees.DepotMigration(this.base, this.settings.serveur());
         this.annoncesMigration = new org.Cry_Legende.sHShopJoueur.migration.AnnoncesMigration(this, depotMigration);
         getServer().getPluginManager().registerEvents(this.annoncesMigration, this);
-        new org.Cry_Legende.sHShopJoueur.migration.Reprise(this, depotMigration).lancer();
+        this.verrous = new org.Cry_Legende.sHShopJoueur.migration.Verrous(this);
+        getServer().getPluginManager().registerEvents(this.verrous, this);
+        this.reprise = new org.Cry_Legende.sHShopJoueur.migration.Reprise(this, depotMigration);
+        // avant que le monde ne tourne : les coffres des reprises pas encore sûres ne bougent plus
+        this.reprise.verrouiller();
+        this.reprise.lancer();
         if (getServer().getPluginManager().isPluginEnabled("ChestShop")) {
             try {
                 this.conversion = new org.Cry_Legende.sHShopJoueur.migration.Conversion(this, depotMigration);
-                getServer().getPluginManager().registerEvents(this.conversion, this);
                 getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.migration.CreationChestShopBloquee(this), this);
+                getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.migration.EchangeChestShopVerrouille(this.verrous), this);
                 if (this.reglagesMigration.auto()) {
-                    getServer().getScheduler().runTaskLater(this, () -> this.conversion.demarrer(getServer().getConsoleSender()), 100L);
+                    // après la reprise des shops du dernier arrêt
+                    getServer().getScheduler().runTaskLater(this, () -> this.reprise.ensuite(
+                            () -> this.conversion.demarrer(getServer().getConsoleSender())), 100L);
                 }
             } catch (LinkageError e) {
                 getLogger().warning("ChestShop sans les classes attendues : pas de reprise de ses shops (" + e.getMessage() + ")");

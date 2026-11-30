@@ -45,6 +45,15 @@ class DonneesTest {
                 .anyMatch(r -> r.startsWith("ALTER TABLE p_migration ADD COLUMN IF NOT EXISTS verifie TINYINT")));
     }
 
+    /** Une reprise défaite retire ses objets à récupérer : la ligne garde leur numéro, aussi sur une table déjà créée. */
+    @Test
+    void laRepriseConnaitSesObjetsARecuperer() {
+        String table = BaseDeDonnees.schema("p_").stream().filter(r -> r.contains("p_migration ")).findFirst().orElseThrow();
+        assertTrue(table.contains("retour_id BIGINT NULL"), table);
+        assertTrue(BaseDeDonnees.misesAJour("p_").stream()
+                .anyMatch(r -> r.startsWith("ALTER TABLE p_migration ADD COLUMN IF NOT EXISTS retour_id BIGINT NULL")));
+    }
+
     /** Coffre, coffre piégé ou tonneau (shops repris de ChestShop) : la colonne existe aussi sur une table déjà créée. */
     @Test
     void leConteneurDuShopEstEnregistre() {

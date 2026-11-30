@@ -40,6 +40,21 @@ class BlocsTest {
         assertEquals(List.of(a, b), Blocs.blocs(shop(a, b)));
     }
 
+    /**
+     * L'autre moitié d'un coffre double se lit sur le bloc lui-même (même règle que le jeu), sans que son chunk soit chargé :
+     * une moitié « gauche » a l'autre à sa droite dans le sens des aiguilles d'une montre, une « droite » dans l'autre sens.
+     */
+    @Test
+    void lAutreMoitieDUnCoffreDouble() {
+        assertEquals(BlockFace.EAST, Blocs.autreMoitie(BlockFace.NORTH, org.bukkit.block.data.type.Chest.Type.LEFT));
+        assertEquals(BlockFace.WEST, Blocs.autreMoitie(BlockFace.NORTH, org.bukkit.block.data.type.Chest.Type.RIGHT));
+        assertEquals(BlockFace.SOUTH, Blocs.autreMoitie(BlockFace.EAST, org.bukkit.block.data.type.Chest.Type.LEFT));
+        assertEquals(BlockFace.NORTH, Blocs.autreMoitie(BlockFace.EAST, org.bukkit.block.data.type.Chest.Type.RIGHT));
+        assertEquals(BlockFace.WEST, Blocs.autreMoitie(BlockFace.SOUTH, org.bukkit.block.data.type.Chest.Type.LEFT));
+        assertEquals(BlockFace.NORTH, Blocs.autreMoitie(BlockFace.WEST, org.bukkit.block.data.type.Chest.Type.LEFT));
+        assertEquals(null, Blocs.autreMoitie(BlockFace.NORTH, org.bukkit.block.data.type.Chest.Type.SINGLE));
+    }
+
     @Test
     void unShopGardeSonConteneur() {
         CleBloc a = new CleBloc("w", 1, 64, 1);

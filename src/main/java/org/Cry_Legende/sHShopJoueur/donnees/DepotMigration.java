@@ -20,22 +20,40 @@ import java.util.UUID;
 
 /**
  * Reprise des shops ChestShop en base. Un shop repris s'écrit d'abord sous un serveur provisoire (« opale~reprise ») avec
- * son stock, ses objets à récupérer et sa ligne ECRIT, en une transaction ; il ne devient un shop du serveur qu'une fois
- * le coffre du monde vidé (FINI). Un arrêt entre les deux laisse une ligne ECRIT que le démarrage suivant reprend.
+ * son stock, ses objets à récupérer (en attente : personne ne les reçoit) et sa ligne ECRIT, en une transaction ; il ne
+ * devient un shop du serveur qu'une fois le coffre du monde vidé (FINI), et ses objets à récupérer partent alors. Un coffre
+ * qui a bougé entre les deux défait la reprise (rien n'est resté visible). Un arrêt entre les deux laisse une ligne ECRIT
+ * que le démarrage suivant reprend.
  */
 public final class DepotMigration {
 
+    /** DOUTE : écrit par les premières versions seulement (une reprise dont le coffre a bougé est maintenant défaite). */
     public enum Etat { ECRIT, FINI, DOUTE, INERTE, ECHEC }
 
+    /** Objets à récupérer d'une reprise : rendus au propriétaire une fois le shop fini. */
+    public static final String RAISON_RETOURS = "reprise-chestshop";
+    /** Objets à récupérer d'une reprise pas encore finie : personne ne les reçoit (une reprise défaite les retire). */
+    public static final String RAISON_RETOURS_EN_ATTENTE = "reprise-attente";
+    /** Pancarte du même objet réunie au shop repris de son coffre (shop_id : ce shop). */
+    public static final String RAISON_FUSIONNE = "fusionne";
+
     /** Une pancarte reprise ou laissée. */
-    public record Ligne(CleBloc panneau, Long shopId, Etat etat, String raison, UUID proprietaire, String objet, String empreinte,
-                        int avant, int stock, int retour, String pancarte, boolean annonce, boolean verifie) {
+    public record Ligne(long id, CleBloc panneau, Long shopId, Long retourId, Etat etat, String raison, UUID proprietaire, String objet,
+                        String empreinte, int avant, int stock, int retour, String pancarte, boolean annonce, boolean verifie) {
+    }
+
+    /** Une autre pancarte du même objet sur le coffre, réunie au shop : sa ligne s'écrit avec lui. */
+    public record Fondue(CleBloc panneau, String objet, String pancarte) {
     }
 
     /** Tout ce que la première étape écrit. stock et retours : objets en octets (format du serveur), retours null si rien. */
     public record Ecriture(CleBloc panneau, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, Material conteneur, byte[] objet,
                            String identite, int lot, long vente, long rachat, int niveau, boolean sortieBas, byte[] stock, byte[] retours,
-                           String ligneObjet, String empreinte, int avant, int nbStock, int nbRetour, String pancarte) {
+                           String ligneObjet, String empreinte, int avant, int nbStock, int nbRetour, String pancarte, List<Fondue> fondues) {
+    }
+
+    /** Ce que la première étape a créé : le shop, et ses objets à récupérer (null si rien). */
+    public record Ecrite(long shopId, Long retourId) {
     }
 
     private final BaseDeDonnees base;
@@ -51,8 +69,11 @@ public final class DepotMigration {
         return this.serveur + "~reprise";
     }
 
-    /** Première étape, en une transaction ; rend le numéro du nouveau shop. */
-    public long ecrire(Ecriture e) throws SQLException {
+    /**
+     * Première étape, en une transaction : shop sous le serveur provisoire, stock, objets à récupérer (en attente), ligne
+     * ECRIT, et les lignes des pancartes réunies au shop.
+     */
+    public Ecrite ecrire(Ecriture e) throws SQLException {
         Timestamp maintenant = new Timestamp(System.currentTimeMillis());
         try (Connection c = this.base.connexion()) {
             c.setAutoCommit(false);
@@ -105,20 +126,31 @@ public final class DepotMigration {
                     s.setTimestamp(3, maintenant);
                     s.executeUpdate();
                 }
+                Long retourId = null;
                 if (e.retours() != null) {
                     try (PreparedStatement s = c.prepareStatement("INSERT INTO " + this.base.table("retours")
-                            + " (proprietaire, contenu, raison, cree_le) VALUES (?,?,?,?)")) {
+                            + " (proprietaire, contenu, raison, cree_le) VALUES (?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
                         s.setString(1, e.proprietaire().toString());
                         s.setBytes(2, e.retours());
-                        s.setString(3, "reprise-chestshop");
+                        s.setString(3, RAISON_RETOURS_EN_ATTENTE);
                         s.setTimestamp(4, maintenant);
                         s.executeUpdate();
+                        try (ResultSet cles = s.getGeneratedKeys()) {
+                            if (!cles.next()) {
+                                throw new SQLException("pas de numéro rendu pour les objets à récupérer du shop repris");
+                            }
+                            retourId = cles.getLong(1);
+                        }
                     }
                 }
-                noter(c, e.panneau(), id, Etat.ECRIT, null, e.proprietaire(), e.ligneObjet(), e.empreinte(), e.avant(), e.nbStock(),
-                        e.nbRetour(), e.pancarte(), maintenant);
+                noter(c, e.panneau(), id, retourId, Etat.ECRIT, null, e.proprietaire(), e.ligneObjet(), e.empreinte(), e.avant(),
+                        e.nbStock(), e.nbRetour(), e.pancarte(), maintenant);
+                for (Fondue f : e.fondues()) {
+                    noter(c, f.panneau(), id, null, Etat.INERTE, RAISON_FUSIONNE, e.proprietaire(), f.objet(), null, 0, 0, 0, f.pancarte(),
+                            maintenant);
+                }
                 c.commit();
-                return id;
+                return new Ecrite(id, retourId);
             } catch (SQLException | RuntimeException ex) {
                 c.rollback();
                 throw ex;
@@ -128,38 +160,91 @@ public final class DepotMigration {
         }
     }
 
-    /** Seconde étape : le coffre du monde est vidé, le shop devient un shop du serveur. */
-    public void finir(long shopId, CleBloc panneau) throws SQLException {
-        changer(shopId, panneau, Etat.FINI, null, false);
-    }
-
-    /** Le coffre a bougé entre les deux étapes : le shop devient un shop du serveur, en pause, et le staff regarde. */
-    public void douter(long shopId, CleBloc panneau, String raison) throws SQLException {
-        changer(shopId, panneau, Etat.DOUTE, raison, true);
-    }
-
-    private void changer(long shopId, CleBloc panneau, Etat etat, String raison, boolean pause) throws SQLException {
+    /**
+     * Seconde étape, en une transaction : le coffre du monde est vidé, le shop devient un shop du serveur et ses objets à
+     * récupérer partent vers le propriétaire.
+     */
+    public void finir(long shopId, CleBloc panneau, Long retourId) throws SQLException {
         Timestamp maintenant = new Timestamp(System.currentTimeMillis());
         try (Connection c = this.base.connexion()) {
             c.setAutoCommit(false);
             try {
                 try (PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("shops")
-                        + " SET serveur = ?, en_pause = (en_pause OR ?), modifie_le = ? WHERE id = ?")) {
+                        + " SET serveur = ?, modifie_le = ? WHERE id = ?")) {
                     s.setString(1, this.serveur);
-                    s.setBoolean(2, pause);
-                    s.setTimestamp(3, maintenant);
-                    s.setLong(4, shopId);
+                    s.setTimestamp(2, maintenant);
+                    s.setLong(3, shopId);
+                    s.executeUpdate();
+                }
+                if (retourId != null) {
+                    try (PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("retours")
+                            + " SET raison = ? WHERE id = ? AND raison = ?")) {
+                        s.setString(1, RAISON_RETOURS);
+                        s.setLong(2, retourId);
+                        s.setString(3, RAISON_RETOURS_EN_ATTENTE);
+                        s.executeUpdate();
+                    }
+                }
+                try (PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("migration")
+                        + " SET etat = ?, raison = NULL, modifie_le = ? WHERE serveur = ? AND monde = ? AND x = ? AND y = ? AND z = ?")) {
+                    s.setString(1, Etat.FINI.name());
+                    s.setTimestamp(2, maintenant);
+                    lieu(s, 3, panneau);
+                    s.executeUpdate();
+                }
+                c.commit();
+            } catch (SQLException | RuntimeException ex) {
+                c.rollback();
+                throw ex;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
+    /**
+     * La reprise est défaite, en une transaction : shop, stock et objets à récupérer retirés, lignes des pancartes réunies
+     * effacées (reprises avec la sienne la prochaine fois), ligne ECHEC. Le coffre du monde et ses pancartes font foi.
+     * Rend false si les objets à récupérer n'étaient plus là (déjà rendus : le staff regarde).
+     */
+    public boolean annuler(long shopId, Long retourId, CleBloc panneau, String raison) throws SQLException {
+        Timestamp maintenant = new Timestamp(System.currentTimeMillis());
+        try (Connection c = this.base.connexion()) {
+            c.setAutoCommit(false);
+            try {
+                boolean retoursLa = true;
+                if (retourId != null) {
+                    try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("retours") + " WHERE id = ?")) {
+                        s.setLong(1, retourId);
+                        retoursLa = s.executeUpdate() == 1;
+                    }
+                }
+                try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("stock") + " WHERE shop_id = ?")) {
+                    s.setLong(1, shopId);
+                    s.executeUpdate();
+                }
+                try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("shops") + " WHERE id = ?")) {
+                    s.setLong(1, shopId);
+                    s.executeUpdate();
+                }
+                try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("migration")
+                        + " WHERE serveur = ? AND shop_id = ? AND raison = ?")) {
+                    s.setString(1, this.serveur);
+                    s.setLong(2, shopId);
+                    s.setString(3, RAISON_FUSIONNE);
                     s.executeUpdate();
                 }
                 try (PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("migration")
-                        + " SET etat = ?, raison = ?, modifie_le = ? WHERE serveur = ? AND monde = ? AND x = ? AND y = ? AND z = ?")) {
-                    s.setString(1, etat.name());
+                        + " SET etat = ?, raison = ?, shop_id = NULL, retour_id = NULL, annonce = 0, verifie = 0, modifie_le = ? "
+                        + "WHERE serveur = ? AND monde = ? AND x = ? AND y = ? AND z = ?")) {
+                    s.setString(1, Etat.ECHEC.name());
                     s.setString(2, raison);
                     s.setTimestamp(3, maintenant);
                     lieu(s, 4, panneau);
                     s.executeUpdate();
                 }
                 c.commit();
+                return retoursLa;
             } catch (SQLException | RuntimeException ex) {
                 c.rollback();
                 throw ex;
@@ -169,57 +254,64 @@ public final class DepotMigration {
         }
     }
 
-    /** Le monde a été enregistré : les shops finis jusqu'ici ne peuvent plus revenir en arrière avec lui. */
-    public void verifierFinis() throws SQLException {
-        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("migration")
-                + " SET verifie = 1 WHERE serveur = ? AND (etat = 'FINI' OR raison = 'fusionne') AND verifie = 0")) {
-            s.setString(1, this.serveur);
-            s.executeUpdate();
+    /**
+     * Le monde a été enregistré après ces reprises-là (et seulement elles : une reprise restée verrouillée attend le
+     * démarrage suivant) : elles ne peuvent plus revenir en arrière avec lui.
+     */
+    public void verifier(java.util.Collection<CleBloc> panneaux) throws SQLException {
+        if (panneaux.isEmpty()) {
+            return;
         }
-    }
-
-    /** Un shop fini dont le monde est revenu en arrière (arrêt brutal) a été remis d'aplomb au démarrage. */
-    public void verifiee(CleBloc panneau) throws SQLException {
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("migration")
                 + " SET verifie = 1 WHERE serveur = ? AND monde = ? AND x = ? AND y = ? AND z = ?")) {
-            lieu(s, 1, panneau);
-            s.executeUpdate();
+            for (CleBloc panneau : panneaux) {
+                lieu(s, 1, panneau);
+                s.addBatch();
+            }
+            s.executeBatch();
         }
     }
 
     /** Une pancarte laissée (INERTE) ou qui n'a pas pu être reprise (ECHEC). */
     public void noter(CleBloc panneau, Etat etat, String raison, UUID proprietaire, String objet, String pancarte) throws SQLException {
         try (Connection c = this.base.connexion()) {
-            noter(c, panneau, null, etat, raison, proprietaire, objet, null, 0, 0, 0, pancarte, new Timestamp(System.currentTimeMillis()));
+            noter(c, panneau, null, null, etat, raison, proprietaire, objet, null, 0, 0, 0, pancarte,
+                    new Timestamp(System.currentTimeMillis()));
         }
     }
 
-    private void noter(Connection c, CleBloc panneau, Long shopId, Etat etat, String raison, UUID proprietaire, String objet,
-                       String empreinte, int avant, int stock, int retour, String pancarte, Timestamp quand) throws SQLException {
+    private void noter(Connection c, CleBloc panneau, Long shopId, Long retourId, Etat etat, String raison, UUID proprietaire,
+                       String objet, String empreinte, int avant, int stock, int retour, String pancarte, Timestamp quand)
+            throws SQLException {
         try (PreparedStatement s = c.prepareStatement("INSERT INTO " + this.base.table("migration")
-                + " (serveur, monde, x, y, z, shop_id, etat, raison, proprietaire, objet, empreinte, objets_avant, objets_stock, "
-                + "objets_retour, pancarte, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE "
-                + "shop_id = VALUES(shop_id), etat = VALUES(etat), raison = VALUES(raison), proprietaire = VALUES(proprietaire), "
-                + "objet = VALUES(objet), empreinte = VALUES(empreinte), objets_avant = VALUES(objets_avant), "
-                + "objets_stock = VALUES(objets_stock), objets_retour = VALUES(objets_retour), pancarte = VALUES(pancarte), "
-                + "annonce = 0, modifie_le = VALUES(modifie_le)")) {
+                + " (serveur, monde, x, y, z, shop_id, retour_id, etat, raison, proprietaire, objet, empreinte, objets_avant, "
+                + "objets_stock, objets_retour, pancarte, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                + "ON DUPLICATE KEY UPDATE shop_id = VALUES(shop_id), retour_id = VALUES(retour_id), etat = VALUES(etat), "
+                + "raison = VALUES(raison), proprietaire = VALUES(proprietaire), objet = VALUES(objet), empreinte = VALUES(empreinte), "
+                + "objets_avant = VALUES(objets_avant), objets_stock = VALUES(objets_stock), objets_retour = VALUES(objets_retour), "
+                + "pancarte = VALUES(pancarte), annonce = 0, verifie = 0, modifie_le = VALUES(modifie_le)")) {
             lieu(s, 1, panneau);
             if (shopId == null) {
                 s.setNull(6, Types.BIGINT);
             } else {
                 s.setLong(6, shopId);
             }
-            s.setString(7, etat.name());
-            s.setString(8, raison);
-            s.setString(9, proprietaire == null ? null : proprietaire.toString());
-            s.setString(10, objet == null ? null : objet.length() > 64 ? objet.substring(0, 64) : objet);
-            s.setString(11, empreinte);
-            s.setInt(12, avant);
-            s.setInt(13, stock);
-            s.setInt(14, retour);
-            s.setString(15, pancarte);
-            s.setTimestamp(16, quand);
+            if (retourId == null) {
+                s.setNull(7, Types.BIGINT);
+            } else {
+                s.setLong(7, retourId);
+            }
+            s.setString(8, etat.name());
+            s.setString(9, raison);
+            s.setString(10, proprietaire == null ? null : proprietaire.toString());
+            s.setString(11, objet == null ? null : objet.length() > 64 ? objet.substring(0, 64) : objet);
+            s.setString(12, empreinte);
+            s.setInt(13, avant);
+            s.setInt(14, stock);
+            s.setInt(15, retour);
+            s.setString(16, pancarte);
             s.setTimestamp(17, quand);
+            s.setTimestamp(18, quand);
             s.executeUpdate();
         }
     }
@@ -255,12 +347,18 @@ public final class DepotMigration {
         return lignes;
     }
 
-    public void annoncees(UUID proprietaire) throws SQLException {
+    /** Ces lignes-là ont été annoncées (pas celles notées pendant l'annonce). */
+    public void annoncees(List<Long> ids) throws SQLException {
+        if (ids.isEmpty()) {
+            return;
+        }
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("migration")
-                + " SET annonce = 1 WHERE serveur = ? AND proprietaire = ? AND annonce = 0 AND etat <> 'ECRIT'")) {
-            s.setString(1, this.serveur);
-            s.setString(2, proprietaire.toString());
-            s.executeUpdate();
+                + " SET annonce = 1 WHERE id = ?")) {
+            for (long id : ids) {
+                s.setLong(1, id);
+                s.addBatch();
+            }
+            s.executeBatch();
         }
     }
 
@@ -286,8 +384,10 @@ public final class DepotMigration {
     private static Ligne lire(ResultSet r) throws SQLException {
         long shopId = r.getLong("shop_id");
         Long shop = r.wasNull() ? null : shopId;
+        long retourId = r.getLong("retour_id");
+        Long retour = r.wasNull() ? null : retourId;
         String proprietaire = r.getString("proprietaire");
-        return new Ligne(new CleBloc(r.getString("monde"), r.getInt("x"), r.getInt("y"), r.getInt("z")), shop,
+        return new Ligne(r.getLong("id"), new CleBloc(r.getString("monde"), r.getInt("x"), r.getInt("y"), r.getInt("z")), shop, retour,
                 Etat.valueOf(r.getString("etat")), r.getString("raison"), proprietaire == null ? null : UUID.fromString(proprietaire),
                 r.getString("objet"), r.getString("empreinte"), r.getInt("objets_avant"), r.getInt("objets_stock"),
                 r.getInt("objets_retour"), r.getString("pancarte"), r.getBoolean("annonce"), r.getBoolean("verifie"));

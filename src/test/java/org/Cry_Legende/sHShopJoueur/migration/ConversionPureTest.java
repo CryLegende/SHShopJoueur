@@ -27,6 +27,30 @@ class ConversionPureTest {
         assertEquals(2, parChunk.size());
     }
 
+    /**
+     * Une pancarte au bord d'un chunk peut être contre un coffre du chunk voisin (et un coffre double à cheval sur deux
+     * chunks) : ces chunks-là se chargent avant de lire le coffre, et eux seulement.
+     */
+    @Test
+    void lesChunksAutourDUnBloc() {
+        assertEquals(java.util.Set.of(new Positions.Chunk("w", 0, 0)), Positions.chunksAutour("w", 5, 9));
+        assertEquals(java.util.Set.of(new Positions.Chunk("w", 0, 0), new Positions.Chunk("w", 1, 0)), Positions.chunksAutour("w", 15, 9));
+        assertEquals(java.util.Set.of(new Positions.Chunk("w", 0, 0), new Positions.Chunk("w", -1, 0), new Positions.Chunk("w", 0, -1)),
+                Positions.chunksAutour("w", 0, 0));
+        assertEquals(java.util.Set.of(new Positions.Chunk("w", 124, 124), new Positions.Chunk("w", 124, 125)),
+                Positions.chunksAutour("w", 1990, 1999));
+    }
+
+    /** Le rapport se nomme par rapport au dossier du serveur, que le dossier du plugin soit relatif ou absolu. */
+    @Test
+    void leCheminDuRapport() {
+        java.nio.file.Path racine = java.nio.file.Path.of("").toAbsolutePath();
+        assertEquals(java.nio.file.Path.of("plugins", "SHShopJoueur", "migration", "r.txt").toString(),
+                AnnoncesMigration.cheminAffiche(java.nio.file.Path.of("plugins", "SHShopJoueur", "migration", "r.txt")));
+        assertEquals(java.nio.file.Path.of("plugins", "x.txt").toString(),
+                AnnoncesMigration.cheminAffiche(racine.resolve("plugins").resolve("x.txt")));
+    }
+
     /** Fichier de positions sorti du scan des régions : « monde x y z » par ligne, lignes vides et # ignorées. */
     @Test
     void lesPositionsDuScan() {

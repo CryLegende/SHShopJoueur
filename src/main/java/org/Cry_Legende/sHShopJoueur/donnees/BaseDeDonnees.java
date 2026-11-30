@@ -67,7 +67,8 @@ public final class BaseDeDonnees implements AutoCloseable {
     /** Colonnes ajoutées après la création des premières tables (sans effet si elles existent). */
     static List<String> misesAJour(String p) {
         return List.of("ALTER TABLE " + p + "shops ADD COLUMN IF NOT EXISTS conteneur VARCHAR(16) NOT NULL DEFAULT 'CHEST' AFTER face",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS verifie TINYINT NOT NULL DEFAULT 0 AFTER annonce");
+                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS verifie TINYINT NOT NULL DEFAULT 0 AFTER annonce",
+                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS retour_id BIGINT NULL AFTER shop_id");
     }
 
     /** Les tables du plugin, préfixe compris. */
@@ -105,7 +106,7 @@ public final class BaseDeDonnees implements AutoCloseable {
                 // reprise des shops ChestShop : une ligne par pancarte (son lieu), et où en est sa reprise
                 "CREATE TABLE IF NOT EXISTS " + p + "migration (id BIGINT AUTO_INCREMENT PRIMARY KEY, serveur VARCHAR(32) NOT NULL, "
                         + "monde VARCHAR(64) NOT NULL, x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, shop_id BIGINT NULL, "
-                        + "etat VARCHAR(12) NOT NULL, raison VARCHAR(32) NULL, proprietaire CHAR(36) NULL, objet VARCHAR(64) NULL, "
+                        + "retour_id BIGINT NULL, etat VARCHAR(12) NOT NULL, raison VARCHAR(32) NULL, proprietaire CHAR(36) NULL, objet VARCHAR(64) NULL, "
                         + "empreinte CHAR(40) NULL, objets_avant INT NOT NULL DEFAULT 0, objets_stock INT NOT NULL DEFAULT 0, "
                         + "objets_retour INT NOT NULL DEFAULT 0, pancarte MEDIUMTEXT NULL, annonce TINYINT NOT NULL DEFAULT 0, "
                         + "verifie TINYINT NOT NULL DEFAULT 0, "

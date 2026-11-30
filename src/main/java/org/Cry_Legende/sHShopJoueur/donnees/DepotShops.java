@@ -105,6 +105,54 @@ public final class DepotShops implements EcritureEnAttente.Cible {
         return stocks;
     }
 
+    /** Ces shops-là, quel que soit leur serveur (reprise au démarrage), par paquets de 500 numéros. */
+    public java.util.Map<Long, Shop> chargerParNumeros(java.util.Collection<Long> ids) throws SQLException {
+        java.util.Map<Long, Shop> shops = new java.util.HashMap<>();
+        for (List<Long> paquet : paquets(ids)) {
+            try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT * FROM " + this.base.table("shops")
+                    + " WHERE id IN (" + String.join(",", java.util.Collections.nCopies(paquet.size(), "?")) + ")")) {
+                for (int i = 0; i < paquet.size(); i++) {
+                    s.setLong(i + 1, paquet.get(i));
+                }
+                try (ResultSet r = s.executeQuery()) {
+                    while (r.next()) {
+                        Shop shop = lire(r);
+                        shops.put(shop.id(), shop);
+                    }
+                }
+            }
+        }
+        return shops;
+    }
+
+    /** Le stock de ces shops-là, par paquets de 500 numéros. */
+    public java.util.Map<Long, byte[]> chargerStocks(java.util.Collection<Long> ids) throws SQLException {
+        java.util.Map<Long, byte[]> stocks = new java.util.HashMap<>();
+        for (List<Long> paquet : paquets(ids)) {
+            try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT shop_id, contenu FROM "
+                    + this.base.table("stock") + " WHERE shop_id IN (" + String.join(",", java.util.Collections.nCopies(paquet.size(), "?")) + ")")) {
+                for (int i = 0; i < paquet.size(); i++) {
+                    s.setLong(i + 1, paquet.get(i));
+                }
+                try (ResultSet r = s.executeQuery()) {
+                    while (r.next()) {
+                        stocks.put(r.getLong(1), r.getBytes(2));
+                    }
+                }
+            }
+        }
+        return stocks;
+    }
+
+    private static List<List<Long>> paquets(java.util.Collection<Long> ids) {
+        List<Long> tous = new ArrayList<>(new java.util.LinkedHashSet<>(ids));
+        List<List<Long>> paquets = new ArrayList<>();
+        for (int i = 0; i < tous.size(); i += 500) {
+            paquets.add(tous.subList(i, Math.min(tous.size(), i + 500)));
+        }
+        return paquets;
+    }
+
     public byte[] chargerStock(long shopId) throws SQLException {
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement(
                 "SELECT contenu FROM " + this.base.table("stock") + " WHERE shop_id = ?")) {

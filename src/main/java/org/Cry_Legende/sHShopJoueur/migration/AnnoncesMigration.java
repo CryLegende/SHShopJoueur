@@ -68,9 +68,11 @@ public final class AnnoncesMigration implements Listener {
                     return;
                 }
                 envoyer(joueur, lignes);
+                // seulement les lignes dites : une reprise notée entre-temps sera annoncée à son tour
+                List<Long> dites = lignes.stream().map(DepotMigration.Ligne::id).toList();
                 this.plugin.arrierePlan().execute(() -> {
                     try {
-                        this.depot.annoncees(id);
+                        this.depot.annoncees(dites);
                     } catch (Exception e) {
                         this.plugin.getLogger().log(Level.WARNING, "Reprise ChestShop : annonce à " + joueur.getName() + " non notée", e);
                     }
@@ -88,7 +90,7 @@ public final class AnnoncesMigration implements Listener {
             m.envoyer(joueur, m.accord("info.migration.repris", repris), Map.of("n", String.valueOf(repris)));
         }
         for (DepotMigration.Ligne l : lignes) {
-            if ("fusionne".equals(l.raison())) {
+            if (DepotMigration.RAISON_FUSIONNE.equals(l.raison())) {
                 // pancarte du même objet sur le même coffre : elle fait partie du shop repris
                 continue;
             }
@@ -105,6 +107,13 @@ public final class AnnoncesMigration implements Listener {
         if (retours) {
             m.envoyer(joueur, "info.migration.retours");
         }
+    }
+
+    /** Le chemin du rapport depuis le dossier du serveur (dossier du plugin relatif ou absolu). */
+    static String cheminAffiche(Path fichier) {
+        Path racine = Path.of("").toAbsolutePath();
+        Path absolu = fichier.toAbsolutePath().normalize();
+        return absolu.startsWith(racine) ? racine.relativize(absolu).toString() : absolu.toString();
     }
 
     /** Rapport complet dans plugins/SHShopJoueur/migration/rapport-….txt ; qui (peut être null) reçoit le chemin et les comptes. */
@@ -127,7 +136,7 @@ public final class AnnoncesMigration implements Listener {
                         .resolve("rapport-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm")) + ".txt");
                 Files.createDirectories(fichier.getParent());
                 Files.writeString(fichier, texte, StandardCharsets.UTF_8);
-                Map<String, String> v = Map.of("fichier", this.plugin.getDataFolder().toPath().getParent().getParent().relativize(fichier).toString(),
+                Map<String, String> v = Map.of("fichier", cheminAffiche(fichier),
                         "finis", String.valueOf(comptes.getOrDefault(DepotMigration.Etat.FINI, 0)),
                         "laisses", String.valueOf(comptes.getOrDefault(DepotMigration.Etat.INERTE, 0)),
                         "echecs", String.valueOf(comptes.getOrDefault(DepotMigration.Etat.ECHEC, 0)),
