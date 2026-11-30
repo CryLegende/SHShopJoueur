@@ -35,9 +35,12 @@ public final class CommandeAdmin implements TabExecutor {
         this.sousCommandes.put("reload", this::reload);
         this.sousCommandes.put("give", this::give);
         this.sousCommandes.put("migration", this::migration);
+        this.sousCommandes.put("close", this::close);
+        this.sousCommandes.put("transfer", this::transfer);
+        this.sousCommandes.put("history", this::history);
     }
 
-    /** Ajoute une sous-commande (les phases suivantes : close, transfer, history, migration, assets). */
+    /** Ajoute une sous-commande. */
     public void ajouter(String nom, BiConsumer<CommandSender, String[]> action) {
         this.sousCommandes.put(nom, action);
     }
@@ -64,7 +67,8 @@ public final class CommandeAdmin implements TabExecutor {
         if (args.length == 1) {
             return permises(expediteur).stream().filter(s -> s.startsWith(args[0].toLowerCase())).toList();
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
+        if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("transfer")
+                || args[0].equalsIgnoreCase("history"))) {
             return null;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("migration")) {
@@ -81,6 +85,79 @@ public final class CommandeAdmin implements TabExecutor {
             }
         }
         return permises;
+    }
+
+    /** Le shop que ce membre du staff vise (6 blocs), ou un message et null. */
+    private Shop vise(CommandSender expediteur) {
+        if (!(expediteur instanceof Player joueur)) {
+            this.plugin.messages().envoyer(expediteur, "erreur.console");
+            return null;
+        }
+        Block vise = joueur.getTargetBlockExact(6);
+        Optional<Shop> shop = vise == null ? Optional.empty() : this.plugin.registre().parBloc(CleBloc.de(vise));
+        if (shop.isEmpty()) {
+            this.plugin.messages().envoyer(joueur, "erreur.pas-de-shop-vise");
+            return null;
+        }
+        return shop.get();
+    }
+
+    /** Un joueur déjà venu sur le serveur, par son pseudo, ou un message et null. */
+    private org.bukkit.OfflinePlayer joueur(CommandSender expediteur, String nom) {
+        org.bukkit.OfflinePlayer cible = Bukkit.getOfflinePlayerIfCached(nom);
+        if (cible == null) {
+            this.plugin.messages().envoyer(expediteur, "erreur.joueur-introuvable", Map.of("joueur", nom));
+        }
+        return cible;
+    }
+
+    /** Ferme le shop visé ; son stock et son Coffre boutique reviennent à son propriétaire. */
+    private void close(CommandSender expediteur, String[] args) {
+        Shop shop = vise(expediteur);
+        if (shop == null) {
+            return;
+        }
+        String nom = this.plugin.nomObjet(shop);
+        String proprietaire = this.plugin.noms().nom(shop.proprietaire());
+        this.plugin.fermeture().fermer(null, shop, "staff");
+        this.plugin.messages().envoyer(expediteur, "succes.shop-ferme-staff", Map.of("objet", nom, "proprietaire", proprietaire));
+    }
+
+    /** Donne le shop visé à un autre joueur (stock et réglages compris). */
+    private void transfer(CommandSender expediteur, String[] args) {
+        if (args.length < 2) {
+            this.plugin.messages().envoyer(expediteur, "info.usage", Map.of("usage", "/shshopjoueur transfer <joueur>"));
+            return;
+        }
+        Shop shop = vise(expediteur);
+        org.bukkit.OfflinePlayer cible = shop == null ? null : joueur(expediteur, args[1]);
+        if (cible == null) {
+            return;
+        }
+        String ancien = this.plugin.noms().nom(shop.proprietaire());
+        if (cible.getName() != null && !this.plugin.noms().connu(cible.getUniqueId())) {
+            this.plugin.noms().vu(cible.getUniqueId(), cible.getName());
+        }
+        this.plugin.registre().changerProprietaire(shop, cible.getUniqueId());
+        this.plugin.etiquettes().redessiner(shop);
+        this.plugin.messages().envoyer(expediteur, "succes.shop-transfere", Map.of("objet", this.plugin.nomObjet(shop),
+                "ancien", ancien, "joueur", cible.getName() == null ? args[1] : cible.getName()));
+    }
+
+    /** L'historique des shops d'un joueur, en menu. */
+    private void history(CommandSender expediteur, String[] args) {
+        if (!(expediteur instanceof Player joueur)) {
+            this.plugin.messages().envoyer(expediteur, "erreur.console");
+            return;
+        }
+        if (args.length < 2) {
+            this.plugin.messages().envoyer(expediteur, "info.usage", Map.of("usage", "/shshopjoueur history <joueur>"));
+            return;
+        }
+        org.bukkit.OfflinePlayer cible = joueur(expediteur, args[1]);
+        if (cible != null) {
+            org.Cry_Legende.sHShopJoueur.menus.MenuHistorique.ouvrir(this.plugin, joueur, cible.getUniqueId());
+        }
     }
 
     private void info(CommandSender expediteur, String[] args) {

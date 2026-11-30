@@ -43,10 +43,15 @@ public final class MenuHistorique extends Menu {
 
     /** Lit l'historique en arrière-plan puis ouvre le menu. */
     public static void ouvrir(SHShopJoueur plugin, Player joueur) {
+        ouvrir(plugin, joueur, joueur.getUniqueId());
+    }
+
+    /** L'historique des shops de ce propriétaire, montré à ce joueur (le staff pour /shshopjoueur history). */
+    public static void ouvrir(SHShopJoueur plugin, Player joueur, java.util.UUID proprietaire) {
         plugin.arrierePlan().execute(() -> {
             List<DepotStats.Echange> lignes;
             try {
-                lignes = plugin.depotStats().historique(joueur.getUniqueId(), plugin.noms().tous(), 45);
+                lignes = plugin.depotStats().historique(proprietaire, plugin.noms().tous(), 45);
             } catch (Exception e) {
                 plugin.getLogger().log(Level.WARNING, "Historique de " + joueur.getName() + " illisible : " + e.getMessage());
                 plugin.getServer().getScheduler().runTask(plugin, () -> plugin.messages().envoyer(joueur, "erreur.base"));

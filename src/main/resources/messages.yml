@@ -16,6 +16,8 @@ couleurs:
 
 succes:
   rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
+  shop-ferme-staff: "&7Shop de &f{objet} &7de &f{proprietaire} &7fermé, son stock et son Coffre boutique lui reviennent."
+  shop-transfere: "&7Shop de &f{objet} &7donné à &f{joueur} &8(avant {ancien})&7."
   migration-lancee: "&7Reprise des shops ChestShop lancée &8• &f{pancartes} &7pancartes dans &f{chunks} &7chunks."
   shop-ouvert: "&7Votre shop de &a{objet} &7est ouvert. Clic droit sur le coffre pour ranger le stock, accroupi et clic droit pour le régler."
   shop-reinstalle: "&7Votre shop de &a{objet} &7est rouvert ici, avec les mêmes prix."

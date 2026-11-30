@@ -16,7 +16,7 @@ libraries:
 commands:
   shshopjoueur:
     description: Administration de SHShopJoueur.
-    usage: /<command> <info|history|close|transfer|pause|resume|migration|reload|assets|give>
+    usage: /<command> <info|history|close|transfer|pause|resume|migration|reload|give>
     aliases: [shsj]
   shopsjoueurs:
     description: Ouvre la liste des shops des joueurs.
@@ -54,7 +54,6 @@ permissions:
       shshopjoueur.admin.resume: true
       shshopjoueur.admin.migration: true
       shshopjoueur.admin.reload: true
-      shshopjoueur.admin.assets: true
       shshopjoueur.admin.give: true
   shshopjoueur.admin.info:
     description: /shshopjoueur info, fiche du shop visé.
@@ -79,9 +78,6 @@ permissions:
     default: op
   shshopjoueur.admin.reload:
     description: /shshopjoueur reload, recharge les fichiers de configuration.
-    default: op
-  shshopjoueur.admin.assets:
-    description: /shshopjoueur assets, régénère les noms, largeurs et icônes depuis le jeu.
     default: op
   shshopjoueur.admin.give:
     description: /shshopjoueur give <joueur> [niveau], donne un Coffre boutique.
