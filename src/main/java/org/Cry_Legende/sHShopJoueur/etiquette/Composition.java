@@ -114,6 +114,12 @@ public final class Composition {
         return texte.append(etiquette(c, t)).build();
     }
 
+    /** Le texte des lignes de vente et de rachat (ou de leur état), pour mesurer leur largeur. */
+    public static List<String> textesCotes(Contenu c, Textes t) {
+        return cotes(c, t).stream()
+                .map(l -> net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(l)).toList();
+    }
+
     private static List<Component> cotes(Contenu c, Textes t) {
         List<Component> lignes = new ArrayList<>();
         if (c.vente().etat() == EtatShop.PAUSE || c.rachat().etat() == EtatShop.PAUSE) {

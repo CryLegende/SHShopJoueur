@@ -9,10 +9,10 @@ lignes: 3
 fond: BLACK_STAINED_GLASS_PANE
 
 boutons:
-  # Fiche du shop : objet, prix, stock, niveau
+  # Fiche du shop : l'objet du shop lui-même (son nom, sa description, ses enchantements), avec ses prix, son stock
+  # et son niveau sous sa description
   infos:
     case: 4
-    objet: PAPER
   # Changer ce que fait le shop, le lot et les prix
   prix:
     case: 10

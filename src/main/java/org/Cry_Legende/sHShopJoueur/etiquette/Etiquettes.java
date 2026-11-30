@@ -369,7 +369,10 @@ public final class Etiquettes implements Listener {
             double echelleMin = settings.echelleMinimum() * echelleBase / settings.echelle();
             MiseEnPage miseEnPage = new MiseEnPage(this.plugin.largeurs(), double_ ? LARGEUR_DOUBLE : LARGEUR_SIMPLE, echelleBase,
                     echelleMin, ICONE);
-            MiseEnPage.Resultat page = miseEnPage.disposer(nom(shop));
+            // un prix élevé peut être plus large que le nom : il doit tenir sur sa ligne lui aussi
+            int largeurPrix = Composition.textesCotes(contenu, this.plugin.textesEtiquettes()).stream()
+                    .mapToInt(ligne -> this.plugin.largeurs().largeur(ligne, false)).max().orElse(0);
+            MiseEnPage.Resultat page = miseEnPage.disposer(nom(shop), largeurPrix);
             contenu = new Composition.Contenu(contenu.niveau(), contenu.niveauMaximum(), contenu.icone(), page.lignes(),
                     contenu.vente(), contenu.rachat());
             Component texte = Composition.etiquette(contenu, this.plugin.textesEtiquettes());

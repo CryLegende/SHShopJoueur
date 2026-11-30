@@ -35,6 +35,9 @@ public final class MenuMonShop extends Menu {
     public static final List<String> BOUTONS = List.of("infos", "prix", "echanges", "sortie-bas", "limite-rachat", "ameliorer", "fermer",
             "stock");
 
+    /** La fiche du shop montre l'objet du shop lui-même, pas un objet du fichier. */
+    public static final java.util.Set<String> SANS_OBJET = java.util.Set.of("infos");
+
     private final SHShopJoueur plugin;
     private final Player joueur;
     private final Shop shop;
@@ -93,8 +96,20 @@ public final class MenuMonShop extends Menu {
         infos.add(m.texte("menus.boutique.infos-stock", Map.of("stock", Prix.ecrireEntier(stock))));
         infos.add(m.texte("menus.mon-shop.infos-niveau", Map.of("romain", Niveaux.romain(niveau),
                 "jauge", Niveaux.jauge(actuel, settings.niveauMaximum()), "lignes", String.valueOf(actuel.lignes()))));
-        poser(config.caseDe("infos"), bouton(config.objet("infos", "objet"), m.texte("menus.mon-shop.infos-nom",
-                Map.of("objet", nomObjet)), infos), null);
+        // l'objet lui-même (nom donné, description, enchantements), la fiche du shop sous sa description
+        ItemStack vitrine = modele.clone();
+        vitrine.setAmount(Math.max(1, Math.min(lot, modele.getMaxStackSize())));
+        org.bukkit.inventory.meta.ItemMeta meta = vitrine.getItemMeta();
+        List<Component> description = new ArrayList<>();
+        if (meta.hasLore() && meta.lore() != null) {
+            description.addAll(meta.lore());
+        }
+        description.add(Component.empty());
+        description.addAll(infos);
+        meta.lore(description);
+        vitrine.setItemMeta(meta);
+        montrerDescription(vitrine);
+        poser(config.caseDe("infos"), vitrine, null);
 
         poser(config.caseDe("prix"), bouton(config.objet("prix", "objet"), m.texte("menus.mon-shop.prix-nom", Map.of()),
                 avec(m.lignes("menus.mon-shop.prix-description", Map.of()), lecture)), clic -> {
@@ -295,6 +310,20 @@ public final class MenuMonShop extends Menu {
         List<Component> toutes = new ArrayList<>(lignes);
         toutes.addAll(ajout);
         return toutes;
+    }
+
+    /** Un objet à l'infobulle masquée ou à la description cachée cacherait aussi la fiche du shop : elles redeviennent visibles. */
+    private static void montrerDescription(ItemStack vitrine) {
+        io.papermc.paper.datacomponent.item.TooltipDisplay affichage =
+                vitrine.getData(io.papermc.paper.datacomponent.DataComponentTypes.TOOLTIP_DISPLAY);
+        if (affichage == null || (!affichage.hideTooltip()
+                && !affichage.hiddenComponents().contains(io.papermc.paper.datacomponent.DataComponentTypes.LORE))) {
+            return;
+        }
+        java.util.Set<io.papermc.paper.datacomponent.DataComponentType> caches = new java.util.HashSet<>(affichage.hiddenComponents());
+        caches.remove(io.papermc.paper.datacomponent.DataComponentTypes.LORE);
+        vitrine.setData(io.papermc.paper.datacomponent.DataComponentTypes.TOOLTIP_DISPLAY,
+                io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay().hiddenComponents(caches).build());
     }
 
     private static ItemStack bouton(Material materiau, Component nom, List<Component> description) {

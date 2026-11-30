@@ -71,6 +71,16 @@ public final class Messages {
         return droit(LEGACY.deserialize(brut(cle, variables)));
     }
 
+    /**
+     * Texte sans préfixe où {nom} devient un texte déjà coloré (le nom d'un objet avec ses couleurs) ; le texte autour
+     * garde ses propres codes &.
+     */
+    public Component texteAvec(String cle, Map<String, String> variables, String nom, Component valeur) {
+        Component texte = LEGACY.deserialize(brut(cle, variables));
+        return droit(texte.replaceText(net.kyori.adventure.text.TextReplacementConfig.builder()
+                .matchLiteral("{" + nom + "}").replacement(valeur).build()));
+    }
+
     private static Component droit(Component texte) {
         return texte.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }

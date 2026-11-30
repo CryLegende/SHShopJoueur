@@ -37,15 +37,26 @@ public final class MiseEnPage {
     }
 
     public Resultat disposer(List<Segment> nom) {
+        return disposer(nom, 0);
+    }
+
+    /**
+     * « largeurAutres » : la plus large des autres lignes qui doivent tenir chacune sur une ligne (prix, état), en pixels :
+     * le texte rapetisse aussi pour elles, sinon leur dernier mot passerait à la ligne.
+     */
+    public Resultat disposer(List<Segment> nom, int largeurAutres) {
         List<Lettre> lettres = lettres(nom);
         for (double s = this.echelle; s > this.echelleMinimum + 1e-9; s = arrondir(s - PAS)) {
             int largeurMax = largeurA(s);
+            if (largeurMax < largeurAutres) {
+                continue;
+            }
             List<List<Lettre>> lignes = couper(lettres, largeurMax);
             if (lignes != null) {
                 return new Resultat(segments(lignes), s, largeurMax);
             }
         }
-        int largeurMax = largeurA(this.echelleMinimum);
+        int largeurMax = Math.max(largeurA(this.echelleMinimum), largeurAutres);
         List<List<Lettre>> lignes = couper(lettres, largeurMax);
         if (lignes == null) {
             lignes = tronquer(lettres, largeurMax);

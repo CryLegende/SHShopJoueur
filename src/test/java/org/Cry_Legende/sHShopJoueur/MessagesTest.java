@@ -59,6 +59,31 @@ class MessagesTest {
         assertEquals("fois", m.accord("fois", 1));
     }
 
+    /** « Vous allez proposer Clé rare » : le nom garde ses couleurs, le texte autour garde les siennes. */
+    @Test
+    void unNomColoreGardeSesCouleurs(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dossier) throws Exception {
+        java.nio.file.Path fichier = dossier.resolve("messages.yml");
+        java.nio.file.Files.writeString(fichier, "objet: \"&7Vous allez proposer &f{objet}&7, {n} fois.\"\n");
+        Messages m = Messages.charger(fichier.toFile(), null);
+        net.kyori.adventure.text.Component nom = net.kyori.adventure.text.Component.text("Clé ",
+                net.kyori.adventure.text.format.TextColor.fromHexString("#ff55ff")).append(
+                net.kyori.adventure.text.Component.text("rare", net.kyori.adventure.text.format.NamedTextColor.AQUA));
+        net.kyori.adventure.text.Component texte = m.texteAvec("objet", Map.of("n", "2"), "objet", nom);
+        assertEquals("Vous allez proposer Clé rare, 2 fois.",
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(texte));
+        java.util.Map<String, net.kyori.adventure.text.format.TextColor> couleurs = new java.util.LinkedHashMap<>();
+        texte.iterable(net.kyori.adventure.text.ComponentIteratorType.DEPTH_FIRST).forEach(c -> {
+            if (c instanceof net.kyori.adventure.text.TextComponent t && !t.content().isEmpty()) {
+                couleurs.put(t.content(), c.color());
+            }
+        });
+        assertEquals(net.kyori.adventure.text.format.TextColor.fromHexString("#ff55ff"), couleurs.get("Clé "));
+        assertEquals(net.kyori.adventure.text.format.NamedTextColor.AQUA, couleurs.get("rare"));
+        assertEquals(net.kyori.adventure.text.format.NamedTextColor.GRAY, couleurs.get("Vous allez proposer "));
+        assertEquals(net.kyori.adventure.text.format.TextDecoration.State.FALSE,
+                texte.decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC));
+    }
+
     /** Les textes livrés où un nombre peut valoir 1 ont leur version au singulier. */
     @Test
     void lesTextesLivresOntLeurSingulier() throws Exception {

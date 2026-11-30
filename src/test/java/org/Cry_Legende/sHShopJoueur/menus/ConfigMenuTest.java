@@ -23,9 +23,20 @@ class ConfigMenuTest {
 
     static final List<String> BOUTONS = List.of("infos", "prix", "echanges", "sortie-bas", "ameliorer", "fermer", "stock");
 
+    /** La fiche du shop montre l'objet du shop ; un autre bouton sans objet reste une erreur. */
+    @Test
+    void seuleLaFicheDuShopSePasseDObjet() throws Exception {
+        assertEquals(4, ConfigMenu.lire(livre(), MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET).caseDe("infos"));
+        YamlConfiguration y = livre();
+        y.set("boutons.prix.objet", null);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> ConfigMenu.lire(y, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET));
+        assertTrue(e.getMessage().contains("boutons.prix"), e.getMessage());
+    }
+
     @Test
     void leMenuMonShopLivreSeLit() throws Exception {
-        ConfigMenu c = ConfigMenu.lire(livre(), BOUTONS);
+        ConfigMenu c = ConfigMenu.lire(livre(), BOUTONS, MenuMonShop.SANS_OBJET);
         assertEquals(3, c.lignes());
         assertEquals(Material.LIME_DYE, c.objet("echanges", "objet-active"));
         assertEquals(Material.RED_DYE, c.objet("echanges", "objet-eteint"));
@@ -65,7 +76,7 @@ class ConfigMenuTest {
     void unBoutonAbsentNommeLaCle() throws Exception {
         YamlConfiguration y = livre();
         y.set("boutons.fermer", null);
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigMenu.lire(y, BOUTONS));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigMenu.lire(y, BOUTONS, MenuMonShop.SANS_OBJET));
         assertTrue(e.getMessage().startsWith("boutons.fermer"), e.getMessage());
     }
 
@@ -78,7 +89,7 @@ class ConfigMenuTest {
         YamlConfiguration ancien = livre();
         ancien.set("boutons.limite-rachat", null);
         ancien.setDefaults(livre());
-        ConfigMenu c = ConfigMenu.lire(ancien, MenuMonShop.BOUTONS);
+        ConfigMenu c = ConfigMenu.lire(ancien, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET);
         assertEquals(13, c.caseDe("limite-rachat"));
         assertEquals(Material.HOPPER, c.objet("limite-rachat", "objet"));
     }
@@ -87,7 +98,7 @@ class ConfigMenuTest {
     void deuxBoutonsSurLaMemeCaseSontRefuses() throws Exception {
         YamlConfiguration y = livre();
         y.set("boutons.stock.case", y.getInt("boutons.fermer.case"));
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigMenu.lire(y, BOUTONS));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigMenu.lire(y, BOUTONS, MenuMonShop.SANS_OBJET));
         assertTrue(e.getMessage().contains("même case"), e.getMessage());
     }
 }

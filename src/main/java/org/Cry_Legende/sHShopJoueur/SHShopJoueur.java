@@ -200,6 +200,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 .serialize(this.annuaire.nomSansCache(objet));
     }
 
+    /** Nom d'un objet avec ses couleurs, le même que sur son étiquette (fenêtres, menus). */
+    public net.kyori.adventure.text.Component nomColore(org.bukkit.inventory.ItemStack objet) {
+        return this.annuaire == null ? objet.effectiveName() : this.annuaire.nomSansCache(objet);
+    }
+
     private String nomObjet(String identite, org.bukkit.inventory.ItemStack modele) {
         if (this.annuaire == null) {
             return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(modele.effectiveName());
@@ -656,7 +661,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             if (copie != null) {
                 fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
             }
-            nouveauMonShop = ConfigMenu.lire(fichier, MenuMonShop.BOUTONS);
+            nouveauMonShop = ConfigMenu.lire(fichier, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET);
         } catch (Exception e) {
             throw new Exception("menus/mon-shop.yml : " + e.getMessage(), e);
         }

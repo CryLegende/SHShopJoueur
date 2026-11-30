@@ -17,11 +17,9 @@ import java.util.List;
 import org.Cry_Legende.sHShopJoueur.objets.IndexObjets;
 import org.Cry_Legende.sHShopJoueur.objets.Recherche;
 import java.util.Map;
-import java.util.Optional;
 
 /**
- * « Que voulez-vous vendre ou racheter ? » : le joueur clique un objet de son inventaire, ou prend l'objet de son
- * dernier shop, ou celui d'un autre shop, ou cherche un bloc par son nom.
+ * « Que voulez-vous vendre ou racheter ? » : le joueur clique un objet de son inventaire ou cherche un objet par son nom.
  */
 public final class MenuChoixObjet extends Menu {
 
@@ -41,21 +39,7 @@ public final class MenuChoixObjet extends Menu {
         for (int i = 0; i < 27; i++) {
             poser(i, fond, null);
         }
-        poser(4, bouton(Material.PAPER, m.texte("menus.choix.aide-nom", Map.of()), m.lignes("menus.choix.aide-description", Map.of())), null);
-        poser(11, bouton(Material.SPYGLASS, m.texte("menus.choix.copier-nom", Map.of()), m.lignes("menus.choix.copier-description", Map.of())),
-                e -> this.creation.commencerCopie(joueur, this.bloc, this.niveau));
-        Optional<ItemStack> dernier = creation.objetDuDernierShop(joueur.getUniqueId());
-        if (dernier.isPresent()) {
-            ItemStack icone = dernier.get().clone();
-            ItemMeta meta = icone.getItemMeta();
-            meta.itemName(m.texte("menus.choix.dernier-nom", Map.of()));
-            meta.customName(null);
-            meta.lore(m.lignes("menus.choix.dernier-description", Map.of("objet", this.plugin.nomObjet(dernier.get()))));
-            icone.setItemMeta(meta);
-            poser(13, icone, e -> this.creation.objetChoisi(joueur, this.bloc, this.niveau, dernier.get()));
-        } else {
-            poser(13, bouton(Material.GRAY_DYE, m.texte("menus.choix.dernier-aucun", Map.of()), List.of()), null);
-        }
+        poser(11, bouton(Material.PAPER, m.texte("menus.choix.aide-nom", Map.of()), m.lignes("menus.choix.aide-description", Map.of())), null);
         poser(15, bouton(Material.OAK_SIGN, m.texte("menus.choix.chercher-nom", Map.of()), m.lignes("menus.choix.chercher-description", Map.of())),
                 e -> chercher(joueur));
     }

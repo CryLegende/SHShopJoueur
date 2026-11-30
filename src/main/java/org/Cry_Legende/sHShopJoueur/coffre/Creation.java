@@ -19,12 +19,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 /**
@@ -33,15 +30,8 @@ import java.util.logging.Level;
  */
 public final class Creation {
 
-    /** Joueur qui doit cliquer un autre shop pour en copier l'objet. */
-    private record CopieEnAttente(CleBloc bloc, int niveau, long expire) {
-    }
-
-    private static final long DUREE_COPIE_MS = 30_000;
-
     private final SHShopJoueur plugin;
     private final DialogueCreation dialogue;
-    private final Map<UUID, CopieEnAttente> copies = new ConcurrentHashMap<>();
 
     public Creation(SHShopJoueur plugin, DialogueCreation dialogue) {
         this.plugin = plugin;
@@ -87,19 +77,6 @@ public final class Creation {
                 });
     }
 
-    /** « Comme un autre shop » : le prochain shop cliqué dans les 30 secondes donne son objet. */
-    public void commencerCopie(Player joueur, CleBloc bloc, int niveau) {
-        this.copies.put(joueur.getUniqueId(), new CopieEnAttente(bloc, niveau, System.currentTimeMillis() + DUREE_COPIE_MS));
-        joueur.closeInventory();
-        this.plugin.messages().envoyer(joueur, "info.copie-cliquez-un-shop");
-    }
-
-    /** Vrai si ce joueur doit encore cliquer le shop à copier (le clic lui est réservé). */
-    public boolean enCopie(UUID joueur) {
-        CopieEnAttente copie = this.copies.get(joueur);
-        return copie != null && copie.expire() >= System.currentTimeMillis();
-    }
-
     /**
      * Changement des prix d'un shop ouvert : la même fenêtre qu'à la création, remplie avec les réglages actuels.
      * Seuls le propriétaire et le staff règlent un shop ; un membre qui range le stock ne le peut pas.
@@ -141,22 +118,6 @@ public final class Creation {
         });
     }
 
-    /** Si ce joueur attend de copier un shop, prend l'objet de celui-ci et rend true. */
-    public boolean copierSiEnAttente(Player joueur, Shop source) {
-        CopieEnAttente copie = this.copies.remove(joueur.getUniqueId());
-        if (copie == null || copie.expire() < System.currentTimeMillis()) {
-            return false;
-        }
-        objetChoisi(joueur, copie.bloc(), copie.niveau(), ItemStack.deserializeBytes(source.objet()));
-        return true;
-    }
-
-    /** Objet du dernier shop ouvert par ce joueur, s'il en a un. */
-    public Optional<ItemStack> objetDuDernierShop(UUID joueur) {
-        return this.plugin.registre().deProprietaire(joueur).stream().max(Comparator.comparingLong(Shop::creeLe))
-                .map(s -> ItemStack.deserializeBytes(s.objet()));
-    }
-
     /** Objets que le stock de ce niveau peut contenir (plafond du lot), au plus 3 456. */
     public int lotMaximum(int niveau, ItemStack modele) {
         int lignes = this.plugin.settings().niveau(niveau).lignes();
@@ -165,8 +126,7 @@ public final class Creation {
 
     private List<Component> corps(ItemStack modele, Identite identite) {
         List<Component> lignes = new ArrayList<>();
-        Map<String, String> v = Map.of("objet", this.plugin.nomObjet(modele));
-        lignes.add(this.plugin.messages().texte("dialogues.creation.objet", v));
+        lignes.add(this.plugin.messages().texteAvec("dialogues.creation.objet", Map.of(), "objet", this.plugin.nomColore(modele)));
         String famille = identite.famille() == null ? null : this.plugin.lecteur().moteur().familles().stream()
                 .filter(f -> f.id().equals(identite.famille())).map(RegleFamille::nom).findFirst().orElse(null);
         lignes.add(famille == null ? this.plugin.messages().texte("dialogues.creation.accepte-exact", Map.of())

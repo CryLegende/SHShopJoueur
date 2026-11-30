@@ -68,11 +68,6 @@ public final class Clics implements Listener {
             evenement.setCancelled(true);
             return;
         }
-        if (this.plugin.creation().enCopie(joueur.getUniqueId())) {
-            evenement.setCancelled(true);
-            this.plugin.surLeFilDuServeur(() -> this.plugin.creation().copierSiEnAttente(joueur, shop));
-            return;
-        }
         Routage.Role role = this.acces.peutOuvrirLeStock(joueur, shop, bloc.getLocation())
                 ? Routage.Role.GESTIONNAIRE : Routage.Role.VISITEUR;
         Routage.Action quoi = Routage.decider(role, joueur.isSneaking(),

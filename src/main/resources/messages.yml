@@ -16,12 +16,12 @@ couleurs:
 
 succes:
   rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
-  shop-ferme-staff: "&7Shop de &a{objet} &7de &a{proprietaire} &7fermé, son stock et son Coffre boutique lui reviennent."
+  shop-ferme-staff: "&7Shop de &a{objet} &7de &a{proprietaire} &7retiré, son stock et son Coffre boutique lui reviennent."
   shop-transfere: "&7Shop de &a{objet} &7donné à &a{joueur} &8(avant {ancien})&7."
   migration-lancee: "&7Reprise des shops ChestShop lancée &8• &a{pancartes} &7pancartes dans &a{chunks} &7chunks."
   shop-ouvert: "&7Votre shop de &a{objet} &7est ouvert. Clic droit sur le coffre pour ranger le stock, accroupi et clic droit pour le régler."
   shop-reinstalle: "&7Votre shop de &a{objet} &7est rouvert ici, avec les mêmes prix."
-  shop-ferme: "&7Shop de &a{objet} &7fermé, le Coffre boutique niveau &a{romain} &7vous revient avec ses réglages."
+  shop-ferme: "&7Shop de &a{objet} &7retiré, le Coffre boutique niveau &a{romain} &7vous revient avec ses réglages."
   niveau: "&7Votre shop passe au niveau &a{romain}&7, avec &a{lignes} &7lignes de stock &8• &c-{cout} SHCoins"
   shop-retire-chef: "&7Shop de &a{proprietaire} &7retiré de votre île, tout ce qu'il contenait lui revient."
   direct-active: "&7Messages de vente en direct &aACTIVÉS&7."
@@ -70,7 +70,7 @@ info:
       fusionne: "réunie avec l'autre pancarte du même objet"
       entonnoir-detache: "un entonnoir touchait l'autre moitié du coffre"
       autre: "raison inconnue"
-  shop-coupe: "&7Le shop de &e{proprietaire} &7est fermé, tout ce qu'il contenait lui revient."
+  shop-coupe: "&7Le shop de &e{proprietaire} &7est retiré, tout ce qu'il contenait lui revient."
   direct-eteint: "&7Messages de vente en direct &cÉTEINTS&7, &e/cstoggle &7pour les rallumer."
   ventes:
     une: "&7Vente de &e{objets} {objet} &7à {client} &8• &a+{prix} SHCoins &7(/money)"
@@ -86,7 +86,6 @@ info:
   objets-en-attente-un: "&e1 &7objet de vos shops vous attend, il arrive dès que vous faites de la place."
   coffre-pas-encore-ouvert: "&7Ce Coffre boutique n'est &epas encore ouvert&7."
   reglage-proprietaire-seul: "&7Seul le &epropriétaire &7règle ce shop."
-  copie-cliquez-un-shop: "&7Cliquez le &eshop &7dont vous voulez l'objet, dans les 30 secondes."
   fiche-shop: "&7Shop &e{id} &7de &e{proprietaire}&7, niveau &e{niveau}&7, lot de &e{lot}&7, vend &e{vente}&7, rachète &e{rachat}&7, &e{stock} &7en stock &8({identite})&7."
 
 alerte:
@@ -168,19 +167,6 @@ menus:
       - ""
       - "&8&l« &7L'objet cliqué devient celui du shop."
       - "&7Il reste dans votre inventaire. &8&l»"
-    copier-nom: "&bComme un autre shop"
-    copier-description:
-      - ""
-      - "&8&l« &7Cliquez ensuite un shop, le vôtre ou celui"
-      - "&7d'un autre joueur, pour reprendre son objet."
-      - "&7Pratique pour racheter un objet"
-      - "&7que vous n'avez pas sur vous. &8&l»"
-    dernier-nom: "&aComme mon dernier shop"
-    dernier-description:
-      - ""
-      - "&8&l« &7Reprend l'objet de votre dernier"
-      - "&7shop ({objet}). &8&l»"
-    dernier-aucun: "&7Pas encore de shop"
     chercher-nom: "&eChercher un bloc ou un objet"
     chercher-description:
       - ""
@@ -386,17 +372,17 @@ menus:
       - "&7et les deux prix. &8&l»"
       - ""
       - "&7&o(( &e&oCliquez pour les changer &7&o))"
-    echanges-active-nom: "&aÉchanges ACTIVÉS"
+    echanges-active-nom: "&aShop OUVERT"
     echanges-active-description:
       - ""
       - "&8&l« &7Les joueurs achètent et vendent. &8&l»"
       - ""
-      - "&7&o(( &e&oCliquez pour les mettre en pause &7&o))"
-    echanges-eteint-nom: "&cÉchanges ÉTEINTS"
+      - "&7&o(( &e&oCliquez pour le mettre en pause &7&o))"
+    echanges-eteint-nom: "&cShop EN PAUSE"
     echanges-eteint-description:
       - ""
-      - "&8&l« &7Personne ne peut échanger"
-      - "&7avec ce shop. &8&l»"
+      - "&8&l« &7Personne ne peut acheter ni vendre,"
+      - "&7l'étiquette dit « En pause ». &8&l»"
       - ""
       - "&7&o(( &e&oCliquez pour les rouvrir &7&o))"
     sortie-bas-active-nom: "&aSortie par le bas ACTIVÉE"
@@ -439,14 +425,14 @@ menus:
       - ""
       - "&8&l« &7Ce Coffre boutique a déjà"
       - "&7toutes ses lignes de stock. &8&l»"
-    fermer-nom: "&cFermer et ramasser"
+    fermer-nom: "&cRetirer le shop"
     fermer-description:
       - ""
       - "&8&l« &7Le Coffre boutique vous revient"
       - "&7avec son niveau et ses réglages,"
       - "&7le stock aussi. &8&l»"
       - ""
-      - "&7&o(( &e&oCliquez pour fermer le shop &7&o))"
+      - "&7&o(( &e&oCliquez pour retirer le shop &7&o))"
     stock-nom: "&6Ouvrir le stock"
     stock-description:
       - ""
@@ -484,10 +470,10 @@ dialogues:
     bouton-annuler: "&c&lAnnuler"
   fermeture:
     titre: "&7&l« &6&lSkyHand &8&l»"
-    vide: "&fFermer ce shop ? Le Coffre boutique niveau &a{romain} &fvous revient avec ses réglages."
+    vide: "&fRetirer ce shop ? Le Coffre boutique niveau &a{romain} &fvous revient avec ses réglages."
     plein: "&fLe stock contient encore &e{stock} {objet}&f. Tout vous revient avec le Coffre boutique, ce qui ne rentre pas dans votre inventaire arrive dès que vous avez de la place."
-    oui-vide: "&c&lFermer et ramasser"
-    oui-plein: "&c&lTout récupérer et fermer"
+    oui-vide: "&c&lRetirer le shop"
+    oui-plein: "&c&lTout récupérer et retirer"
     non: "&7&lAnnuler"
   recherche-annuaire:
     lignes:

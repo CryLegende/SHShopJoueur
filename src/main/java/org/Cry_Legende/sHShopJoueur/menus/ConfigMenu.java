@@ -26,6 +26,11 @@ public final class ConfigMenu {
     }
 
     public static ConfigMenu lire(ConfigurationSection c, List<String> boutons) {
+        return lire(c, boutons, java.util.Set.of());
+    }
+
+    /** « sansObjet » : boutons qui montrent autre chose qu'un objet du fichier (la fiche du shop montre son objet). */
+    public static ConfigMenu lire(ConfigurationSection c, List<String> boutons, java.util.Set<String> sansObjet) {
         int lignes = c.getInt("lignes");
         if (lignes < 1 || lignes > 6) {
             throw new IllegalArgumentException("lignes doit aller de 1 à 6");
@@ -59,7 +64,7 @@ public final class ConfigMenu {
                     variantes.put(variante, materiau(section.getString(variante), cle + "." + variante));
                 }
             }
-            if (variantes.isEmpty()) {
+            if (variantes.isEmpty() && !sansObjet.contains(bouton)) {
                 throw new IllegalArgumentException(cle + " : aucun objet");
             }
             objets.put(bouton, Map.copyOf(variantes));

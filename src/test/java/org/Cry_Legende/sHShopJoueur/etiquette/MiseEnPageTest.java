@@ -24,6 +24,20 @@ class MiseEnPageTest {
         return s.toString();
     }
 
+    /**
+     * Un prix élevé (« Rachète 15 000 000 ») plus large que le nom : le texte rapetisse jusqu'à ce que la ligne du prix
+     * tienne aussi, sinon son dernier chiffre passe à la ligne (seule la visée, plus large, le remettait en place).
+     */
+    @Test
+    void unPrixLongTientSurSaLigne() {
+        int prix = LARGEURS.largeur("Rachète 15 000 000", false);
+        assertTrue(prix > 96, "le prix doit dépasser la largeur d'un coffre simple pour que l'essai serve : " + prix);
+        MiseEnPage.Resultat r = MISE_EN_PAGE.disposer(blanc("Livre héroïque"), prix);
+        assertTrue(r.largeurMax() >= prix, r.largeurMax() + " < " + prix);
+        assertTrue(r.echelle() < 0.34, String.valueOf(r.echelle()));
+        sansDebordement(r);
+    }
+
     @Test
     void unNomCourtTientSurUneLigne() {
         MiseEnPage.Resultat r = MISE_EN_PAGE.disposer(blanc("Terre ×64"));
