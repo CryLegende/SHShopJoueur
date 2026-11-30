@@ -88,6 +88,10 @@ public final class AnnoncesMigration implements Listener {
             m.envoyer(joueur, m.accord("info.migration.repris", repris), Map.of("n", String.valueOf(repris)));
         }
         for (DepotMigration.Ligne l : lignes) {
+            if ("fusionne".equals(l.raison())) {
+                // pancarte du même objet sur le même coffre : elle fait partie du shop repris
+                continue;
+            }
             Map<String, String> v = Map.of("objet", l.objet() == null ? "?" : l.objet(), "x", String.valueOf(l.panneau().x()),
                     "y", String.valueOf(l.panneau().y()), "z", String.valueOf(l.panneau().z()),
                     "raison", m.brut("info.migration.raisons." + (l.raison() == null ? "autre" : l.raison()), Map.of()));

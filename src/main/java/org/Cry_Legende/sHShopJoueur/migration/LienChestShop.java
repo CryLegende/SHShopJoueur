@@ -82,6 +82,20 @@ final class LienChestShop {
         return uBlock.findConnectedContainer(pancarte);
     }
 
+    /** Toutes les pancartes ChestShop de ce coffre (les deux moitiés d'un coffre double), celle donnée comprise. */
+    static java.util.List<Sign> pancartesDe(Container conteneur, Sign pancarte) {
+        java.util.List<Sign> toutes = new java.util.ArrayList<>();
+        try {
+            toutes.addAll(uBlock.findConnectedShopSigns(conteneur.getInventory().getHolder(false)));
+        } catch (RuntimeException e) {
+            // ChestShop n'a pas su les trouver : la pancarte donnée seule
+        }
+        if (toutes.stream().noneMatch(p -> p.getBlock().equals(pancarte.getBlock()))) {
+            toutes.add(0, pancarte);
+        }
+        return toutes;
+    }
+
     /** UUID d'un joueur par son nom, d'après les comptes de ChestShop (historique), ou null. */
     static UUID uuid(String nom) {
         Account compte = NameManager.getAccount(nom);

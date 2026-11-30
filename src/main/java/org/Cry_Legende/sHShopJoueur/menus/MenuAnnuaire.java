@@ -29,7 +29,7 @@ public final class MenuAnnuaire extends Menu {
     public enum Mode { POPULAIRE, CATEGORIE, RAPIDE, RECHERCHE }
 
     public static final List<String> BOUTONS = List.of("precedent", "suivant", "categories", "chercher", "coffre", "rapide", "retour",
-            "mes-shops");
+            "mes-shops", "tri");
     private static final int PAR_PAGE = 45;
 
     private final SHShopJoueur plugin;
@@ -106,13 +106,19 @@ public final class MenuAnnuaire extends Menu {
         poser(config.caseDe("chercher"), bouton(config.objet("chercher", "objet"), m.texte("menus.annuaire.chercher-nom", Map.of()),
                 m.lignes("menus.annuaire.chercher-description", Map.of())), clic -> chercher());
         poser(config.caseDe("coffre"), bouton(config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
-                this.plugin.stand().description()), clic -> this.plugin.stand().acheter(this.joueur));
+                this.plugin.stand().description()), clic -> this.plugin.stand().demander(this.joueur));
         poser(config.caseDe("mes-shops"), bouton(config.objet("mes-shops", "objet"), m.texte("menus.annuaire.mes-shops-nom", Map.of()),
                 m.lignes("menus.annuaire.mes-shops-description", Map.of())), clic -> {
             this.plugin.settings().sonNavigation().jouer(this.joueur);
             new MenuMesShops(this.plugin, this.joueur).ouvrir(this.joueur);
         });
-        if (this.mode != Mode.POPULAIRE) {
+        if (this.mode == Mode.CATEGORIE) {
+            poser(config.caseDe("retour"), bouton(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
+                    List.of()), clic -> {
+                this.plugin.settings().sonNavigation().jouer(this.joueur);
+                new MenuCategories(this.plugin, this.joueur).ouvrir(this.joueur);
+            });
+        } else if (this.mode != Mode.POPULAIRE) {
             poser(config.caseDe("retour"), bouton(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
                     List.of()), clic -> aller(Mode.POPULAIRE, null, 0));
         }
@@ -125,10 +131,8 @@ public final class MenuAnnuaire extends Menu {
             boolean garde = switch (this.mode) {
                 case CATEGORIE -> this.filtre != null && this.filtre.equals(this.plugin.categories().de(l.identite()));
                 case RAPIDE -> l.meilleureVente() != null || l.meilleurRachat() != null;
-                case RECHERCHE -> {
-                    ItemStack modele = this.plugin.annuaire().modele(l);
-                    yield modele != null && sansAccents(this.plugin.annuaire().nomSimple(l.identite(), modele)).contains(recherche);
-                }
+                case RECHERCHE -> sansAccents(this.plugin.annuaire().nomSimple(l.identite(), () -> this.plugin.annuaire().modele(l)))
+                        .contains(recherche);
                 default -> true;
             };
             if (garde) {
@@ -180,15 +184,14 @@ public final class MenuAnnuaire extends Menu {
 
     private void cliquer(Marche.Ligne ligne, ClickType clic) {
         if (this.mode == Mode.RAPIDE) {
-            Long cible = clic.isRightClick() ? ligne.meilleurRachat() : ligne.meilleureVente();
-            if (cible == null) {
+            java.util.Optional<Shop> cible = this.plugin.annuaire().meilleurPour(this.joueur, ligne.identite(), clic.isRightClick());
+            if (cible.isEmpty()) {
+                this.plugin.messages().envoyer(this.joueur, "erreur.aucun-shop-ouvert");
                 this.plugin.settings().sonRefus().jouer(this.joueur);
                 return;
             }
-            this.plugin.registre().parId(cible).ifPresent(shop -> {
-                this.joueur.closeInventory();
-                this.plugin.teleportation().envoyer(this.joueur, shop);
-            });
+            this.joueur.closeInventory();
+            this.plugin.teleportation().envoyer(this.joueur, cible.get());
             return;
         }
         this.plugin.settings().sonNavigation().jouer(this.joueur);

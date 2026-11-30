@@ -71,6 +71,23 @@ public final class Teleportation {
         return null;
     }
 
+    /** Bloc où les pieds ou la tête ne doivent pas arriver (il blesse, bloque ou emmène ailleurs). */
+    public static boolean dangereux(org.bukkit.Material m) {
+        return switch (m) {
+            case FIRE, SOUL_FIRE, COBWEB, SWEET_BERRY_BUSH, POWDER_SNOW, NETHER_PORTAL, END_PORTAL, END_GATEWAY, WITHER_ROSE,
+                 CAMPFIRE, SOUL_CAMPFIRE, POINTED_DRIPSTONE, LAVA, CACTUS -> true;
+            default -> false;
+        };
+    }
+
+    /** Sol où l'on ne pose pas les pieds. */
+    public static boolean solDangereux(org.bukkit.Material m) {
+        return switch (m) {
+            case MAGMA_BLOCK, CACTUS, CAMPFIRE, SOUL_CAMPFIRE, POINTED_DRIPSTONE, SWEET_BERRY_BUSH -> true;
+            default -> false;
+        };
+    }
+
     private static BlockFace gauche(BlockFace f) {
         return switch (f) {
             case NORTH -> BlockFace.WEST;
@@ -89,39 +106,78 @@ public final class Teleportation {
         }
         Location lieuShop = new Location(monde, shop.bloc().x(), shop.bloc().y(), shop.bloc().z());
         if (!this.plugin.acces().peutVisiter(joueur, lieuShop)) {
-            this.plugin.messages().envoyer(joueur, "erreur.ile-fermee");
-            this.plugin.settings().sonRefus().jouer(joueur);
+            refuser(joueur, "erreur.ile-fermee");
             return;
         }
-        monde.getChunkAtAsync(shop.bloc().x() >> 4, shop.bloc().z() >> 4).thenAccept(chunk ->
+        // le shop et les endroits d'arrivée possibles (jusqu'à 2 blocs autour) : leurs chunks, sans bloquer le serveur
+        java.util.Set<Long> chunks = new java.util.HashSet<>();
+        for (int dx : new int[]{-2, 2}) {
+            for (int dz : new int[]{-2, 2}) {
+                chunks.add(((long) ((shop.bloc().x() + dx) >> 4) << 32) | (((shop.bloc().z() + dz) >> 4) & 0xffffffffL));
+            }
+        }
+        java.util.concurrent.CompletableFuture<?>[] charges = chunks.stream()
+                .map(c -> monde.getChunkAtAsync((int) (c >> 32), (int) (long) c)).toArray(java.util.concurrent.CompletableFuture[]::new);
+        java.util.concurrent.CompletableFuture.allOf(charges).whenComplete((rien, erreur) ->
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
+                    if (!joueur.isOnline()) {
+                        return;
+                    }
+                    if (erreur != null || shop.retire()) {
+                        refuser(joueur, erreur != null ? "erreur.teleportation-ratee" : "erreur.coffre-disparu");
+                        return;
+                    }
+                    if (!this.plugin.acces().peutVisiter(joueur, lieuShop)) {
+                        refuser(joueur, "erreur.ile-fermee");
+                        return;
+                    }
                     Point p = devant(shop.bloc(), shop.face(), new Monde() {
                         @Override
                         public boolean passable(int x, int y, int z) {
                             Block b = monde.getBlockAt(x, y, z);
-                            return b.isPassable() && !b.isLiquid();
+                            return b.isPassable() && !b.isLiquid() && !dangereux(b.getType());
                         }
 
                         @Override
                         public boolean solide(int x, int y, int z) {
-                            return monde.getBlockAt(x, y, z).getType().isSolid();
+                            org.bukkit.Material m = monde.getBlockAt(x, y, z).getType();
+                            return m.isSolid() && !solDangereux(m);
                         }
                     });
                     if (p == null) {
-                        this.plugin.messages().envoyer(joueur, "erreur.pas-de-place-devant");
-                        this.plugin.settings().sonRefus().jouer(joueur);
+                        refuser(joueur, "erreur.pas-de-place-devant");
                         return;
                     }
-                    joueur.teleportAsync(new Location(monde, p.x(), p.y(), p.z(), p.yaw(), 10f)).thenAccept(ok -> {
-                        if (ok) {
-                            this.plugin.getServer().getScheduler().runTaskLater(this.plugin, () -> {
-                                if (joueur.isOnline() && !shop.retire()) {
-                                    this.plugin.settings().sonNavigation().jouer(joueur);
-                                    new MenuBoutique(this.plugin, joueur, shop).ouvrir(joueur);
-                                }
-                            }, 2L);
+                    Location arrivee = new Location(monde, p.x(), p.y(), p.z(), p.yaw(), 10f);
+                    joueur.teleportAsync(arrivee).whenComplete((ok, ex) -> this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
+                        if (ex != null || !Boolean.TRUE.equals(ok)) {
+                            if (joueur.isOnline()) {
+                                refuser(joueur, "erreur.teleportation-ratee");
+                            }
+                            return;
                         }
-                    });
+                        this.plugin.getServer().getScheduler().runTaskLater(this.plugin, () -> arrivee(joueur, shop, arrivee), 2L);
+                    }));
                 }));
+    }
+
+    /** Arrivé devant le shop (et toujours là) : son menu, ou « Mon shop » pour son propriétaire. */
+    private void arrivee(Player joueur, Shop shop, Location arrivee) {
+        if (!joueur.isOnline() || shop.retire() || !joueur.getWorld().equals(arrivee.getWorld())
+                || joueur.getLocation().distanceSquared(arrivee) > 9 || !joueur.hasPermission(org.Cry_Legende.sHShopJoueur.Permissions.USE)) {
+            return;
+        }
+        this.plugin.settings().sonNavigation().jouer(joueur);
+        if (joueur.getUniqueId().equals(shop.proprietaire())) {
+            Block bloc = arrivee.getWorld().getBlockAt(shop.bloc().x(), shop.bloc().y(), shop.bloc().z());
+            new org.Cry_Legende.sHShopJoueur.menus.MenuMonShop(this.plugin, joueur, shop, bloc).ouvrir(joueur);
+        } else {
+            new MenuBoutique(this.plugin, joueur, shop).ouvrir(joueur);
+        }
+    }
+
+    private void refuser(Player joueur, String cle) {
+        this.plugin.messages().envoyer(joueur, cle);
+        this.plugin.settings().sonRefus().jouer(joueur);
     }
 }

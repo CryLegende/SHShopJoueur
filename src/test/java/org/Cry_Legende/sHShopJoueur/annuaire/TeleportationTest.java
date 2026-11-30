@@ -4,6 +4,8 @@ import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.bukkit.block.BlockFace;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -75,5 +77,27 @@ class TeleportationTest {
             }
         };
         assertNull(Teleportation.devant(SHOP, BlockFace.SOUTH, monde));
+    }
+
+    /** On n'arrive pas dans le feu, une toile, un buisson de baies, de la neige poudreuse ou un portail. */
+    @Test
+    void lesBlocsOuOnNArrivePas() {
+        for (org.bukkit.Material m : List.of(org.bukkit.Material.FIRE, org.bukkit.Material.SOUL_FIRE, org.bukkit.Material.COBWEB,
+                org.bukkit.Material.SWEET_BERRY_BUSH, org.bukkit.Material.POWDER_SNOW, org.bukkit.Material.NETHER_PORTAL,
+                org.bukkit.Material.END_PORTAL, org.bukkit.Material.WITHER_ROSE)) {
+            org.junit.jupiter.api.Assertions.assertTrue(Teleportation.dangereux(m), m.name());
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(Teleportation.dangereux(org.bukkit.Material.AIR));
+        org.junit.jupiter.api.Assertions.assertFalse(Teleportation.dangereux(org.bukkit.Material.SHORT_GRASS));
+    }
+
+    /** Ni sur du magma, un cactus, un feu de camp ou une stalagmite. */
+    @Test
+    void lesSolsOuOnNArrivePas() {
+        for (org.bukkit.Material m : List.of(org.bukkit.Material.MAGMA_BLOCK, org.bukkit.Material.CACTUS, org.bukkit.Material.CAMPFIRE,
+                org.bukkit.Material.SOUL_CAMPFIRE, org.bukkit.Material.POINTED_DRIPSTONE)) {
+            org.junit.jupiter.api.Assertions.assertTrue(Teleportation.solDangereux(m), m.name());
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(Teleportation.solDangereux(org.bukkit.Material.STONE));
     }
 }

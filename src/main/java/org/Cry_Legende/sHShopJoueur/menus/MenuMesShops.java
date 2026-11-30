@@ -110,7 +110,7 @@ public final class MenuMesShops extends Menu {
         interrupteur("alertes", r.alertes(), () -> new DepotReglages.Reglages(r.direct(), !r.alertes(), r.resume()));
         interrupteur("resume", r.resume(), () -> new DepotReglages.Reglages(r.direct(), r.alertes(), !r.resume()));
         poser(this.config.caseDe("coffre"), MenuAnnuaire.bouton(this.config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
-                this.plugin.stand().description()), clic -> this.plugin.stand().acheter(this.joueur));
+                this.plugin.stand().description()), clic -> this.plugin.stand().demander(this.joueur));
         poser(this.config.caseDe("retour"), MenuAnnuaire.bouton(this.config.objet("retour", "objet"),
                 m.texte("menus.mes-shops.annuaire-nom", Map.of()), List.of()), clic -> {
             this.plugin.settings().sonNavigation().jouer(this.joueur);

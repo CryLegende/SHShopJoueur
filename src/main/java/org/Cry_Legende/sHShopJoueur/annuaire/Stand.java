@@ -69,21 +69,43 @@ public final class Stand implements Listener {
             this.plugin.settings().sonRefus().jouer(joueur);
             return;
         }
-        if (joueur.getInventory().firstEmpty() < 0) {
+        // le paiement d'abord (il peut libérer une case), puis le coffre ; s'il ne rentre pas, tout est rendu
+        List<ItemStack> payes = new ArrayList<>();
+        for (Map.Entry<Material, Integer> e : prix.objets().entrySet()) {
+            ItemStack paiement = ItemStack.of(e.getKey(), e.getValue());
+            payes.add(paiement);
+            joueur.getInventory().removeItem(paiement.clone());
+        }
+        ItemStack coffre = CoffreBoutique.creer(m, this.plugin.settings(), 1, null, null);
+        if (!joueur.getInventory().addItem(coffre.clone()).isEmpty()) {
+            rendre(joueur, payes);
             m.envoyer(joueur, "erreur.inventaire-plein");
             this.plugin.settings().sonRefus().jouer(joueur);
             return;
         }
         if (prix.centimes() > 0 && !this.plugin.economie().retirer(joueur, prix.centimes())) {
+            joueur.getInventory().removeItem(coffre.clone());
+            rendre(joueur, payes);
             m.envoyer(joueur, "erreur.coffre-prix", Map.of("prix", prix()));
+            this.plugin.settings().sonRefus().jouer(joueur);
             return;
         }
-        for (Map.Entry<Material, Integer> e : prix.objets().entrySet()) {
-            joueur.getInventory().removeItem(ItemStack.of(e.getKey(), e.getValue()));
-        }
-        joueur.getInventory().addItem(CoffreBoutique.creer(m, this.plugin.settings(), 1, null, null));
         m.envoyer(joueur, "succes.coffre-obtenu", Map.of("prix", prix()));
         this.plugin.settings().sonValidation().jouer(joueur);
+    }
+
+    private void rendre(Player joueur, List<ItemStack> objets) {
+        for (ItemStack reste : joueur.getInventory().addItem(objets.toArray(ItemStack[]::new)).values()) {
+            joueur.getWorld().dropItemNaturally(joueur.getLocation(), reste);
+        }
+    }
+
+    /** La confirmation d'achat, la même depuis le stand et depuis les menus. */
+    public void demander(Player joueur) {
+        Messages m = this.plugin.messages();
+        this.plugin.dialogueConfirmation().demander(joueur,
+                List.of(m.texte("dialogues.confirmation.titre", Map.of()), m.texte("menus.stand.question", Map.of("prix", prix()))),
+                m.texte("menus.stand.oui", Map.of()), m.texte("dialogues.confirmation.non", Map.of()), this::acheter, qui -> { });
     }
 
     /** Un bloc du stand ouvre la confirmation d'achat. */
@@ -98,12 +120,7 @@ public final class Stand implements Listener {
         }
         evenement.setCancelled(true);
         Player joueur = evenement.getPlayer();
-        this.plugin.surLeFilDuServeur(() -> {
-            Messages m = this.plugin.messages();
-            this.plugin.dialogueConfirmation().demander(joueur,
-                    List.of(m.texte("dialogues.confirmation.titre", Map.of()), m.texte("menus.stand.question", Map.of("prix", prix()))),
-                    m.texte("menus.stand.oui", Map.of()), m.texte("dialogues.confirmation.non", Map.of()), this::acheter, qui -> { });
-        });
+        this.plugin.surLeFilDuServeur(() -> demander(joueur));
     }
 
     private boolean estDuStand(Block bloc) {

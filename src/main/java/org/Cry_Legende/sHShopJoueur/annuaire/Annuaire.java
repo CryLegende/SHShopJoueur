@@ -74,8 +74,10 @@ public final class Annuaire {
                 vente = shop.prixVente();
                 rachat = shop.prixRachat();
             }
-            boolean venteOuverte = vente >= 0 && (c == null || c.vente().etat() == EtatShop.OUVERT);
-            boolean rachatOuvert = rachat >= 0 && (c == null || c.rachat().etat() == EtatShop.OUVERT);
+            // une île fermée aux visiteurs ne donne pas le meilleur prix (personne d'autre ne peut y aller)
+            boolean ileOuverte = !this.plugin.acces().ileFermee(shop.bloc());
+            boolean venteOuverte = ileOuverte && vente >= 0 && (c == null || c.vente().etat() == EtatShop.OUVERT);
+            boolean rachatOuvert = ileOuverte && rachat >= 0 && (c == null || c.rachat().etat() == EtatShop.OUVERT);
             offres.add(new Marche.Offre(shop.id(), shop.identite(), lot, vente, rachat, venteOuverte, rachatOuvert));
         }
         return Marche.classer(offres, this.stats);
@@ -90,29 +92,92 @@ public final class Annuaire {
         for (Long id : ligne.shops()) {
             Shop shop = this.plugin.registre().parId(id).orElse(null);
             if (shop != null) {
-                return ServiceEchanges.modele(shop);
+                try {
+                    return ServiceEchanges.modele(shop);
+                } catch (RuntimeException e) {
+                    // objet de ce shop illisible : un autre shop de la ligne donne le modèle
+                }
             }
         }
         return null;
     }
 
-    /** Nom utile d'un objet, en couleurs, jamais en italique. */
-    public Component nom(String identite, ItemStack modele) {
-        return this.noms.computeIfAbsent(identite, k -> {
-            FaitsObjet faits = this.plugin.lecteur().faits(modele);
-            Identite id = this.plugin.lecteur().identite(modele);
-            List<Segment> segments = NomUtile.de(faits, this.plugin.nomsFrancais(), id.famille() != null);
-            TextComponent.Builder nom = Component.text();
-            for (Segment s : segments) {
-                Component morceau = Component.text(s.texte(), Composition.couleurPublique(s.couleur()));
-                nom.append(s.gras() ? morceau.decorate(TextDecoration.BOLD) : morceau);
-            }
-            return nom.build().decoration(TextDecoration.ITALIC, false);
-        });
+    /**
+     * Nom utile de l'objet des shops de cette identité (le modèle doit être l'objet d'un shop), retenu pour la suite : un
+     * objet quelconque de la même famille (renommé, en main) ne doit pas le donner à tous.
+     */
+    public Component nom(String identite, ItemStack modeleDuShop) {
+        return this.noms.computeIfAbsent(identite, k -> nomSansCache(modeleDuShop));
     }
 
-    /** Nom utile en texte simple (recherche par nom). */
-    public String nomSimple(String identite, ItemStack modele) {
-        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(nom(identite, modele));
+    /** Nom utile de cet objet-ci, sans rien retenir (objet en main, objet choisi pour un nouveau shop). */
+    public Component nomSansCache(ItemStack objet) {
+        FaitsObjet faits = this.plugin.lecteur().faits(objet);
+        Identite id = this.plugin.lecteur().identite(objet);
+        List<Segment> segments = NomUtile.de(faits, this.plugin.nomsFrancais(), id.famille() != null);
+        TextComponent.Builder nom = Component.text();
+        for (Segment s : segments) {
+            Component morceau = Component.text(s.texte(), Composition.couleurPublique(s.couleur()));
+            nom.append(s.gras() ? morceau.decorate(TextDecoration.BOLD) : morceau);
+        }
+        return nom.build().decoration(TextDecoration.ITALIC, false);
+    }
+
+    /** Nom utile en texte simple (recherche par nom) ; le modèle n'est lu que si le nom n'est pas encore connu. */
+    public String nomSimple(String identite, java.util.function.Supplier<ItemStack> modeleDuShop) {
+        Component nom = this.noms.get(identite);
+        if (nom == null) {
+            ItemStack modele = modeleDuShop.get();
+            if (modele == null) {
+                return "";
+            }
+            nom = nom(identite, modele);
+        }
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(nom);
+    }
+
+    /** Achats aux shops sur 7 jours, tout le serveur (relu toutes les 5 minutes). */
+    public int achatsSemaine() {
+        return this.stats.values().stream().mapToInt(Marche.Stat::achats).sum();
+    }
+
+    /**
+     * Le meilleur shop de cette identité où ce joueur peut aller maintenant : le moins cher pour acheter, le meilleur rachat
+     * pour vendre ; un shop sur une île qui lui est fermée passe au suivant.
+     */
+    public java.util.Optional<Shop> meilleurPour(org.bukkit.entity.Player joueur, String identite, boolean rachat) {
+        List<OrdreShops.Offre> offres = new ArrayList<>();
+        java.util.Map<Long, Shop> parId = new java.util.HashMap<>();
+        for (Shop shop : this.plugin.registre().parIdentite(identite)) {
+            if (shop.retire() || shop.enFermeture() || shop.type() != Shop.Type.JOUEUR) {
+                continue;
+            }
+            Composition.Contenu c = this.plugin.etiquettes().contenu(shop.id());
+            long vente;
+            long prixRachat;
+            int lot;
+            synchronized (shop) {
+                lot = shop.lot();
+                vente = shop.prixVente();
+                prixRachat = shop.prixRachat();
+            }
+            boolean venteOuverte = vente >= 0 && (c == null || c.vente().etat() == EtatShop.OUVERT);
+            boolean rachatOuvert = prixRachat >= 0 && (c == null || c.rachat().etat() == EtatShop.OUVERT);
+            if (rachat ? !rachatOuvert : !venteOuverte) {
+                continue;
+            }
+            parId.put(shop.id(), shop);
+            offres.add(new OrdreShops.Offre(shop.id(), venteOuverte ? org.Cry_Legende.sHShopJoueur.prix.Lots.prixAchat(vente, lot, 1) : -1,
+                    rachatOuvert ? org.Cry_Legende.sHShopJoueur.prix.Lots.prixRachat(prixRachat, lot, 1) : -1));
+        }
+        for (Long id : OrdreShops.trier(offres, rachat)) {
+            Shop shop = parId.get(id);
+            org.bukkit.World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+            if (monde != null && this.plugin.acces().peutVisiter(joueur,
+                    new org.bukkit.Location(monde, shop.bloc().x(), shop.bloc().y(), shop.bloc().z()))) {
+                return java.util.Optional.of(shop);
+            }
+        }
+        return java.util.Optional.empty();
     }
 }

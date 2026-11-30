@@ -190,14 +190,18 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     /** Nom d'un objet dans les messages : le même nom français que les étiquettes et la liste des shops. */
     public String nomObjet(org.bukkit.inventory.ItemStack objet) {
-        return nomObjet(this.lecteur.identite(objet).cle(), objet);
+        if (this.annuaire == null) {
+            return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(objet.effectiveName());
+        }
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                .serialize(this.annuaire.nomSansCache(objet));
     }
 
     private String nomObjet(String identite, org.bukkit.inventory.ItemStack modele) {
         if (this.annuaire == null) {
             return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(modele.effectiveName());
         }
-        return this.annuaire.nomSimple(identite, modele);
+        return this.annuaire.nomSimple(identite, () -> modele);
     }
 
     public org.Cry_Legende.sHShopJoueur.annuaire.Annuaire annuaire() {
@@ -394,6 +398,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 this.messages.envoyer(expediteur, "erreur.console");
                 return true;
             }
+            if (!joueur.hasPermission(Permissions.USE)) {
+                this.messages.envoyer(joueur, "erreur.permission");
+                return true;
+            }
             new org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire(this, joueur,
                     org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire.Mode.POPULAIRE, null, 0).ouvrir(joueur);
             return true;
@@ -401,6 +409,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         getCommand("iteminfo").setExecutor((expediteur, commande, etiquette, arguments) -> {
             if (!(expediteur instanceof org.bukkit.entity.Player joueur)) {
                 this.messages.envoyer(expediteur, "erreur.console");
+                return true;
+            }
+            if (!joueur.hasPermission(Permissions.USE)) {
+                this.messages.envoyer(joueur, "erreur.permission");
                 return true;
             }
             org.bukkit.inventory.ItemStack enMain = joueur.getInventory().getItemInMainHand();
@@ -414,6 +426,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         getCommand("csn").setExecutor((expediteur, commande, etiquette, arguments) -> {
             if (!(expediteur instanceof org.bukkit.entity.Player joueur)) {
                 this.messages.envoyer(expediteur, "erreur.console");
+                return true;
+            }
+            if (!joueur.hasPermission(Permissions.USE)) {
+                this.messages.envoyer(joueur, "erreur.permission");
                 return true;
             }
             org.Cry_Legende.sHShopJoueur.menus.MenuHistorique.ouvrir(this, joueur);

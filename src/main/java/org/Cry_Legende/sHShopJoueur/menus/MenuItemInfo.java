@@ -58,7 +58,8 @@ public final class MenuItemInfo extends Menu {
         }
         ItemStack fiche = modele.clone();
         ItemMeta meta = fiche.getItemMeta();
-        meta.itemName(plugin.annuaire().nom(identite.cle(), modele));
+        ItemStack modeleDuShop = ligne == null ? null : plugin.annuaire().modele(ligne);
+        meta.itemName(modeleDuShop != null ? plugin.annuaire().nom(identite.cle(), modeleDuShop) : plugin.annuaire().nomSansCache(modele));
         meta.customName(null);
         meta.lore(description);
         fiche.setItemMeta(meta);

@@ -44,6 +44,15 @@ public final class AccesIle {
     }
 
     /** Le joueur peut venir sur l'île de ce lieu : île ouverte aux visiteurs (ou il en est membre) et pas banni. */
+    /** Île fermée aux visiteurs à cet endroit (sans SuperiorSkyblock2 : jamais). Sur le fil du serveur. */
+    public boolean ileFermee(org.Cry_Legende.sHShopJoueur.boutique.CleBloc bloc) {
+        if (!this.superiorSkyblock) {
+            return false;
+        }
+        org.bukkit.World monde = org.bukkit.Bukkit.getWorld(bloc.monde());
+        return monde != null && Ssb.fermee(new Location(monde, bloc.x(), bloc.y(), bloc.z()));
+    }
+
     public boolean peutVisiter(Player joueur, Location lieu) {
         if (joueur.hasPermission(Permissions.BYPASS)) {
             return true;
@@ -56,6 +65,11 @@ public final class AccesIle {
 
         private static volatile IslandPrivilege coffres;
         private static volatile IslandPrivilege casser;
+
+        static boolean fermee(Location lieu) {
+            Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);
+            return ile != null && ile.isLocked();
+        }
 
         static boolean visiteAutorisee(Player joueur, Location lieu) {
             Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);

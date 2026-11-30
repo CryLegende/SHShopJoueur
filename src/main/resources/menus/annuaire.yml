@@ -34,6 +34,11 @@ boutons:
   mes-shops:
     case: 50
     objet: WRITABLE_BOOK
+  # Page d'un objet : le moins cher d'abord, ou le meilleur rachat d'abord
+  tri:
+    case: 52
+    objet-achat: EMERALD
+    objet-rachat: GOLD_INGOT
   # Revenir à la liste
   retour:
     case: 46

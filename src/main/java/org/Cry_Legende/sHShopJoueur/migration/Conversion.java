@@ -38,7 +38,9 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +62,8 @@ public final class Conversion implements Listener {
 
     /** Pancartes dont le coffre se convertit : au plus autant dans la file avant de prendre un nouveau chunk. */
     private static final int FILE_MAX = 32;
+    /** Coffres entre les deux étapes en même temps, au plus (leur contenu copié attend l'écriture en base). */
+    private static final int EN_VOL_MAX = 8;
 
     private final SHShopJoueur plugin;
     private final DepotMigration depot;
@@ -187,7 +191,8 @@ public final class Conversion implements Listener {
                 }
             }
         }
-        while (System.nanoTime() < fin && !this.aConvertir.isEmpty()) {
+        // au plus EN_VOL_MAX coffres entre les deux étapes : leurs copies restent en mémoire jusqu'à l'écriture en base
+        while (System.nanoTime() < fin && !this.aConvertir.isEmpty() && this.enVol.get() < EN_VOL_MAX) {
             Block bloc = this.aConvertir.poll();
             try {
                 convertir(bloc);
@@ -195,91 +200,159 @@ public final class Conversion implements Listener {
                 this.plugin.getLogger().log(Level.SEVERE, "Reprise ChestShop : pancarte " + CleBloc.de(bloc) + " laissée après une erreur", e);
             }
         }
-        if (this.aConvertir.isEmpty() && this.enVol.get() == 0) {
-            for (Chunk retenu : this.retenus) {
-                retenu.removePluginChunkTicket(this.plugin);
+        // un chunk se libère dès que plus rien n'y attend (pancarte en file, coffre entre les deux étapes)
+        this.retenus.removeIf(c -> {
+            String monde = c.getWorld().getName();
+            boolean occupe = this.aConvertir.stream().anyMatch(b -> b.getWorld().getName().equals(monde) && b.getX() >> 4 == c.getX()
+                    && b.getZ() >> 4 == c.getZ())
+                    || this.verrous.stream().anyMatch(v -> v.monde().equals(monde) && v.x() >> 4 == c.getX() && v.z() >> 4 == c.getZ());
+            if (!occupe) {
+                c.removePluginChunkTicket(this.plugin);
             }
-            this.retenus.clear();
-            if (this.aCharger.isEmpty() && this.charges.isEmpty() && this.enChargement.get() == 0) {
-                terminer();
-            }
+            return !occupe;
+        });
+        if (this.aConvertir.isEmpty() && this.enVol.get() == 0 && this.aCharger.isEmpty() && this.charges.isEmpty()
+                && this.enChargement.get() == 0) {
+            terminer();
         }
     }
 
+    /**
+     * Sur le fil du serveur, seulement ce qui touche au monde : pancartes du coffre lues par ChestShop, coffre, contenu
+     * copié, pancartes retirées et coffre verrouillé. Les calculs lourds (identités, partage, octets) se font en
+     * arrière-plan : un coffre plein d'objets très chargés ne doit pas retenir le serveur.
+     */
     private void convertir(Block blocPancarte) {
         CleBloc lieu = CleBloc.de(blocPancarte);
-        if (!this.vues.add(lieu) || !(blocPancarte.getState(false) instanceof Sign pancarte) || !LienChestShop.estPancarte(pancarte)) {
-            return;
-        }
-        String sauvee = Pancartes.sauver(pancarte);
-        LienChestShop.Lecture lu = LienChestShop.lire(pancarte);
-        if (lu.raison() != null) {
-            noter(lieu, lu.raison().equals("admin") ? DepotMigration.Etat.INERTE : DepotMigration.Etat.ECHEC, lu.raison(), null,
-                    lu.ligneObjet(), sauvee);
+        if (this.vues.contains(lieu) || !(blocPancarte.getState(false) instanceof Sign pancarte) || !LienChestShop.estPancarte(pancarte)) {
+            this.vues.add(lieu);
             return;
         }
         Container conteneur = LienChestShop.conteneur(pancarte);
+        // toutes les pancartes de ce coffre (une par moitié d'un coffre double) se reprennent ensemble
+        List<Sign> pancartes = conteneur == null ? List.of(pancarte) : LienChestShop.pancartesDe(conteneur, pancarte);
+        Map<Sign, LienChestShop.Lecture> lus = new LinkedHashMap<>();
+        Map<Sign, String> sauvees = new HashMap<>();
+        for (Sign p : pancartes) {
+            if (!this.vues.add(CleBloc.de(p.getBlock()))) {
+                continue;
+            }
+            sauvees.put(p, Pancartes.sauver(p));
+            LienChestShop.Lecture lu = LienChestShop.lire(p);
+            if (lu.raison() != null) {
+                noter(CleBloc.de(p.getBlock()), lu.raison().equals("admin") ? DepotMigration.Etat.INERTE : DepotMigration.Etat.ECHEC,
+                        lu.raison(), null, lu.ligneObjet(), sauvees.get(p));
+            } else {
+                lus.put(p, lu);
+            }
+        }
+        if (lus.isEmpty()) {
+            return;
+        }
+        String refus = null;
+        DepotMigration.Etat etatRefus = DepotMigration.Etat.INERTE;
+        List<Block> moities = List.of();
         if (conteneur == null) {
-            noter(lieu, DepotMigration.Etat.ECHEC, "sans-coffre", lu.proprietaire(), lu.ligneObjet(), sauvee);
+            refus = "sans-coffre";
+            etatRefus = DepotMigration.Etat.ECHEC;
+        } else if (!Blocs.porteShop(conteneur.getBlock().getType())) {
+            refus = "conteneur";
+        } else {
+            moities = moities(conteneur);
+            if (moities.stream().anyMatch(this::coffreAmeliore)) {
+                refus = "coffre-ameliore";
+            } else if (moities.stream().anyMatch(b -> this.verrous.contains(CleBloc.de(b))
+                    || this.plugin.registre().parBloc(CleBloc.de(b)).isPresent())) {
+                refus = "deja-un-shop";
+            }
+        }
+        if (refus != null) {
+            for (Map.Entry<Sign, LienChestShop.Lecture> e : lus.entrySet()) {
+                noter(CleBloc.de(e.getKey().getBlock()), etatRefus, refus, e.getValue().proprietaire(), e.getValue().ligneObjet(),
+                        sauvees.get(e.getKey()));
+            }
             return;
         }
-        Material type = conteneur.getBlock().getType();
-        if (!Blocs.porteShop(type)) {
-            noter(lieu, DepotMigration.Etat.INERTE, "conteneur", lu.proprietaire(), lu.ligneObjet(), sauvee);
-            return;
+        // l'objet du shop : celui du plus grand nombre de pancartes ; parmi elles, le plus petit lot (les gros lots
+        // s'achètent en plusieurs fois) ; une pancarte d'un autre objet reste telle quelle, ses objets vont aux retours
+        Map<String, List<Sign>> parObjet = new LinkedHashMap<>();
+        lus.forEach((p, lu) -> parObjet.computeIfAbsent(lu.ligneObjet(), k -> new ArrayList<>()).add(p));
+        List<Sign> memeObjet = parObjet.values().stream().max(java.util.Comparator.comparingInt(List::size)).orElseThrow();
+        Sign retenue = memeObjet.stream().min(java.util.Comparator.comparingInt(p -> lus.get(p).quantite())).orElseThrow();
+        LienChestShop.Lecture lu = lus.get(retenue);
+        // la ligne du shop se range sous sa pancarte à lui (pas forcément celle qui a lancé la reprise de ce coffre)
+        CleBloc lieuRetenu = CleBloc.de(retenue.getBlock());
+        List<Sign> fondues = memeObjet.stream().filter(p -> p != retenue).toList();
+        for (Map.Entry<Sign, LienChestShop.Lecture> e : lus.entrySet()) {
+            if (!memeObjet.contains(e.getKey())) {
+                noter(CleBloc.de(e.getKey().getBlock()), DepotMigration.Etat.INERTE, "autre-objet", e.getValue().proprietaire(),
+                        e.getValue().ligneObjet(), sauvees.get(e.getKey()));
+            }
         }
-        List<Block> moities = moities(conteneur);
-        if (moities.stream().anyMatch(this::coffreAmeliore)) {
-            noter(lieu, DepotMigration.Etat.INERTE, "coffre-ameliore", lu.proprietaire(), lu.ligneObjet(), sauvee);
-            return;
-        }
-        if (moities.stream().anyMatch(b -> this.verrous.contains(CleBloc.de(b)) || this.plugin.registre().parBloc(CleBloc.de(b)).isPresent())) {
-            noter(lieu, DepotMigration.Etat.INERTE, "deja-un-shop", lu.proprietaire(), lu.ligneObjet(), sauvee);
-            return;
-        }
-        Block principal = principal(blocPancarte, moities);
+        Block principal = principal(retenue.getBlock(), moities);
         Block autre = moities.stream().filter(b -> !b.equals(principal)).findFirst().orElse(null);
         List<Block> blocs = autre == null ? List.of(principal) : List.of(principal, autre);
-        BlockFace face = face(blocPancarte, principal);
+        BlockFace face = face(retenue.getBlock(), principal);
+        Material type = principal.getType();
         int niveau = PanneauChestShop.niveau(autre != null);
         int taille = this.plugin.settings().niveau(niveau).lignes() * 9;
-        String identite = this.plugin.lecteur().identite(lu.objet()).cle();
-        List<ItemStack> cases = Contenus.cases(blocs);
-        Repartition.Resultat<ItemStack> partage = Repartition.repartir(cases,
-                o -> this.plugin.lecteur().identite(o).cle().equals(identite), taille);
         boolean sortieBas = blocs.stream().anyMatch(b -> b.getRelative(BlockFace.DOWN).getType() == Material.HOPPER);
-        DepotMigration.Ecriture ecriture = new DepotMigration.Ecriture(lieu, lu.proprietaire(), CleBloc.de(principal),
-                autre == null ? null : CleBloc.de(autre), face, type, lu.objet().serializeAsBytes(), identite, lu.quantite(), lu.vente(),
-                lu.rachat(), niveau, sortieBas, Contenus.octets(partage.stock()),
-                partage.retours().isEmpty() ? null : Contenus.octets(partage.retours()), lu.ligneObjet(), Contenus.empreinte(cases),
-                Contenus.objets(cases), Contenus.objets(partage.stock()), Contenus.objets(partage.retours()), sauvee);
+        List<ItemStack> cases = Contenus.cases(blocs);
+        ItemStack objet = lu.objet();
+        String sauvee = sauvees.get(retenue);
         // plus d'échange ChestShop, plus d'entonnoir ni d'ouverture sur ce coffre jusqu'à la fin
         for (Block b : blocs) {
             this.verrous.add(CleBloc.de(b));
         }
-        blocPancarte.setType(Material.AIR, false);
+        List<Block> pancartesRetirees = new ArrayList<>();
+        pancartesRetirees.add(retenue.getBlock());
+        fondues.forEach(p -> pancartesRetirees.add(p.getBlock()));
+        Map<Block, String> etatsPancartes = new HashMap<>();
+        etatsPancartes.put(retenue.getBlock(), sauvee);
+        fondues.forEach(p -> etatsPancartes.put(p.getBlock(), sauvees.get(p)));
+        for (Block p : pancartesRetirees) {
+            p.setType(Material.AIR, false);
+        }
         this.enVol.incrementAndGet();
         this.plugin.arrierePlan().execute(() -> {
             long id;
+            DepotMigration.Ecriture ecriture;
             try {
+                String identite = this.plugin.lecteur().identite(objet).cle();
+                Repartition.Resultat<ItemStack> partage = Repartition.repartir(cases,
+                        o -> this.plugin.lecteur().identite(o).cle().equals(identite), taille);
+                ecriture = new DepotMigration.Ecriture(lieuRetenu, lu.proprietaire(), CleBloc.de(principal),
+                        autre == null ? null : CleBloc.de(autre), face, type, objet.serializeAsBytes(), identite, lu.quantite(), lu.vente(),
+                        lu.rachat(), niveau, sortieBas, Contenus.octets(partage.stock()),
+                        partage.retours().isEmpty() ? null : Contenus.octets(partage.retours()), lu.ligneObjet(), Contenus.empreinte(cases),
+                        Contenus.objets(cases), Contenus.objets(partage.stock()), Contenus.objets(partage.retours()), sauvee);
                 id = this.depot.ecrire(ecriture);
+                for (Sign p : fondues) {
+                    this.depot.noter(CleBloc.de(p.getBlock()), DepotMigration.Etat.INERTE, "fusionne", lu.proprietaire(),
+                            lus.get(p).ligneObjet(), etatsPancartes.get(p.getBlock()));
+                }
             } catch (Exception e) {
-                this.plugin.getLogger().log(Level.SEVERE, "Reprise ChestShop : " + lieu + " pas écrite, pancarte remise", e);
+                this.plugin.getLogger().log(Level.SEVERE, "Reprise ChestShop : " + lieuRetenu + " pas écrite, pancartes remises", e);
                 this.plugin.surLeFilDuServeur(() -> {
-                    Pancartes.remettre(blocPancarte, sauvee);
+                    etatsPancartes.forEach((p, etat) -> {
+                        if (etat != null) {
+                            Pancartes.remettre(p, etat);
+                        }
+                    });
                     deverrouiller(blocs);
                     this.enVol.decrementAndGet();
-                    noter(lieu, DepotMigration.Etat.ECHEC, "base", lu.proprietaire(), lu.ligneObjet(), sauvee);
+                    noter(lieuRetenu, DepotMigration.Etat.ECHEC, "base", lu.proprietaire(), lu.ligneObjet(), sauvee);
                 });
                 return;
             }
-            this.plugin.surLeFilDuServeur(() -> finir(id, ecriture, blocs));
+            this.comptes.get(DepotMigration.Etat.INERTE).addAndGet(fondues.size());
+            this.plugin.surLeFilDuServeur(() -> finir(id, ecriture, blocs, cases));
         });
     }
 
-    /** Seconde étape, sur le fil du serveur : le coffre n'a pas bougé, il se vide et le shop est fini. */
-    private void finir(long id, DepotMigration.Ecriture e, List<Block> blocs) {
-        boolean pareil = Contenus.empreinte(Contenus.cases(blocs)).equals(e.empreinte());
+    /** Seconde étape, sur le fil du serveur : le coffre n'a pas bougé (case par case), il se vide et le shop est fini. */
+    private void finir(long id, DepotMigration.Ecriture e, List<Block> blocs, List<ItemStack> avant) {
+        boolean pareil = avant.equals(Contenus.cases(blocs));
         if (pareil) {
             Contenus.vider(blocs);
         }

@@ -127,6 +127,11 @@ public final class Registre {
         return shops == null ? List.of() : List.copyOf(shops);
     }
 
+    /** Nombre de shops, sans copie. */
+    public int taille() {
+        return this.parId.size();
+    }
+
     public Collection<Shop> tous() {
         return List.copyOf(this.parId.values());
     }
