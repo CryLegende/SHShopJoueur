@@ -134,7 +134,9 @@ public final class PontEntonnoirs implements Listener {
             return;
         }
         long id = guichet.stock().shopId();
-        // l'objet n'a pas encore bougé : le stock se marque (étiquette, enregistrement) au tick suivant, une fois par shop
+        // à enregistrer tout de suite : un arrêt du serveur avant le tick suivant ne perd ni ne double ce qui bouge
+        this.plugin.stocks().marquerAEnregistrer(id);
+        // l'objet n'a pas encore bougé : étiquette et menus se redessinent au tick suivant, une fois par shop
         if (this.aMarquer.add(id)) {
             this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                 this.aMarquer.remove(id);

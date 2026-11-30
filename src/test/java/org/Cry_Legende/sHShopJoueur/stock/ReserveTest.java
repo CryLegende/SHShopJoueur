@@ -145,6 +145,21 @@ class ReserveTest {
         assertEquals(18, r.total());
     }
 
+    /** Sans identité (menu de la réserve), tout se retire, même une variante d'une autre identité après une relecture. */
+    @Test
+    void sansIdentiteToutSeRetire() {
+        Reserve<String> r = new Reserve<>(1000);
+        cleA(r, 10);
+        terre(r, 5);
+        assertEquals(List.of(new Pile("exact-terre", "id-terre", 5, 64), new Pile("exact-cle-a", "id-cle", 10, 64)),
+                r.ordreDeRetrait(null));
+        List<Reserve.Ligne<String>> pris = r.retirer(null, 7);
+        assertEquals("terre", pris.get(0).exemplaire());
+        assertEquals(5, pris.get(0).quantite());
+        assertEquals(2, pris.get(1).quantite());
+        assertEquals(8, r.total());
+    }
+
     @Test
     void uneQuantiteNulleOuNegativeNeChangeRien() {
         Reserve<String> r = new Reserve<>(100);

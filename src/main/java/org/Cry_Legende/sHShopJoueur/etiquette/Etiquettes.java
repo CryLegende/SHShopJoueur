@@ -67,10 +67,15 @@ public final class Etiquettes implements Listener {
     private static final class Vue {
         final int id;
         final UUID uuid;
+        /** Version de tous : sans les points de niveau. */
         volatile Object apparition;
         volatile Object retrait;
         volatile Object donnees;
         volatile Component texte;
+        /** Version des membres de l'île : avec les points de niveau. */
+        volatile Object apparitionMembre;
+        volatile Object donneesMembre;
+        volatile Component texteMembre;
         volatile Composition.Contenu contenu;
         volatile Placement placement;
         volatile float echelle;
@@ -143,7 +148,9 @@ public final class Etiquettes implements Listener {
         }
         Vue vue = construire(shop);
         if (vue != null) {
-            envoyerAuxSpectateurs(shop, vue.apparition);
+            for (Player joueur : spectateurs(shop)) {
+                envoyer(joueur, apparition(joueur, shop, vue));
+            }
         }
     }
 
@@ -194,7 +201,7 @@ public final class Etiquettes implements Listener {
         for (Attente attente : this.plugin.coffresEnAttente().dansChunk(cleChunk)) {
             Vue vue = this.vuesAttente.get(attente.bloc());
             if (vue != null && vue.apparition != null) {
-                envoyer(joueur, vue.apparition);
+                envoyer(joueur, apparitionAttente(joueur, attente, vue));
             } else {
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                     // un coffre cassé ou réglé pendant un arrêt : l'attente est oubliée
@@ -204,7 +211,7 @@ public final class Etiquettes implements Listener {
                     Vue construite = this.vuesAttente.containsKey(attente.bloc()) ? this.vuesAttente.get(attente.bloc())
                             : construireAttente(attente);
                     if (construite != null && joueur.isOnline()) {
-                        envoyer(joueur, construite.apparition);
+                        envoyer(joueur, apparitionAttente(joueur, attente, construite));
                     }
                 });
             }
@@ -213,12 +220,12 @@ public final class Etiquettes implements Listener {
         for (Shop shop : shops) {
             Vue vue = this.vues.get(shop.id());
             if (vue != null && vue.apparition != null) {
-                envoyer(joueur, vue.apparition);
+                envoyer(joueur, apparition(joueur, shop, vue));
             } else {
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                     Vue construite = this.vues.containsKey(shop.id()) ? this.vues.get(shop.id()) : construire(shop);
                     if (construite != null && joueur.isOnline()) {
-                        envoyer(joueur, construite.apparition);
+                        envoyer(joueur, apparition(joueur, shop, construite));
                     }
                 });
             }
@@ -277,6 +284,7 @@ public final class Etiquettes implements Listener {
             this.plugin.registre().parId(id).ifPresent(shop -> {
                 Vue ancienne = this.vues.get(id);
                 Component avant = ancienne == null ? null : ancienne.texte;
+                Component avantMembre = ancienne == null ? null : ancienne.texteMembre;
                 Placement placementAvant = ancienne == null ? null : ancienne.placement;
                 float echelleAvant = ancienne == null ? 0 : ancienne.echelle;
                 Vue vue = construire(shop);
@@ -285,11 +293,13 @@ public final class Etiquettes implements Listener {
                 }
                 boolean deplacee = placementAvant != null && !placementAvant.equals(vue.placement);
                 if (deplacee || echelleAvant != vue.echelle || avant == null) {
-                    envoyerAuxSpectateurs(shop, vue.apparition);
-                } else if (!vue.texte.equals(avant)) {
+                    for (Player joueur : spectateurs(shop)) {
+                        envoyer(joueur, apparition(joueur, shop, vue));
+                    }
+                } else if (!vue.texte.equals(avant) || !java.util.Objects.equals(vue.texteMembre, avantMembre)) {
                     for (Player joueur : spectateurs(shop)) {
                         Long vise = this.visees.get(joueur.getUniqueId());
-                        envoyer(joueur, vise != null && vise == id ? donneesVisee(joueur, shop, vue) : vue.donnees);
+                        envoyer(joueur, vise != null && vise == id ? donneesVisee(joueur, shop, vue) : donnees(joueur, shop, vue));
                     }
                 }
             });
@@ -322,7 +332,8 @@ public final class Etiquettes implements Listener {
                 this.visees.remove(id);
                 Vue vue = this.vues.get(avant);
                 if (vue != null && vue.donnees != null) {
-                    envoyer(joueur, vue.donnees);
+                    Optional<Shop> quitte = this.plugin.registre().parId(avant);
+                    envoyer(joueur, quitte.isPresent() ? donnees(joueur, quitte.get(), vue) : vue.donnees);
                 }
             }
             if (maintenant != null) {
@@ -375,7 +386,9 @@ public final class Etiquettes implements Listener {
             MiseEnPage.Resultat page = miseEnPage.disposer(nom(shop), largeurPrix);
             contenu = new Composition.Contenu(contenu.niveau(), contenu.niveauMaximum(), contenu.icone(), page.lignes(),
                     contenu.vente(), contenu.rachat());
-            Component texte = Composition.etiquette(contenu, this.plugin.textesEtiquettes());
+            // deux versions : les points de niveau pour les membres de l'île, sans eux pour tous les autres
+            Component texte = Composition.etiquette(contenu, this.plugin.textesEtiquettes(), false);
+            Component texteMembre = Composition.etiquette(contenu, this.plugin.textesEtiquettes(), true);
             Placement placement = Placement.de(shop.bloc(), shop.bloc2(), shop.face(), shop.conteneur());
             World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
             if (monde == null) {
@@ -383,12 +396,17 @@ public final class Etiquettes implements Listener {
             }
             Vue ancienne = this.vues.get(shop.id());
             TextDisplay entite = entite(monde, placement, texte, (float) page.echelle(), page.largeurMax() + 4);
+            TextDisplay entiteMembre = entite(monde, placement, texteMembre, (float) page.echelle(), page.largeurMax() + 4);
             Vue vue = ancienne != null ? ancienne : new Vue(entite.getEntityId(), entite.getUniqueId());
             vue.apparition = this.paquets.apparition(entite, vue.id, vue.uuid, placement.x(), placement.y(), placement.z(),
                     placement.yaw(), 0f);
+            vue.apparitionMembre = this.paquets.apparition(entiteMembre, vue.id, vue.uuid, placement.x(), placement.y(),
+                    placement.z(), placement.yaw(), 0f);
             vue.donnees = this.paquets.donnees(entite, vue.id);
+            vue.donneesMembre = this.paquets.donnees(entiteMembre, vue.id);
             vue.retrait = this.paquets.retrait(vue.id);
             vue.texte = texte;
+            vue.texteMembre = texteMembre;
             vue.contenu = contenu;
             vue.placement = placement;
             vue.echelle = (float) page.echelle();
@@ -434,13 +452,37 @@ public final class Etiquettes implements Listener {
                 role == Composition.Role.CLIENT && vente < 0 ? -1 : enStock, capacite, rachats, limite,
                 lot > 1 && vente >= 0 ? Lots.prixAchat(vente, lot, 1) : -1, lot > 1 && rachat >= 0 ? Lots.prixRachat(rachat, lot, 1) : -1,
                 role);
-        Component texte = Composition.visee(vue.contenu, details, this.plugin.textesEtiquettes());
+        Component texte = Composition.visee(vue.contenu, details, this.plugin.textesEtiquettes(),
+                voitLaJauge(joueur, shop.bloc(), shop.proprietaire()));
         World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
         if (monde == null) {
             return vue.donnees;
         }
         // largeur doublée pour la visée ; jamais 200, la valeur par défaut du jeu, qui ne serait pas envoyée au client
         return this.paquets.donnees(entite(monde, vue.placement, texte, vue.echelle, vue.largeurLigne * 2 + 1), vue.id);
+    }
+
+    /** Les points de niveau d'un Coffre boutique : pour son propriétaire et les membres de l'île où il est posé. */
+    private boolean voitLaJauge(Player joueur, CleBloc bloc, UUID proprietaire) {
+        if (joueur.getUniqueId().equals(proprietaire)) {
+            return true;
+        }
+        World monde = this.plugin.getServer().getWorld(bloc.monde());
+        return monde != null && this.plugin.acces() != null
+                && this.plugin.acces().membre(joueur, new Location(monde, bloc.x(), bloc.y(), bloc.z()));
+    }
+
+    private Object apparition(Player joueur, Shop shop, Vue vue) {
+        return voitLaJauge(joueur, shop.bloc(), shop.proprietaire()) && vue.apparitionMembre != null ? vue.apparitionMembre : vue.apparition;
+    }
+
+    private Object donnees(Player joueur, Shop shop, Vue vue) {
+        return voitLaJauge(joueur, shop.bloc(), shop.proprietaire()) && vue.donneesMembre != null ? vue.donneesMembre : vue.donnees;
+    }
+
+    private Object apparitionAttente(Player joueur, Attente attente, Vue vue) {
+        return voitLaJauge(joueur, attente.bloc(), attente.proprietaire()) && vue.apparitionMembre != null
+                ? vue.apparitionMembre : vue.apparition;
     }
 
     /** Propriétaire, membre de l'île qui gère le shop, ou client (le staff voit le shop comme un client). */
@@ -570,7 +612,7 @@ public final class Etiquettes implements Listener {
         Vue vue = construireAttente(attente);
         if (vue != null) {
             for (Player joueur : spectateurs(attente.bloc())) {
-                envoyer(joueur, vue.apparition);
+                envoyer(joueur, apparitionAttente(joueur, attente, vue));
             }
         }
     }
@@ -589,7 +631,9 @@ public final class Etiquettes implements Listener {
         try {
             Settings settings = this.plugin.settings();
             Component texte = Composition.attente(settings.niveau(attente.niveau()), settings.niveauMaximum(),
-                    this.plugin.textesEtiquettes());
+                    this.plugin.textesEtiquettes(), false);
+            Component texteMembre = Composition.attente(settings.niveau(attente.niveau()), settings.niveauMaximum(),
+                    this.plugin.textesEtiquettes(), true);
             Placement placement = Placement.de(attente.bloc(), null, attente.face());
             World monde = this.plugin.getServer().getWorld(attente.bloc().monde());
             if (monde == null) {
@@ -598,12 +642,17 @@ public final class Etiquettes implements Listener {
             Vue ancienne = this.vuesAttente.get(attente.bloc());
             float echelle = (float) settings.echelle();
             TextDisplay entite = entite(monde, placement, texte, echelle, LARGEUR_SIMPLE + 4);
+            TextDisplay entiteMembre = entite(monde, placement, texteMembre, echelle, LARGEUR_SIMPLE + 4);
             Vue vue = ancienne != null ? ancienne : new Vue(entite.getEntityId(), entite.getUniqueId());
             vue.apparition = this.paquets.apparition(entite, vue.id, vue.uuid, placement.x(), placement.y(), placement.z(),
                     placement.yaw(), 0f);
+            vue.apparitionMembre = this.paquets.apparition(entiteMembre, vue.id, vue.uuid, placement.x(), placement.y(),
+                    placement.z(), placement.yaw(), 0f);
             vue.donnees = this.paquets.donnees(entite, vue.id);
+            vue.donneesMembre = this.paquets.donnees(entiteMembre, vue.id);
             vue.retrait = this.paquets.retrait(vue.id);
             vue.texte = texte;
+            vue.texteMembre = texteMembre;
             vue.placement = placement;
             vue.echelle = echelle;
             vue.largeurLigne = LARGEUR_SIMPLE + 4;

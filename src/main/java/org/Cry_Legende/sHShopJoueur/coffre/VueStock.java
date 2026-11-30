@@ -37,6 +37,11 @@ public final class VueStock implements Listener {
             this.plugin.messages().envoyer(joueur, "erreur.coffre-disparu");
             return null;
         }
+        // rouverte plus tard (fenêtre « Retirer un nombre précis ») : le droit et la distance sont revus
+        if (!MenuReserve.peutManier(this.plugin, joueur, shop, bloc)) {
+            this.plugin.messages().envoyer(joueur, "erreur.reserve-acces");
+            return null;
+        }
         MenuReserve menu = new MenuReserve(this.plugin, joueur, shop, bloc);
         this.ouverts.computeIfAbsent(shop.id(), id -> ConcurrentHashMap.newKeySet()).add(menu);
         menu.ouvrir(joueur);

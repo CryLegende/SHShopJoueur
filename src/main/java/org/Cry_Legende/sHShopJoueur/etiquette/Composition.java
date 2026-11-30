@@ -65,8 +65,16 @@ public final class Composition {
     }
 
     public static Component etiquette(Contenu c, Textes t) {
+        return etiquette(c, t, true);
+    }
+
+    /**
+     * « jauge » : les points du niveau, montrés aux seuls membres de l'île ; sans eux la première ligne reste vide, à la
+     * même hauteur que les étiquettes voisines.
+     */
+    public static Component etiquette(Contenu c, Textes t, boolean jauge) {
         TextComponent.Builder texte = Component.text();
-        texte.append(jauge(c.niveau(), c.niveauMaximum()));
+        texte.append(jauge ? jauge(c.niveau(), c.niveauMaximum()) : Component.text(" "));
         texte.append(Component.newline()).append(Component.text(" "));
         texte.append(Component.newline());
         if (c.icone() != null) {
@@ -83,6 +91,11 @@ public final class Composition {
     }
 
     public static Component visee(Contenu c, Details d, Textes t) {
+        return visee(c, d, t, true);
+    }
+
+    /** La visée de ce joueur ; « jauge » comme pour l'étiquette (membres de l'île seulement). */
+    public static Component visee(Contenu c, Details d, Textes t, boolean jauge) {
         TextComponent.Builder texte = Component.text();
         Visee visee = d.role() == Role.CLIENT ? t.client() : t.gerant();
         Map<String, String> v = Map.of("proprietaire", d.proprietaire(), "stock", insecable(Prix.ecrireEntier(Math.max(0, d.stock()))),
@@ -111,7 +124,7 @@ public final class Composition {
         // deux lignes vides au-dessus de la jauge : le loquet monte jusque-là, il ne cache aucune ligne de la visée
         texte.append(Component.text(" ")).append(Component.newline());
         texte.append(Component.text(" ")).append(Component.newline());
-        return texte.append(etiquette(c, t)).build();
+        return texte.append(etiquette(c, t, jauge)).build();
     }
 
     /** Le texte des lignes de vente et de rachat (ou de leur état), pour mesurer leur largeur. */
@@ -146,8 +159,13 @@ public final class Composition {
      * lignes comme un shop.
      */
     public static Component attente(Settings.Niveau niveau, int niveauMaximum, Textes t) {
+        return attente(niveau, niveauMaximum, t, true);
+    }
+
+    /** Un Coffre boutique pas encore réglé ; « jauge » comme pour l'étiquette d'un shop. */
+    public static Component attente(Settings.Niveau niveau, int niveauMaximum, Textes t, boolean jauge) {
         TextComponent.Builder texte = Component.text();
-        texte.append(jauge(niveau, niveauMaximum));
+        texte.append(jauge ? jauge(niveau, niveauMaximum) : Component.text(" "));
         texte.append(Component.newline()).append(Component.text(" "));
         for (int i = 0; i < 4; i++) {
             texte.append(Component.newline());

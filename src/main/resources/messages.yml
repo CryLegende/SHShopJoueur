@@ -134,6 +134,7 @@ erreur:
   niveau-argent: "&7Il vous manque &c{manque} SHCoins &7pour ce niveau."
   stock-autre-objet: "&7Cette réserve ne prend que des &c{objet}&7."
   reserve-pleine: "&7La réserve est &cpleine&7, retirez des objets ou améliorez le Coffre boutique."
+  reserve-acces: "&7Vous ne pouvez plus ouvrir cette réserve &c(trop loin du coffre, ou plus le droit)&7."
   reserve-vide: "&7La réserve est &cvide&7."
   rien-a-deposer: "&7Vous n'avez pas de &c{objet} &7sur vous."
   reserve-nombre-invalide: "&c« {texte} » &7n'est pas un nombre d'objets (exemple : 64, 500 ou 2k)."

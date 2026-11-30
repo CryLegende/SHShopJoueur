@@ -158,13 +158,20 @@ public final class Stock {
         return Math.max(0, this.reserve.capacite() - total);
     }
 
-    /** Les variantes de cette identité dans l'ordre où « retirer » les prend (la réserve, puis la sortie). */
+    /**
+     * Les variantes de cette identité (null : toutes, menu de la réserve) dans l'ordre où « retirer » les prend : la
+     * réserve, puis la sortie.
+     */
     public synchronized List<Pile> ordreDeRetrait(String identite) {
         rentrer();
         List<Pile> ordre = new ArrayList<>(this.reserve.ordreDeRetrait(identite));
         for (ItemStack objet : this.sortie.getContents()) {
-            if (objet != null && !objet.isEmpty() && this.lecteur.identite(objet).cle().equals(identite)) {
-                ordre.add(new Pile(this.lecteur.exacte(objet), identite, objet.getAmount(), objet.getMaxStackSize()));
+            if (objet == null || objet.isEmpty()) {
+                continue;
+            }
+            String sienne = this.lecteur.identite(objet).cle();
+            if (identite == null || sienne.equals(identite)) {
+                ordre.add(new Pile(this.lecteur.exacte(objet), sienne, objet.getAmount(), objet.getMaxStackSize()));
             }
         }
         return ordre;
@@ -176,13 +183,16 @@ public final class Stock {
         return vue().lignes();
     }
 
-    /** Retire jusqu'à « quantite » objets de cette identité, en piles pleines au plus (dernières variantes d'abord). */
+    /**
+     * Retire jusqu'à « quantite » objets de cette identité (null : toutes, menu de la réserve), en piles pleines au plus,
+     * dernières variantes d'abord.
+     */
     public synchronized List<ItemStack> retirer(String identite, int quantite) {
         rentrer();
         List<ItemStack> pris = enPiles(this.reserve.retirer(identite, quantite));
         int reste = quantite - quantite(pris);
         if (reste > 0) {
-            pris.addAll(prendreEnSortie(reste, objet -> this.lecteur.identite(objet).cle().equals(identite)));
+            pris.addAll(prendreEnSortie(reste, objet -> identite == null || this.lecteur.identite(objet).cle().equals(identite)));
         }
         return pris;
     }

@@ -31,6 +31,8 @@ import java.util.stream.IntStream;
 public final class MenuReserve extends Menu {
 
     private static final int TOUT = Integer.MAX_VALUE;
+    /** Distance au coffre au-delà de laquelle la réserve ne se manie plus (blocs). */
+    private static final double PORTEE = 8.0;
 
     private final SHShopJoueur plugin;
     private final Player joueur;
@@ -44,6 +46,7 @@ public final class MenuReserve extends Menu {
         this.joueur = joueur;
         this.shop = shop;
         this.bloc = bloc;
+        nombresReels();
         construire();
     }
 
@@ -120,9 +123,12 @@ public final class MenuReserve extends Menu {
                 clic -> demanderNombre());
     }
 
-    /** L'objet d'une variante tel qu'il est (nom, description, enchantements), avec ce qu'il en reste sous sa description. */
+    /**
+     * L'objet d'une variante tel qu'il est (nom, description, enchantements), avec son vrai nombre (au-delà de 64 aussi)
+     * et ce qu'il en reste sous sa description.
+     */
     private static ItemStack vitrine(Reserve.Ligne<ItemStack> ligne, Messages m) {
-        ItemStack vitrine = ligne.exemplaire().asQuantity(Math.max(1, Math.min(ligne.quantite(), ligne.max())));
+        ItemStack vitrine = ligne.exemplaire().asQuantity(Math.max(1, ligne.quantite()));
         ItemMeta meta = vitrine.getItemMeta();
         List<Component> description = new ArrayList<>();
         if (meta.hasLore() && meta.lore() != null) {
@@ -157,7 +163,23 @@ public final class MenuReserve extends Menu {
             this.plugin.messages().envoyer(this.joueur, "erreur.coffre-disparu");
             return false;
         }
+        // un membre retiré de l'île, ou parti loin du coffre, ne manie plus la réserve
+        if (!peutManier(this.plugin, this.joueur, this.shop, this.bloc)) {
+            this.plugin.settings().sonRefus().jouer(this.joueur);
+            this.joueur.closeInventory();
+            this.plugin.messages().envoyer(this.joueur, "erreur.reserve-acces");
+            return false;
+        }
         return true;
+    }
+
+    /** Le joueur gère ce shop (propriétaire, membre de l'île avec les coffres, staff) et se tient près du coffre. */
+    public static boolean peutManier(SHShopJoueur plugin, Player joueur, Shop shop, Block bloc) {
+        org.bukkit.Location centre = bloc.getLocation().add(0.5, 0.5, 0.5);
+        if (!joueur.getWorld().equals(centre.getWorld()) || joueur.getLocation().distanceSquared(centre) > PORTEE * PORTEE) {
+            return false;
+        }
+        return plugin.acces() != null && plugin.acces().peutOuvrirLeStock(joueur, shop, bloc.getLocation());
     }
 
     /** Dépose les objets du shop de ces cases de l'inventaire du joueur, tant que la réserve a de la place. */
@@ -215,7 +237,7 @@ public final class MenuReserve extends Menu {
     private void retirerUnePile() {
         List<Pile> ordre;
         synchronized (this.shop) {
-            ordre = this.plugin.stocks().stock(this.shop).ordreDeRetrait(this.shop.identite());
+            ordre = this.plugin.stocks().stock(this.shop).ordreDeRetrait(null);
         }
         retirer(ordre.isEmpty() ? 1 : ordre.getFirst().max(), ordre.isEmpty() ? null : ordre.getFirst().exacte());
     }
@@ -234,13 +256,14 @@ public final class MenuReserve extends Menu {
         boolean vide;
         synchronized (this.shop) {
             Stock stock = this.plugin.stocks().stock(this.shop);
-            List<Pile> ordre = stock.ordreDeRetrait(this.shop.identite()).stream()
+            // toutes les variantes, même celles qu'une relecture des règles d'objets a changées d'identité
+            List<Pile> ordre = stock.ordreDeRetrait(null).stream()
                     .filter(p -> exacte == null || p.exacte().equals(exacte)).toList();
             vide = ordre.isEmpty();
             rentrent = this.plugin.echanges().placeChez(this.joueur, ordre);
             int n = Math.min(demande, rentrent);
             if (n > 0) {
-                List<ItemStack> pris = exacte == null ? stock.retirer(this.shop.identite(), n) : stock.retirerExacte(exacte, n);
+                List<ItemStack> pris = exacte == null ? stock.retirer(null, n) : stock.retirerExacte(exacte, n);
                 List<ItemStack> refuses = new ArrayList<>();
                 for (ItemStack objet : pris) {
                     retires += objet.getAmount();
@@ -276,8 +299,8 @@ public final class MenuReserve extends Menu {
         int place;
         synchronized (this.shop) {
             Stock s = this.plugin.stocks().stock(this.shop);
-            stock = s.compter(this.shop.identite());
-            place = this.plugin.echanges().placeChez(this.joueur, s.ordreDeRetrait(this.shop.identite()));
+            stock = s.total();
+            place = this.plugin.echanges().placeChez(this.joueur, s.ordreDeRetrait(null));
         }
         Map<String, String> v = Map.of("stock", Prix.ecrireEntier(stock), "place", Prix.ecrireEntier(place));
         this.joueur.closeInventory();

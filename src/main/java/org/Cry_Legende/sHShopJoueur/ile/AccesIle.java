@@ -39,6 +39,11 @@ public final class AccesIle {
         return this.superiorSkyblock && Ssb.membreAvecCoffres(joueur, lieu);
     }
 
+    /** Membre de l'île de ce lieu (son chef compris) : il voit les points de niveau des Coffres boutique posés là. */
+    public boolean membre(Player joueur, Location lieu) {
+        return this.superiorSkyblock && Ssb.membre(joueur, lieu);
+    }
+
     /**
      * Le chef d'île (membre avec le droit de casser) peut retirer le shop d'un joueur qui n'est plus membre ni coop de
      * l'île où le shop est posé.
@@ -113,6 +118,15 @@ public final class AccesIle {
                 casser = privilege;
             }
             return ile.hasPermission(chef, privilege);
+        }
+
+        static boolean membre(Player joueur, Location lieu) {
+            Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);
+            if (ile == null) {
+                return false;
+            }
+            SuperiorPlayer membre = SuperiorSkyblockAPI.getPlayer(joueur);
+            return membre != null && ile.isMember(membre);
         }
 
         static boolean membreAvecCoffres(Player joueur, Location lieu) {

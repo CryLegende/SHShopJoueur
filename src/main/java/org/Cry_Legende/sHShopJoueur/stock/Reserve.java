@@ -95,9 +95,9 @@ public final class Reserve<T> {
         this.total += quantite;
     }
 
-    /** Retire jusqu'à « quantite » objets de cette identité, dernières variantes arrivées d'abord. */
+    /** Retire jusqu'à « quantite » objets de cette identité (null : toutes), dernières variantes arrivées d'abord. */
     public List<Ligne<T>> retirer(String identite, int quantite) {
-        return prendre(quantite, ligne -> ligne.identite().equals(identite));
+        return prendre(quantite, ligne -> identite == null || ligne.identite().equals(identite));
     }
 
     /** Retire jusqu'à « quantite » objets de cette variante précise. */
@@ -126,12 +126,12 @@ public final class Reserve<T> {
         return pris;
     }
 
-    /** Les variantes de cette identité dans l'ordre où « retirer » les prend, pour les calculs de place. */
+    /** Les variantes de cette identité (null : toutes) dans l'ordre où « retirer » les prend, pour les calculs de place. */
     public List<Pile> ordreDeRetrait(String identite) {
         List<Pile> ordre = new ArrayList<>();
         for (int i = this.lignes.size() - 1; i >= 0; i--) {
             Ligne<T> ligne = this.lignes.get(i);
-            if (ligne.identite().equals(identite)) {
+            if (identite == null || ligne.identite().equals(identite)) {
                 ordre.add(new Pile(ligne.exacte(), ligne.identite(), ligne.quantite(), ligne.max()));
             }
         }

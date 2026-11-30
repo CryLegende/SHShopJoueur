@@ -63,6 +63,17 @@ public final class Stocks {
         }
     }
 
+    /**
+     * Le stock de ce shop sera enregistré au prochain passage, sans rien redessiner (entonnoir, pendant le déplacement :
+     * un arrêt du serveur juste après ne doit pas perdre ce qui a bougé).
+     */
+    public void marquerAEnregistrer(long shopId) {
+        Ecrivain e = this.ecrivain;
+        if (e != null) {
+            e.marquerStock(shopId);
+        }
+    }
+
     /** Le stock de ce shop a changé : il sera enregistré au prochain passage. */
     public void marquer(Shop shop) {
         Ecrivain e = this.ecrivain;

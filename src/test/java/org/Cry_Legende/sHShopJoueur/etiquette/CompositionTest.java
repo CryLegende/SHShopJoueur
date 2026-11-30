@@ -46,6 +46,34 @@ class CompositionTest {
         assertEquals("Rachète 500", lignes[5]);
     }
 
+    /** Hors de l'île, pas de points de niveau : la ligne reste (même hauteur que les étiquettes voisines), vide. */
+    @Test
+    void sansJaugeLaPremiereLigneEstVide() {
+        String t = texte(Composition.etiquette(terre(new Composition.Cote(EtatShop.OUVERT, 100_000),
+                new Composition.Cote(EtatShop.OUVERT, 50_000)), TEXTES, false));
+        String[] lignes = t.split("\n", -1);
+        assertEquals(6, lignes.length, t);
+        assertEquals("", lignes[0].trim());
+        assertTrue(!t.contains("●") && !t.contains("○"), t);
+        assertEquals("Vend 1 000", lignes[4].replace(' ', ' '));
+    }
+
+    @Test
+    void laViseeDUnVisiteurNAPasDeJauge() {
+        Composition.Contenu c = terre(new Composition.Cote(EtatShop.OUVERT, 100_000), new Composition.Cote(EtatShop.ABSENT, -1));
+        String t = texte(Composition.visee(c, new Composition.Details("Monfleur", 1_500, 1_728, -1, -1, 1_563, -1,
+                Composition.Role.CLIENT), TEXTES, false));
+        assertTrue(!t.contains("●") && !t.contains("○"), t);
+        assertTrue(t.endsWith(texte(Composition.etiquette(c, TEXTES, false))), t);
+    }
+
+    @Test
+    void unCoffrePoseVuDeLExterieurNAPasDeJauge() {
+        String t = texte(Composition.attente(NIVEAU_3, 6, TEXTES, false));
+        assertEquals(6, t.split("\n", -1).length, t);
+        assertTrue(!t.contains("●") && !t.contains("○"), t);
+    }
+
     @Test
     void lEtatRemplaceLePrixDuCoteConcerne() {
         String t = texte(Composition.etiquette(terre(new Composition.Cote(EtatShop.RUPTURE, 100_000),

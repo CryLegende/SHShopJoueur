@@ -43,6 +43,14 @@ public abstract class Menu implements InventoryHolder {
         }
     }
 
+    /**
+     * Les objets montrés gardent leur vrai nombre au-delà de 64 (le jeu affiche le nombre envoyé) : seulement pour des
+     * vitrines, aucun clic ne prend ni ne pose rien dans un menu.
+     */
+    protected void nombresReels() {
+        this.inventaire.setMaxStackSize(Integer.MAX_VALUE);
+    }
+
     protected void vider() {
         this.inventaire.clear();
         this.actions.clear();
