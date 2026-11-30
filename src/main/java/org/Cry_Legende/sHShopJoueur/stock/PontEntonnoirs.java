@@ -239,9 +239,16 @@ public final class PontEntonnoirs implements Listener {
         Stock stock = this.plugin.stocks().stock(shop);
         boolean change = false;
         ItemStack[] contenu = duMonde.getContents();
+        List<ItemStack> etrangers = new ArrayList<>();
         for (int i = 0; i < contenu.length; i++) {
             ItemStack objet = contenu[i];
-            if (objet == null || objet.isEmpty() || !this.plugin.lecteur().identite(objet).cle().equals(shop.identite())) {
+            if (objet == null || objet.isEmpty()) {
+                continue;
+            }
+            if (!this.plugin.lecteur().identite(objet).cle().equals(shop.identite())) {
+                // pas l'objet du shop (générateur, autre plugin) : personne n'ouvre ce coffre, il va au propriétaire
+                etrangers.add(objet.clone());
+                duMonde.setItem(i, null);
                 continue;
             }
             int place = Math.min(objet.getAmount(), stock.place(objet));
@@ -259,6 +266,36 @@ public final class PontEntonnoirs implements Listener {
         if (change) {
             this.plugin.stocks().marquer(shop);
         }
+        if (!etrangers.isEmpty()) {
+            mettreDeCote(shop, duMonde, etrangers);
+        }
+    }
+
+    /** Objets étrangers au shop : aux objets à récupérer de son propriétaire ; refus de la base : remis dans le coffre. */
+    private void mettreDeCote(Shop shop, Inventory duMonde, List<ItemStack> objets) {
+        java.util.UUID proprietaire = shop.proprietaire();
+        byte[] octets = ItemStack.serializeItemsAsBytes(objets.toArray(ItemStack[]::new));
+        this.plugin.arrierePlan().execute(() -> {
+            try {
+                this.plugin.retours().ajouter(proprietaire, octets, "coffre-du-monde");
+                this.plugin.surLeFilDuServeur(() -> {
+                    org.bukkit.entity.Player joueur = this.plugin.getServer().getPlayer(proprietaire);
+                    if (joueur != null) {
+                        this.plugin.restitution().rendre(joueur, true);
+                    }
+                });
+            } catch (Exception e) {
+                this.plugin.getLogger().warning("Shop " + shop.id() + " : objets étrangers du coffre non mis de côté, remis dans le coffre ("
+                        + e.getMessage() + ")");
+                this.plugin.surLeFilDuServeur(() -> {
+                    for (ItemStack reste : duMonde.addItem(objets.toArray(ItemStack[]::new)).values()) {
+                        if (duMonde.getLocation() != null) {
+                            duMonde.getLocation().getWorld().dropItemNaturally(duMonde.getLocation().add(0.5, 1.0, 0.5), reste);
+                        }
+                    }
+                });
+            }
+        });
     }
 
     private void noterMouvements() {
