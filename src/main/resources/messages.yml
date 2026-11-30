@@ -45,6 +45,7 @@ info:
     laisse: "&7Le shop &f{objet} &7en &f{x}, {y}, {z} &7n'a pas été repris ({raison}), refaites-le avec un Coffre boutique."
     doute: "&7Le shop &f{objet} &7en &f{x}, {y}, {z} &7est en pause, le staff le vérifie."
     retours: "&7Ce qui n'était pas l'objet d'un shop vous attend dans « Objets à récupérer » &8(Mes shops)&7."
+    creation-chestshop: "&7Les shops se font maintenant avec un &6Coffre boutique&7, à obtenir dans &e/shopsjoueurs&7."
     raisons:
       coffre-ameliore: "coffre amélioré"
       admin: "shop du serveur"

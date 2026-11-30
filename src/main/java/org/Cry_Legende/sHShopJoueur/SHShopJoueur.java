@@ -458,6 +458,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             try {
                 this.conversion = new org.Cry_Legende.sHShopJoueur.migration.Conversion(this, depotMigration);
                 getServer().getPluginManager().registerEvents(this.conversion, this);
+                getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.migration.CreationChestShopBloquee(this), this);
                 if (this.reglagesMigration.auto()) {
                     getServer().getScheduler().runTaskLater(this, () -> this.conversion.demarrer(getServer().getConsoleSender()), 100L);
                 }
