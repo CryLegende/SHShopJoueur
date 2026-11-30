@@ -43,10 +43,15 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 - Chaque pancarte ChestShop (journal `ChestShop.log`, plus un fichier de positions issu d'un scan des régions) devient
   un shop sur le même coffre : propriétaire, objet lu par ChestShop, lot, prix, entonnoirs. Coffre double → niveau VI,
   coffre simple, piégé ou tonneau → niveau III. Ce qui n'est pas l'objet du shop va aux objets à récupérer.
+- Le shop devient un Coffre boutique comme ceux qu'on pose : un coffre simple dont l'avant est là où était la pancarte
+  (au-dessus ou en dessous : dans le sens où elle se lisait). L'autre moitié d'un coffre double disparaît, un tonneau ou
+  un coffre piégé devient un coffre. Ce qui tenait sur un bloc retiré ou changé (cadre et son objet, pancarte, torche)
+  va aux objets à récupérer ; un entonnoir qui touchait la moitié retirée est signalé au propriétaire.
 - Plusieurs pancartes du même objet sur un coffre : un seul shop, le plus petit lot. Les pancartes sur un coffre
   amélioré ou collecteur (SHCoffres, AdvancedChests) restent telles quelles.
-- Écriture en deux étapes (shop en base, puis coffre vidé s'il n'a pas bougé), sûre après un arrêt brutal : un shop
-  n'est compté sûr qu'après un `save-all flush`, sinon il est revérifié au démarrage suivant.
+- Écriture en deux étapes (shop en base, puis coffre vidé et mis en forme s'il n'a pas bougé), sûre après un arrêt
+  brutal : un shop n'est compté sûr qu'après un `save-all flush`, sinon il est revérifié au démarrage suivant, bloc par
+  bloc (les deux moitiés d'un coffre double peuvent dater de deux enregistrements différents).
 - Chaque propriétaire reçoit un message à sa connexion ; `/shsj migration report` écrit le détail pancarte par
   pancarte dans `plugins/SHShopJoueur/migration/`. Les échanges des 30 derniers jours rejoignent l'historique.
 

@@ -44,7 +44,9 @@ info:
     repris-un: "&f1 &7shop repris avec son stock, ses prix et ses entonnoirs &8(/shopsjoueurs, Mes shops)"
     laisse: "&7Le shop &f{objet} &7en &f{x}, {y}, {z} &7n'a pas été repris ({raison}), refaites-le avec un Coffre boutique."
     doute: "&7Le shop &f{objet} &7en &f{x}, {y}, {z} &7est en pause, le staff le vérifie."
+    entonnoir: "&7Le shop &f{objet} &7en &f{x}, {y}, {z} &7tient maintenant dans un seul coffre et un de ses entonnoirs ne le touche plus. Posez-le contre le &6Coffre boutique&7."
     retours: "&7Ce qui n'était pas l'objet d'un shop vous attend dans « Objets à récupérer » &8(Mes shops)&7."
+    accroches: "&7Vos coffres de shop sont maintenant des coffres simples. Ce qui était accroché dessus (cadres, pancartes, torches) vous attend dans « Objets à récupérer » &8(Mes shops)&7."
     creation-chestshop: "&7Les shops se font maintenant avec un &6Coffre boutique&7, à obtenir dans &e/shopsjoueurs&7."
     shop-en-reprise: "&7Ce shop devient un &6Coffre boutique&7, réessayez dans un instant."
     raisons:
@@ -64,6 +66,7 @@ info:
       chunk: "le coffre n'a pas pu être lu"
       autre-objet: "un seul objet par Coffre boutique, ces objets vous attendent dans « Objets à récupérer »"
       fusionne: "réunie avec l'autre pancarte du même objet"
+      entonnoir-detache: "un entonnoir touchait l'autre moitié du coffre"
       autre: "raison inconnue"
   shop-coupe: "&7Le shop de &f{proprietaire} &7est fermé, tout ce qu'il contenait lui revient."
   direct-eteint: "&7Messages de vente en direct &cÉTEINTS&7, &e/cstoggle &7pour les rallumer."

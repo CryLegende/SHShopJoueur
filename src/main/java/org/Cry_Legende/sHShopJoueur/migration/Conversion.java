@@ -14,8 +14,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Container;
 import org.bukkit.block.Sign;
-import org.bukkit.block.data.Directional;
-import org.bukkit.block.data.Rotatable;
 import org.bukkit.command.CommandSender;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -79,6 +77,8 @@ public final class Conversion {
     /** Pancartes reprises pour de bon (et celles réunies à elles), marquées sûres une fois le monde enregistré. */
     private final Queue<CleBloc> finies = new ConcurrentLinkedQueue<>();
     private final AtomicInteger defaites = new AtomicInteger();
+    /** Shops finis dont un entonnoir touchait l'autre moitié retirée (dit à leur propriétaire). */
+    private final AtomicInteger entonnoirsDetaches = new AtomicInteger();
     private final Map<DepotMigration.Etat, AtomicInteger> comptes = new EnumMap<>(DepotMigration.Etat.class);
     private final Method estCoffreAmeliore;
     private final Method advancedChests;
@@ -122,7 +122,8 @@ public final class Conversion {
                 "pancartes", String.valueOf(this.pancartesPrevues), "finis", String.valueOf(this.comptes.get(DepotMigration.Etat.FINI).get()),
                 "laisses", String.valueOf(this.comptes.get(DepotMigration.Etat.INERTE).get()),
                 "echecs", String.valueOf(this.comptes.get(DepotMigration.Etat.ECHEC).get()),
-                "doutes", String.valueOf(this.comptes.get(DepotMigration.Etat.DOUTE).get()));
+                "doutes", String.valueOf(this.comptes.get(DepotMigration.Etat.DOUTE).get()),
+                "entonnoirs-detaches", String.valueOf(this.entonnoirsDetaches.get()));
     }
 
     /** Lit le journal de ChestShop et le fichier de positions, puis lance la reprise. */
@@ -388,14 +389,15 @@ public final class Conversion {
                         e.getValue().ligneObjet(), sauvees.get(e.getKey()));
             }
         }
-        Block principal = principal(retenue.getBlock(), moities);
+        // le shop devient un coffre simple dont l'avant est là où était la pancarte : la moitié qu'elle touche est gardée,
+        // l'autre moitié d'un coffre double disparaît à la seconde étape (son contenu va au stock comme le reste)
+        Block principal = Forme.principal(retenue.getBlock(), moities);
         Block autre = moities.stream().filter(b -> !b.equals(principal)).findFirst().orElse(null);
         List<Block> blocs = autre == null ? List.of(principal) : List.of(principal, autre);
-        BlockFace face = face(retenue.getBlock(), principal);
-        Material type = principal.getType();
+        BlockFace face = Forme.devant(retenue.getBlock(), principal);
         int niveau = PanneauChestShop.niveau(autre != null);
         int taille = this.plugin.settings().niveau(niveau).lignes() * 9;
-        boolean sortieBas = blocs.stream().anyMatch(b -> b.getRelative(BlockFace.DOWN).getType() == Material.HOPPER);
+        boolean sortieBas = principal.getRelative(BlockFace.DOWN).getType() == Material.HOPPER;
         ItemStack objet = lu.objet();
         String sauvee = sauvees.get(retenue);
         // plus d'échange ChestShop, plus d'entonnoir ni d'ouverture sur ce coffre jusqu'à la fin ; qui le regardait déjà
@@ -404,7 +406,11 @@ public final class Conversion {
         this.plugin.verrous().poser(cles);
         this.occupes.addAll(cles);
         Verrous.fermerLesVues(blocs);
-        List<ItemStack> cases = Contenus.cases(blocs);
+        // chaque moitié à part : deux chunks peuvent être enregistrés à des moments différents (reprise au démarrage)
+        List<ItemStack> casesGarde = Contenus.cases(List.of(principal));
+        List<ItemStack> casesAutre = autre == null ? List.of() : Contenus.cases(List.of(autre));
+        List<ItemStack> cases = new ArrayList<>(casesGarde);
+        cases.addAll(casesAutre);
         Map<Block, String> retirees = new LinkedHashMap<>();
         retirees.put(retenue.getBlock(), sauvee);
         fondues.forEach(p -> retirees.put(p.getBlock(), sauvees.get(p)));
@@ -422,10 +428,11 @@ public final class Conversion {
                 Repartition.Resultat<ItemStack> partage = Repartition.repartir(cases,
                         o -> this.plugin.lecteur().identite(o).cle().equals(identite), taille);
                 ecriture = new DepotMigration.Ecriture(lieuRetenu, lu.proprietaire(), CleBloc.de(principal),
-                        autre == null ? null : CleBloc.de(autre), face, type, objet.serializeAsBytes(), identite, offre.lot(), offre.vente(),
-                        offre.rachat(), niveau, sortieBas, Contenus.octets(partage.stock()),
-                        partage.retours().isEmpty() ? null : Contenus.octets(partage.retours()), lu.ligneObjet(), Contenus.empreinte(cases),
-                        Contenus.objets(cases), Contenus.objets(partage.stock()), Contenus.objets(partage.retours()), sauvee, lignesFondues);
+                        autre == null ? null : CleBloc.de(autre), face, Material.CHEST, objet.serializeAsBytes(), identite, offre.lot(),
+                        offre.vente(), offre.rachat(), niveau, sortieBas, Contenus.octets(partage.stock()),
+                        partage.retours().isEmpty() ? null : Contenus.octets(partage.retours()), lu.ligneObjet(),
+                        Contenus.empreinte(casesGarde), autre == null ? null : Contenus.empreinte(casesAutre), Contenus.objets(cases),
+                        Contenus.objets(partage.stock()), Contenus.objets(partage.retours()), sauvee, lignesFondues);
                 ecrite = this.depot.ecrire(ecriture);
             } catch (Exception e) {
                 // rien n'est écrit (une transaction) : tout redevient comme avant
@@ -453,33 +460,18 @@ public final class Conversion {
     /**
      * Seconde étape, sur le fil du serveur. Le coffre a bougé malgré le verrou (commande, autre plugin) : la reprise est
      * défaite, le coffre et ses pancartes font foi, et elle est réessayée à la fin. Il n'a pas bougé (case par case) : le
-     * shop est noté fini, puis seulement le coffre se vide (un shop resté ECRIT n'a donc jamais été vidé, ce que la reprise
-     * au démarrage suppose). Une erreur de base garde le coffre verrouillé : le démarrage suivant décide.
+     * shop est noté fini, puis seulement, d'un coup, le coffre se vide, devient un coffre simple marqué du shop et l'autre
+     * moitié disparaît (un shop resté ECRIT n'a donc jamais été vidé, ce que la reprise au démarrage suppose). Une erreur
+     * de base garde le coffre verrouillé : le démarrage suivant décide.
      */
     private void finir(DepotMigration.Ecrite ecrite, DepotMigration.Ecriture e, List<Block> blocs, List<CleBloc> cles,
                        List<ItemStack> avant, Map<Block, String> pancartes) {
         if (!avant.equals(Contenus.cases(blocs))) {
-            this.plugin.arrierePlan().execute(() -> {
-                try {
-                    this.depot.annuler(ecrite.shopId(), ecrite.retourId(), e.panneau(), "coffre-change");
-                } catch (Exception ex) {
-                    resteVerrouille(ecrite, cles, "pas défait", ex);
-                    return;
-                }
-                this.plugin.surLeFilDuServeur(() -> {
-                    remettre(pancartes);
-                    deverrouiller(cles);
-                    this.comptes.get(DepotMigration.Etat.ECHEC).incrementAndGet();
-                    this.defaites.incrementAndGet();
-                    this.enVol.decrementAndGet();
-                    this.plugin.getLogger().warning("Reprise ChestShop : le coffre en " + e.bloc() + " a bougé pendant sa reprise, "
-                            + "elle est défaite (réessayée à la fin)");
-                });
-            });
+            defaire(ecrite, e, cles, pancartes);
             return;
         }
         long maintenant = System.currentTimeMillis();
-        Shop shop = new Shop(ecrite.shopId(), e.proprietaire(), e.bloc(), e.bloc2(), e.face(), e.conteneur(), e.objet(), e.identite(),
+        Shop shop = new Shop(ecrite.shopId(), e.proprietaire(), e.bloc(), null, e.face(), e.conteneur(), e.objet(), e.identite(),
                 e.lot(), e.vente(), e.rachat(), e.niveau(), false, false, e.sortieBas(), Shop.Type.JOUEUR, maintenant, maintenant);
         shop.nettoyer();
         this.plugin.arrierePlan().execute(() -> {
@@ -491,14 +483,19 @@ public final class Conversion {
                 return;
             }
             this.plugin.surLeFilDuServeur(() -> {
-                if (avant.equals(Contenus.cases(blocs))) {
-                    Contenus.vider(blocs);
-                } else {
-                    // changé pendant l'écriture malgré le verrou : rien n'est jeté, le staff regarde
-                    this.plugin.getLogger().severe("Reprise ChestShop : le coffre du shop " + ecrite.shopId() + " en " + e.bloc()
-                            + " a bougé pendant la seconde étape, son contenu est laissé dans le coffre (à vérifier)");
+                if (!avant.equals(Contenus.cases(blocs))) {
+                    // changé pendant l'écriture malgré le verrou : rien n'est vidé, le coffre fait foi et la reprise se refait
+                    defaire(ecrite, e, cles, pancartes);
+                    return;
+                }
+                Contenus.vider(blocs);
+                Forme.Resultat forme = Forme.appliquer(blocs.getFirst(), blocs.size() > 1 ? blocs.get(1) : null, e.face(), shop,
+                        java.util.Set.of());
+                if (forme.entonnoirDetache()) {
+                    this.entonnoirsDetaches.incrementAndGet();
                 }
                 Reprise.enregistrer(this.plugin, shop, e.stock());
+                Reprise.apresForme(this.plugin, this.depot, shop, e.panneau(), forme);
                 this.finies.add(e.panneau());
                 e.fondues().forEach(f -> this.finies.add(f.panneau()));
                 this.comptes.get(DepotMigration.Etat.FINI).incrementAndGet();
@@ -512,6 +509,35 @@ public final class Conversion {
                         this.plugin.restitution().rendre(proprietaire, false);
                     }
                 }
+            });
+        });
+    }
+
+    /**
+     * La reprise est défaite (le coffre a bougé malgré le verrou) : shop, stock et objets à récupérer retirés en une
+     * transaction, pancartes remises, le coffre fait foi ; un second passage la refait à la fin.
+     */
+    private void defaire(DepotMigration.Ecrite ecrite, DepotMigration.Ecriture e, List<CleBloc> cles, Map<Block, String> pancartes) {
+        this.plugin.arrierePlan().execute(() -> {
+            boolean retoursLa;
+            try {
+                retoursLa = this.depot.annuler(ecrite.shopId(), ecrite.retourId(), e.panneau(), "coffre-change");
+            } catch (Exception ex) {
+                resteVerrouille(ecrite, cles, "pas défait", ex);
+                return;
+            }
+            if (!retoursLa) {
+                this.plugin.getLogger().warning("Reprise ChestShop : les objets à récupérer du shop " + ecrite.shopId()
+                        + " avaient déjà été rendus, coffre à vérifier en " + e.bloc());
+            }
+            this.plugin.surLeFilDuServeur(() -> {
+                remettre(pancartes);
+                deverrouiller(cles);
+                this.comptes.get(DepotMigration.Etat.ECHEC).incrementAndGet();
+                this.defaites.incrementAndGet();
+                this.enVol.decrementAndGet();
+                this.plugin.getLogger().warning("Reprise ChestShop : le coffre en " + e.bloc() + " a bougé pendant sa reprise, "
+                        + "elle est défaite (réessayée à la fin)");
             });
         });
     }
@@ -598,26 +624,6 @@ public final class Conversion {
         InventoryHolder titulaire = conteneur.getInventory().getHolder(false);
         List<Block> blocs = Blocs.blocsDe(titulaire);
         return blocs.isEmpty() ? List.of(conteneur.getBlock()) : blocs;
-    }
-
-    /** La moitié contre laquelle la pancarte est posée, sinon la première. */
-    private static Block principal(Block pancarte, List<Block> moities) {
-        if (pancarte.getBlockData() instanceof Directional murale) {
-            Block contre = pancarte.getRelative(murale.getFacing().getOppositeFace());
-            if (moities.contains(contre)) {
-                return contre;
-            }
-        }
-        return moities.getFirst();
-    }
-
-    private static BlockFace face(Block pancarte, Block coffre) {
-        BlockFace avant = coffre.getBlockData() instanceof Directional d ? d.getFacing() : null;
-        if (pancarte.getBlockData() instanceof Directional murale) {
-            return Faces.etiquette(murale.getFacing(), avant);
-        }
-        BlockFace rotation = pancarte.getBlockData() instanceof Rotatable r ? r.getRotation() : null;
-        return Faces.etiquette(Faces.cardinale(avant) ? null : rotation, avant);
     }
 
     /** Arrêt du serveur pendant une reprise : les pancartes en cours sont remises par l'erreur ou finies au démarrage suivant. */

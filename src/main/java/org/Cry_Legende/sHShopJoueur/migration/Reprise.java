@@ -4,6 +4,7 @@ import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.coffre.Blocs;
+import org.Cry_Legende.sHShopJoueur.coffre.CoffreBoutique;
 import org.Cry_Legende.sHShopJoueur.donnees.DepotMigration;
 import org.bukkit.Material;
 import org.bukkit.Tag;
@@ -39,6 +40,10 @@ public final class Reprise {
 
         List<CleBloc> verrous() {
             List<CleBloc> cles = new ArrayList<>(Blocs.blocs(this.shop));
+            // l'autre moitié du coffre double d'avant : retirée par la seconde étape, peut-être revenue avec le monde
+            if (this.ligne.autre() != null) {
+                cles.add(this.ligne.autre());
+            }
             cles.add(this.ligne.panneau());
             this.fondues.forEach(f -> cles.add(f.panneau()));
             return cles;
@@ -191,22 +196,39 @@ public final class Reprise {
 
     private void decider(AReprendre a, byte[] stock, World monde) {
         DepotMigration.Ligne ligne = a.ligne();
-        List<Block> blocs = new ArrayList<>();
-        for (CleBloc cle : Blocs.blocs(a.shop())) {
-            blocs.add(bloc(monde, cle));
+        Block garde = bloc(monde, a.shop().bloc());
+        Block autre = ligne.autre() == null ? null : bloc(monde, ligne.autre());
+        // chaque bloc à part : les deux moitiés d'un coffre double peuvent dater de deux enregistrements différents
+        List<DecisionReprise.EtatBloc> etats = new ArrayList<>();
+        etats.add(DecisionReprise.etat(CoffreBoutique.shopDuBloc(garde) == a.shop().id(), Blocs.inventaire(garde) != null,
+                empreinte(garde), ligne.empreinte()));
+        if (autre != null) {
+            etats.add(DecisionReprise.etat(false, Blocs.inventaire(autre) != null, empreinte(autre), ligne.empreinte2()));
         }
         Block pancarte = bloc(monde, ligne.panneau());
-        List<ItemStack> cases = Contenus.cases(blocs);
-        DecisionReprise.Suite suite = DecisionReprise.decider(ligne.etat(), revenue(pancarte, ligne.pancarte()),
-                Contenus.empreinte(cases).equals(ligne.empreinte()));
-        switch (suite) {
-            case VIDER_ET_FINIR, FINIR -> {
+        switch (DecisionReprise.decider(etats)) {
+            case FINIR -> {
                 // pancartes ChestShop revenues avec le monde : plus d'échange ChestShop sur ce coffre
                 retirerSiRevenue(pancarte, ligne.pancarte());
                 for (DepotMigration.Ligne f : a.fondues()) {
                     retirerSiRevenue(bloc(monde, f.panneau()), f.pancarte());
                 }
-                ecrireFin(a, stock, suite == DecisionReprise.Suite.VIDER_ET_FINIR ? blocs : List.of(), cases);
+                // ce qui est encore comme copié se vide (ses objets sont dans le stock) ; l'autre moitié ne se retire que si
+                // elle est encore là, comme copiée
+                List<Block> aVider = new ArrayList<>();
+                List<String> copies = new ArrayList<>();
+                if (etats.getFirst() == DecisionReprise.EtatBloc.PAREIL) {
+                    aVider.add(garde);
+                    copies.add(ligne.empreinte());
+                }
+                boolean autreLa = autre != null && etats.get(1) == DecisionReprise.EtatBloc.PAREIL;
+                if (autreLa) {
+                    aVider.add(autre);
+                    copies.add(ligne.empreinte2());
+                }
+                // place de l'autre moitié déjà vide : ce qui y tenait a pu revenir avec le monde (cadres), il se retire aussi
+                boolean autreVide = autre != null && autre.getType().isAir();
+                ecrireFin(a, stock, garde, autreLa || autreVide ? autre : null, aVider, copies);
             }
             case ANNULER -> {
                 remettreSiPartie(pancarte, ligne.pancarte());
@@ -215,17 +237,23 @@ public final class Reprise {
                 }
                 annuler(a);
             }
+            case LAISSER -> laisser(a, "une moitié finie, l'autre plus la même qu'à la copie " + etats, null);
         }
     }
 
+    /** Empreinte du contenu de ce bloc seul, ou null s'il n'est pas un conteneur. */
+    private static String empreinte(Block bloc) {
+        return Blocs.inventaire(bloc) == null ? null : Contenus.empreinte(Contenus.cases(List.of(bloc)));
+    }
+
     /**
-     * Le shop noté fini, puis seulement son coffre vidé (aVider) : un shop resté ECRIT n'est jamais vidé. Un shop déjà
-     * FINI n'a rien à écrire.
+     * Le shop noté fini, puis seulement ses blocs comme copiés vidés et mis en forme (aVider) : un shop resté ECRIT n'est
+     * jamais vidé. Un shop déjà FINI n'a rien à écrire.
      */
-    private void ecrireFin(AReprendre a, byte[] stock, List<Block> aVider, List<ItemStack> lu) {
+    private void ecrireFin(AReprendre a, byte[] stock, Block garde, Block autre, List<Block> aVider, List<String> copies) {
         DepotMigration.Ligne ligne = a.ligne();
         if (ligne.etat() != DepotMigration.Etat.ECRIT) {
-            terminerFin(a, stock, aVider, lu);
+            terminerFin(a, stock, garde, autre, aVider, copies);
             return;
         }
         this.plugin.arrierePlan().execute(() -> {
@@ -235,21 +263,22 @@ public final class Reprise {
                 laisser(a, "base", e);
                 return;
             }
-            this.plugin.surLeFilDuServeur(() -> terminerFin(a, stock, aVider, lu));
+            this.plugin.surLeFilDuServeur(() -> terminerFin(a, stock, garde, autre, aVider, copies));
         });
     }
 
-    private void terminerFin(AReprendre a, byte[] stock, List<Block> aVider, List<ItemStack> lu) {
-        if (!aVider.isEmpty()) {
-            if (lu.equals(Contenus.cases(aVider))) {
-                Contenus.vider(aVider);
-            } else {
-                // changé pendant l'écriture malgré le verrou : rien n'est jeté, le staff regarde
-                this.plugin.getLogger().severe("Reprise ChestShop : le coffre du shop " + a.shop().id() + " a bougé pendant sa reprise, "
-                        + "son contenu est laissé dans le coffre (à vérifier en " + a.ligne().panneau() + ")");
+    private void terminerFin(AReprendre a, byte[] stock, Block garde, Block autre, List<Block> aVider, List<String> copies) {
+        for (int i = 0; i < aVider.size(); i++) {
+            if (!copies.get(i).equals(empreinte(aVider.get(i)))) {
+                // changé pendant l'écriture malgré le verrou : rien n'est vidé, le démarrage suivant le juge à nouveau
+                laisser(a, "coffre changé pendant sa reprise en " + CleBloc.de(aVider.get(i)), null);
+                return;
             }
         }
+        Contenus.vider(aVider);
+        Forme.Resultat forme = Forme.appliquer(garde, autre, a.shop().face(), a.shop(), a.ligne().accrochesTraces());
         enregistrer(this.plugin, a.shop(), stock);
+        apresForme(this.plugin, this.depot, a.shop(), a.ligne().panneau(), forme);
         this.sures.addAll(a.pancartes());
         this.plugin.verrous().lever(a.verrous());
         this.plugin.getLogger().info("Reprise ChestShop : shop " + a.shop().id() + " fini");
@@ -341,6 +370,28 @@ public final class Reprise {
                 depot.verifier(copie);
             } catch (Exception e) {
                 plugin.getLogger().log(Level.WARNING, "Reprise ChestShop : shops finis non marqués sûrs (revérifiés au démarrage)", e);
+            }
+        });
+    }
+
+    /**
+     * Après la mise en forme d'un shop repris : ce qui tenait sur un bloc retiré ou changé va aux objets à récupérer de
+     * son propriétaire, et un entonnoir de l'autre moitié retirée est noté pour lui être dit.
+     */
+    static void apresForme(SHShopJoueur plugin, DepotMigration depot, Shop shop, CleBloc panneau, Forme.Resultat forme) {
+        if (forme.objets().isEmpty() && !forme.entonnoirDetache()) {
+            return;
+        }
+        byte[] octets = forme.objets().isEmpty() ? null : Contenus.octets(forme.objets());
+        int accroches = forme.objets().stream().mapToInt(ItemStack::getAmount).sum();
+        plugin.arrierePlan().execute(() -> {
+            try {
+                // objets et traces ensemble : revenus avec le monde, ils seront retirés sans être rendus deux fois
+                depot.noterForme(panneau, shop.proprietaire(), forme.entonnoirDetache(), octets, accroches, forme.traces());
+            } catch (Exception e) {
+                plugin.getLogger().log(Level.SEVERE, "Reprise ChestShop : mise en forme du shop " + shop.id() + " en " + shop.bloc()
+                        + " non notée" + (octets == null ? "" : ", ce qui tenait sur son coffre est à rendre à la main : "
+                        + java.util.Base64.getEncoder().encodeToString(octets)), e);
             }
         });
     }

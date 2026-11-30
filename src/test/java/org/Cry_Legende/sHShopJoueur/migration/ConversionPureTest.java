@@ -1,7 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.migration;
 
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
-import org.bukkit.block.BlockFace;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -85,16 +84,5 @@ class ConversionPureTest {
         Repartition.Resultat<String> r = Repartition.repartir(cases, "terre"::equals, 27);
         assertEquals(27, r.stock().size());
         assertEquals(List.of("terre"), r.retours());
-    }
-
-    @Test
-    void laFaceDeLEtiquette() {
-        assertEquals(BlockFace.EAST, Faces.etiquette(BlockFace.EAST, BlockFace.NORTH));
-        // pancarte posée sur le dessus : la face avant du coffre
-        assertEquals(BlockFace.NORTH, Faces.etiquette(BlockFace.UP, BlockFace.NORTH));
-        assertEquals(BlockFace.NORTH, Faces.etiquette(null, BlockFace.NORTH));
-        // tonneau tourné vers le haut et pancarte au sol de travers : la direction cardinale la plus proche
-        assertEquals(BlockFace.SOUTH, Faces.etiquette(BlockFace.SOUTH_SOUTH_WEST, BlockFace.UP));
-        assertEquals(BlockFace.SOUTH, Faces.etiquette(null, BlockFace.UP));
     }
 }

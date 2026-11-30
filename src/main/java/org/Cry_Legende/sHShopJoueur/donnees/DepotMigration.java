@@ -13,9 +13,11 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -36,20 +38,43 @@ public final class DepotMigration {
     public static final String RAISON_RETOURS_EN_ATTENTE = "reprise-attente";
     /** Pancarte du même objet réunie au shop repris de son coffre (shop_id : ce shop). */
     public static final String RAISON_FUSIONNE = "fusionne";
+    /** Shop fini dont un entonnoir touchait l'autre moitié du coffre double (retirée) : dit au propriétaire. */
+    public static final String RAISON_ENTONNOIR = "entonnoir-detache";
+    /** Objets à récupérer de ce qui tenait sur un bloc retiré ou changé (cadre, pancarte, torche...). */
+    public static final String RAISON_RETOURS_FORME = "coffre-simple";
 
-    /** Une pancarte reprise ou laissée. */
+    /**
+     * Une pancarte reprise ou laissée. empreinte : contenu copié du coffre gardé ; autre et empreinte2 : l'autre moitié
+     * d'un coffre double (retirée par la seconde étape) et son contenu copié, ou null. accroches : objets de ce qui tenait
+     * sur un bloc retiré ou changé, partis aux objets à récupérer ; accrochesTraces : ce qui a été rendu (cadre par son
+     * identifiant, bloc par sa place), pour ne pas le rendre deux fois s'il revient avec le monde.
+     */
     public record Ligne(long id, CleBloc panneau, Long shopId, Long retourId, Etat etat, String raison, UUID proprietaire, String objet,
-                        String empreinte, int avant, int stock, int retour, String pancarte, boolean annonce, boolean verifie) {
+                        String empreinte, int avant, int stock, int retour, String pancarte, boolean annonce, boolean verifie,
+                        CleBloc autre, String empreinte2, int accroches, Set<String> accrochesTraces) {
+    }
+
+    /** Traces de ce qui a été rendu, telles qu'écrites en base (séparées par des points-virgules). */
+    public static Set<String> traces(String colonne) {
+        if (colonne == null || colonne.isBlank()) {
+            return Set.of();
+        }
+        return Set.copyOf(Arrays.asList(colonne.split(";")));
     }
 
     /** Une autre pancarte du même objet sur le coffre, réunie au shop : sa ligne s'écrit avec lui. */
     public record Fondue(CleBloc panneau, String objet, String pancarte) {
     }
 
-    /** Tout ce que la première étape écrit. stock et retours : objets en octets (format du serveur), retours null si rien. */
-    public record Ecriture(CleBloc panneau, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, Material conteneur, byte[] objet,
+    /**
+     * Tout ce que la première étape écrit. bloc, face, conteneur : le coffre simple que devient le shop ; autre : l'autre
+     * moitié d'un coffre double, retirée par la seconde étape (ou null). stock et retours : objets en octets (format du
+     * serveur), retours null si rien. empreinte et empreinte2 : contenu copié de bloc et de autre.
+     */
+    public record Ecriture(CleBloc panneau, UUID proprietaire, CleBloc bloc, CleBloc autre, BlockFace face, Material conteneur, byte[] objet,
                            String identite, int lot, long vente, long rachat, int niveau, boolean sortieBas, byte[] stock, byte[] retours,
-                           String ligneObjet, String empreinte, int avant, int nbStock, int nbRetour, String pancarte, List<Fondue> fondues) {
+                           String ligneObjet, String empreinte, String empreinte2, int avant, int nbStock, int nbRetour, String pancarte,
+                           List<Fondue> fondues) {
     }
 
     /** Ce que la première étape a créé : le shop, et ses objets à récupérer (null si rien). */
@@ -88,15 +113,10 @@ public final class DepotMigration {
                     s.setInt(3, e.bloc().x());
                     s.setInt(4, e.bloc().y());
                     s.setInt(5, e.bloc().z());
-                    if (e.bloc2() == null) {
-                        s.setNull(6, Types.INTEGER);
-                        s.setNull(7, Types.INTEGER);
-                        s.setNull(8, Types.INTEGER);
-                    } else {
-                        s.setInt(6, e.bloc2().x());
-                        s.setInt(7, e.bloc2().y());
-                        s.setInt(8, e.bloc2().z());
-                    }
+                    // un coffre simple : l'autre moitié d'un coffre double ne fait plus partie du shop
+                    s.setNull(6, Types.INTEGER);
+                    s.setNull(7, Types.INTEGER);
+                    s.setNull(8, Types.INTEGER);
                     s.setString(9, e.face().name());
                     s.setString(10, e.conteneur().name());
                     s.setString(11, e.proprietaire().toString());
@@ -143,11 +163,11 @@ public final class DepotMigration {
                         }
                     }
                 }
-                noter(c, e.panneau(), id, retourId, Etat.ECRIT, null, e.proprietaire(), e.ligneObjet(), e.empreinte(), e.avant(),
-                        e.nbStock(), e.nbRetour(), e.pancarte(), maintenant);
+                noter(c, e.panneau(), id, retourId, Etat.ECRIT, null, e.proprietaire(), e.ligneObjet(), e.empreinte(), e.autre(),
+                        e.empreinte2(), e.avant(), e.nbStock(), e.nbRetour(), e.pancarte(), maintenant);
                 for (Fondue f : e.fondues()) {
-                    noter(c, f.panneau(), id, null, Etat.INERTE, RAISON_FUSIONNE, e.proprietaire(), f.objet(), null, 0, 0, 0, f.pancarte(),
-                            maintenant);
+                    noter(c, f.panneau(), id, null, Etat.INERTE, RAISON_FUSIONNE, e.proprietaire(), f.objet(), null, null, null, 0, 0, 0,
+                            f.pancarte(), maintenant);
                 }
                 c.commit();
                 return new Ecrite(id, retourId);
@@ -275,21 +295,64 @@ public final class DepotMigration {
     /** Une pancarte laissée (INERTE) ou qui n'a pas pu être reprise (ECHEC). */
     public void noter(CleBloc panneau, Etat etat, String raison, UUID proprietaire, String objet, String pancarte) throws SQLException {
         try (Connection c = this.base.connexion()) {
-            noter(c, panneau, null, null, etat, raison, proprietaire, objet, null, 0, 0, 0, pancarte,
+            noter(c, panneau, null, null, etat, raison, proprietaire, objet, null, null, null, 0, 0, 0, pancarte,
                     new Timestamp(System.currentTimeMillis()));
         }
     }
 
-    private void noter(Connection c, CleBloc panneau, Long shopId, Long retourId, Etat etat, String raison, UUID proprietaire,
-                       String objet, String empreinte, int avant, int stock, int retour, String pancarte, Timestamp quand)
+    /**
+     * Shop fini mis en forme, en une transaction : ce qui tenait sur un bloc retiré ou changé part aux objets à récupérer
+     * du propriétaire (octets, null si rien) et ses traces sont notées avec lui ; un entonnoir qui touchait l'autre moitié
+     * retirée est noté. Son propriétaire l'apprendra à l'annonce.
+     */
+    public void noterForme(CleBloc panneau, UUID proprietaire, boolean entonnoir, byte[] octets, int accroches, List<String> traces)
             throws SQLException {
+        try (Connection c = this.base.connexion()) {
+            c.setAutoCommit(false);
+            try {
+                if (octets != null) {
+                    try (PreparedStatement s = c.prepareStatement("INSERT INTO " + this.base.table("retours")
+                            + " (proprietaire, contenu, raison, cree_le) VALUES (?,?,?,?)")) {
+                        s.setString(1, proprietaire.toString());
+                        s.setBytes(2, octets);
+                        s.setString(3, RAISON_RETOURS_FORME);
+                        s.setTimestamp(4, new Timestamp(System.currentTimeMillis()));
+                        s.executeUpdate();
+                    }
+                }
+                try (PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("migration")
+                        + " SET raison = IF(?, ?, raison), objets_accroches = objets_accroches + ?, "
+                        + "accroches_traces = CONCAT_WS(';', NULLIF(accroches_traces, ''), ?) "
+                        + "WHERE serveur = ? AND monde = ? AND x = ? AND y = ? AND z = ? AND etat = 'FINI'")) {
+                    s.setBoolean(1, entonnoir);
+                    s.setString(2, RAISON_ENTONNOIR);
+                    s.setInt(3, accroches);
+                    s.setString(4, traces.isEmpty() ? null : String.join(";", traces));
+                    lieu(s, 5, panneau);
+                    s.executeUpdate();
+                }
+                c.commit();
+            } catch (SQLException | RuntimeException ex) {
+                c.rollback();
+                throw ex;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
+    private void noter(Connection c, CleBloc panneau, Long shopId, Long retourId, Etat etat, String raison, UUID proprietaire,
+                       String objet, String empreinte, CleBloc autre, String empreinte2, int avant, int stock, int retour, String pancarte,
+                       Timestamp quand) throws SQLException {
         try (PreparedStatement s = c.prepareStatement("INSERT INTO " + this.base.table("migration")
                 + " (serveur, monde, x, y, z, shop_id, retour_id, etat, raison, proprietaire, objet, empreinte, objets_avant, "
-                + "objets_stock, objets_retour, pancarte, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                + "objets_stock, objets_retour, pancarte, cree_le, modifie_le, x2, y2, z2, empreinte2) "
+                + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                 + "ON DUPLICATE KEY UPDATE shop_id = VALUES(shop_id), retour_id = VALUES(retour_id), etat = VALUES(etat), "
                 + "raison = VALUES(raison), proprietaire = VALUES(proprietaire), objet = VALUES(objet), empreinte = VALUES(empreinte), "
                 + "objets_avant = VALUES(objets_avant), objets_stock = VALUES(objets_stock), objets_retour = VALUES(objets_retour), "
-                + "pancarte = VALUES(pancarte), annonce = 0, verifie = 0, modifie_le = VALUES(modifie_le)")) {
+                + "pancarte = VALUES(pancarte), annonce = 0, verifie = 0, modifie_le = VALUES(modifie_le), x2 = VALUES(x2), "
+                + "y2 = VALUES(y2), z2 = VALUES(z2), empreinte2 = VALUES(empreinte2)")) {
             lieu(s, 1, panneau);
             if (shopId == null) {
                 s.setNull(6, Types.BIGINT);
@@ -312,6 +375,16 @@ public final class DepotMigration {
             s.setString(16, pancarte);
             s.setTimestamp(17, quand);
             s.setTimestamp(18, quand);
+            if (autre == null) {
+                s.setNull(19, Types.INTEGER);
+                s.setNull(20, Types.INTEGER);
+                s.setNull(21, Types.INTEGER);
+            } else {
+                s.setInt(19, autre.x());
+                s.setInt(20, autre.y());
+                s.setInt(21, autre.z());
+            }
+            s.setString(22, empreinte2);
             s.executeUpdate();
         }
     }
@@ -387,9 +460,12 @@ public final class DepotMigration {
         long retourId = r.getLong("retour_id");
         Long retour = r.wasNull() ? null : retourId;
         String proprietaire = r.getString("proprietaire");
+        int x2 = r.getInt("x2");
+        CleBloc autre = r.wasNull() ? null : new CleBloc(r.getString("monde"), x2, r.getInt("y2"), r.getInt("z2"));
         return new Ligne(r.getLong("id"), new CleBloc(r.getString("monde"), r.getInt("x"), r.getInt("y"), r.getInt("z")), shop, retour,
                 Etat.valueOf(r.getString("etat")), r.getString("raison"), proprietaire == null ? null : UUID.fromString(proprietaire),
                 r.getString("objet"), r.getString("empreinte"), r.getInt("objets_avant"), r.getInt("objets_stock"),
-                r.getInt("objets_retour"), r.getString("pancarte"), r.getBoolean("annonce"), r.getBoolean("verifie"));
+                r.getInt("objets_retour"), r.getString("pancarte"), r.getBoolean("annonce"), r.getBoolean("verifie"), autre,
+                r.getString("empreinte2"), r.getInt("objets_accroches"), traces(r.getString("accroches_traces")));
     }
 }

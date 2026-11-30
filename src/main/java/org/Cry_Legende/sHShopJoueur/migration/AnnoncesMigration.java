@@ -100,12 +100,22 @@ public final class AnnoncesMigration implements Listener {
             switch (l.etat()) {
                 case DOUTE -> m.envoyer(joueur, "info.migration.doute", v);
                 case INERTE, ECHEC -> m.envoyer(joueur, "info.migration.laisse", v);
+                case FINI -> {
+                    if (DepotMigration.RAISON_ENTONNOIR.equals(l.raison())) {
+                        // coffre double devenu simple : un entonnoir contre la moitié retirée ne touche plus le shop
+                        m.envoyer(joueur, "info.migration.entonnoir", v);
+                    }
+                }
                 default -> {
                 }
             }
         }
         if (retours) {
             m.envoyer(joueur, "info.migration.retours");
+        }
+        if (lignes.stream().anyMatch(l -> l.accroches() > 0)) {
+            // cadres, pancartes, torches qui tenaient sur une moitié retirée ou un tonneau devenu coffre
+            m.envoyer(joueur, "info.migration.accroches");
         }
     }
 
@@ -122,7 +132,7 @@ public final class AnnoncesMigration implements Listener {
             try {
                 List<DepotMigration.Ligne> lignes = this.depot.toutes();
                 Map<DepotMigration.Etat, Integer> comptes = new EnumMap<>(DepotMigration.Etat.class);
-                StringBuilder texte = new StringBuilder("etat\traison\tmonde\tx\ty\tz\tproprietaire\tobjet\tavant\tstock\tretour\tshop\n");
+                StringBuilder texte = new StringBuilder("etat\traison\tmonde\tx\ty\tz\tproprietaire\tobjet\tavant\tstock\tretour\tshop\taccroches\n");
                 for (DepotMigration.Ligne l : lignes) {
                     comptes.merge(l.etat(), 1, Integer::sum);
                     texte.append(l.etat()).append('\t').append(l.raison() == null ? "" : l.raison()).append('\t')
@@ -130,7 +140,7 @@ public final class AnnoncesMigration implements Listener {
                             .append('\t').append(l.panneau().z()).append('\t').append(l.proprietaire() == null ? "" : l.proprietaire())
                             .append('\t').append(l.objet() == null ? "" : l.objet()).append('\t').append(l.avant()).append('\t')
                             .append(l.stock()).append('\t').append(l.retour()).append('\t').append(l.shopId() == null ? "" : l.shopId())
-                            .append('\n');
+                            .append('\t').append(l.accroches()).append('\n');
                 }
                 Path fichier = this.plugin.getDataFolder().toPath().resolve("migration")
                         .resolve("rapport-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm")) + ".txt");

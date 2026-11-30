@@ -1,40 +1,59 @@
 package org.Cry_Legende.sHShopJoueur.migration;
 
-import org.Cry_Legende.sHShopJoueur.donnees.DepotMigration;
+import java.util.List;
 
 /**
  * Ce que devient, au démarrage, un shop repris pas encore sûr (ECRIT : jamais ouvert ; FINI : ouvert, monde pas encore
- * enregistré depuis). La pancarte ChestShop est retirée avant la première écriture en base : si elle est revenue, le
- * monde sur le disque date d'avant la reprise, et c'est lui qui fait foi dès que le coffre n'est plus celui copié.
+ * enregistré depuis). Le monde se lit bloc par bloc (le coffre gardé, puis l'autre moitié d'un coffre double) : deux
+ * moitiés dans deux chunks ont pu être enregistrées à des moments différents. La seconde étape vide le coffre, en fait un
+ * coffre simple marqué du numéro du shop et retire l'autre moitié, d'un coup, une fois le shop noté fini : un bloc marqué
+ * ou retiré dit que la seconde étape est sur le disque pour lui.
  */
 public final class DecisionReprise {
 
+    public enum EtatBloc {
+        /** Seconde étape sur le disque : coffre marqué du shop, ou autre moitié retirée. */
+        NEUF,
+        /** Comme copié à la reprise : ses objets sont dans le stock, il se vide. */
+        PAREIL,
+        /** Ni l'un ni l'autre : monde plus ancien que la copie, ou coffre changé malgré le verrou. */
+        AUTRE
+    }
+
     public enum Suite {
-        /** Coffre comme à la reprise : il se vide, le shop est fini. */
-        VIDER_ET_FINIR,
-        /** Le shop est fini, le coffre reste tel quel. */
+        /** Ce qui est comme copié se vide, le coffre devient simple, le shop est fini. */
         FINIR,
         /** La reprise est défaite (shop, stock, objets à récupérer) : le coffre et sa pancarte ChestShop restent. */
-        ANNULER
+        ANNULER,
+        /** Rien d'automatique : coffre verrouillé jusqu'au démarrage suivant, le staff regarde. */
+        LAISSER
     }
 
     private DecisionReprise() {
     }
 
     /**
-     * @param pancarte la pancarte ChestShop est revenue avec le monde
-     * @param pareil   le coffre est celui copié à la reprise, case par case
+     * @param marque     le bloc porte la marque de ce shop
+     * @param conteneur  le bloc est un conteneur (coffre, tonneau)
+     * @param empreinte  empreinte de son contenu maintenant (null s'il n'est pas un conteneur)
+     * @param copie      empreinte de son contenu copié à la reprise
      */
-    public static Suite decider(DepotMigration.Etat etat, boolean pancarte, boolean pareil) {
-        if (pareil) {
-            return Suite.VIDER_ET_FINIR;
+    public static EtatBloc etat(boolean marque, boolean conteneur, String empreinte, String copie) {
+        if (marque || !conteneur) {
+            return EtatBloc.NEUF;
         }
-        if (pancarte) {
-            return Suite.ANNULER;
+        return empreinte != null && empreinte.equals(copie) ? EtatBloc.PAREIL : EtatBloc.AUTRE;
+    }
+
+    public static Suite decider(List<EtatBloc> blocs) {
+        boolean neuf = blocs.contains(EtatBloc.NEUF);
+        boolean autre = blocs.contains(EtatBloc.AUTRE);
+        if (!autre) {
+            // tout comme copié, ou en partie déjà fini : les objets de ce qui est encore comme copié sont dans le stock
+            return Suite.FINIR;
         }
-        // monde d'après la première étape. La seconde ne vide le coffre qu'une fois le shop noté fini : un shop jamais
-        // ouvert (ECRIT) n'a jamais été vidé, s'il a changé c'est le coffre qui fait foi ; un shop ouvert (FINI) a pu être
-        // vidé puis recevoir des objets (entonnoirs), ils restent et rejoignent le stock
-        return etat == DepotMigration.Etat.FINI ? Suite.FINIR : Suite.ANNULER;
+        // rien de la seconde étape sur le disque : le monde fait foi et la reprise se refait sur lui ; une moitié déjà
+        // vidée et l'autre plus ancienne que la copie : défaire perdrait la première, finir doublerait la seconde
+        return neuf ? Suite.LAISSER : Suite.ANNULER;
     }
 }

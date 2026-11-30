@@ -68,7 +68,13 @@ public final class BaseDeDonnees implements AutoCloseable {
     static List<String> misesAJour(String p) {
         return List.of("ALTER TABLE " + p + "shops ADD COLUMN IF NOT EXISTS conteneur VARCHAR(16) NOT NULL DEFAULT 'CHEST' AFTER face",
                 "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS verifie TINYINT NOT NULL DEFAULT 0 AFTER annonce",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS retour_id BIGINT NULL AFTER shop_id");
+                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS retour_id BIGINT NULL AFTER shop_id",
+                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS x2 INT NULL AFTER z",
+                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS y2 INT NULL AFTER x2",
+                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS z2 INT NULL AFTER y2",
+                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS empreinte2 CHAR(40) NULL AFTER empreinte",
+                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS objets_accroches INT NOT NULL DEFAULT 0 AFTER objets_retour",
+                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS accroches_traces MEDIUMTEXT NULL AFTER objets_accroches");
     }
 
     /** Les tables du plugin, préfixe compris. */
@@ -105,10 +111,13 @@ public final class BaseDeDonnees implements AutoCloseable {
                         + "vu_le DATETIME NOT NULL) CHARACTER SET utf8mb4",
                 // reprise des shops ChestShop : une ligne par pancarte (son lieu), et où en est sa reprise
                 "CREATE TABLE IF NOT EXISTS " + p + "migration (id BIGINT AUTO_INCREMENT PRIMARY KEY, serveur VARCHAR(32) NOT NULL, "
-                        + "monde VARCHAR(64) NOT NULL, x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, shop_id BIGINT NULL, "
+                        + "monde VARCHAR(64) NOT NULL, x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, x2 INT NULL, y2 INT NULL, z2 INT NULL, "
+                        + "shop_id BIGINT NULL, "
                         + "retour_id BIGINT NULL, etat VARCHAR(12) NOT NULL, raison VARCHAR(32) NULL, proprietaire CHAR(36) NULL, objet VARCHAR(64) NULL, "
-                        + "empreinte CHAR(40) NULL, objets_avant INT NOT NULL DEFAULT 0, objets_stock INT NOT NULL DEFAULT 0, "
-                        + "objets_retour INT NOT NULL DEFAULT 0, pancarte MEDIUMTEXT NULL, annonce TINYINT NOT NULL DEFAULT 0, "
+                        + "empreinte CHAR(40) NULL, empreinte2 CHAR(40) NULL, objets_avant INT NOT NULL DEFAULT 0, objets_stock INT NOT NULL DEFAULT 0, "
+                        + "objets_retour INT NOT NULL DEFAULT 0, objets_accroches INT NOT NULL DEFAULT 0, accroches_traces MEDIUMTEXT NULL, "
+                        + "pancarte MEDIUMTEXT NULL, "
+                        + "annonce TINYINT NOT NULL DEFAULT 0, "
                         + "verifie TINYINT NOT NULL DEFAULT 0, "
                         + "cree_le DATETIME NOT NULL, modifie_le DATETIME NOT NULL, UNIQUE KEY lieu (serveur, monde, x, y, z), "
                         + "KEY proprietaire (proprietaire), KEY etat (etat)) CHARACTER SET utf8mb4");
