@@ -18,7 +18,7 @@ class DecisionRepriseTest {
     void coffreCommeALaRepriseSeVide() {
         for (Etat etat : new Etat[]{Etat.ECRIT, Etat.FINI}) {
             for (boolean pancarte : new boolean[]{true, false}) {
-                assertEquals(VIDER_ET_FINIR, DecisionReprise.decider(etat, pancarte, true, false), etat + " " + pancarte);
+                assertEquals(VIDER_ET_FINIR, DecisionReprise.decider(etat, pancarte, true), etat + " " + pancarte);
             }
         }
     }
@@ -27,28 +27,24 @@ class DecisionRepriseTest {
     @Test
     void pancarteRevenueEtCoffreChangeAnnule() {
         for (Etat etat : new Etat[]{Etat.ECRIT, Etat.FINI}) {
-            assertEquals(ANNULER, DecisionReprise.decider(etat, true, false, false), etat.name());
             // même vide : le coffre copié avait des objets que ce monde-là n'a jamais vus partir
-            assertEquals(ANNULER, DecisionReprise.decider(etat, true, false, true), etat.name());
+            assertEquals(ANNULER, DecisionReprise.decider(etat, true, false), etat.name());
         }
     }
 
-    /** Coffre vidé par la seconde étape, arrêt avant qu'elle ne soit notée. */
+    /**
+     * La seconde étape ne vide le coffre qu'une fois le shop noté fini : un shop resté ECRIT n'a jamais été vidé par la
+     * reprise. Coffre changé ou vidé quand même (commande, autre plugin) : le coffre fait foi, la reprise est défaite,
+     * jamais un stock gardé à côté d'un coffre qui a encore ses objets.
+     */
     @Test
-    void ecritCoffreVideFinit() {
-        assertEquals(FINIR, DecisionReprise.decider(Etat.ECRIT, false, false, true));
-    }
-
-    /** Shop jamais ouvert (ECRIT) et coffre changé quand même : le coffre fait foi, la reprise est défaite. */
-    @Test
-    void ecritCoffreChangeAnnule() {
-        assertEquals(ANNULER, DecisionReprise.decider(Etat.ECRIT, false, false, false));
+    void ecritCoffreChangeOuVideAnnule() {
+        assertEquals(ANNULER, DecisionReprise.decider(Etat.ECRIT, false, false));
     }
 
     /** Shop déjà ouvert (FINI) : ce qui est dans le coffre y est arrivé après (entonnoir), il reste et rejoint le stock. */
     @Test
     void finiGardeCeQuiEstArriveDepuis() {
-        assertEquals(FINIR, DecisionReprise.decider(Etat.FINI, false, false, false));
-        assertEquals(FINIR, DecisionReprise.decider(Etat.FINI, false, false, true));
+        assertEquals(FINIR, DecisionReprise.decider(Etat.FINI, false, false));
     }
 }

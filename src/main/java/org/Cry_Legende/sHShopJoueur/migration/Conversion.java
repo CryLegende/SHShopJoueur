@@ -451,9 +451,10 @@ public final class Conversion {
     }
 
     /**
-     * Seconde étape, sur le fil du serveur. Le coffre n'a pas bougé (case par case) : il se vide et le shop est fini. Il a
-     * bougé malgré le verrou (commande, autre plugin) : la reprise est défaite, le coffre et ses pancartes font foi, et
-     * elle est réessayée à la fin. Une erreur de base garde le coffre verrouillé : le démarrage suivant décide.
+     * Seconde étape, sur le fil du serveur. Le coffre a bougé malgré le verrou (commande, autre plugin) : la reprise est
+     * défaite, le coffre et ses pancartes font foi, et elle est réessayée à la fin. Il n'a pas bougé (case par case) : le
+     * shop est noté fini, puis seulement le coffre se vide (un shop resté ECRIT n'a donc jamais été vidé, ce que la reprise
+     * au démarrage suppose). Une erreur de base garde le coffre verrouillé : le démarrage suivant décide.
      */
     private void finir(DepotMigration.Ecrite ecrite, DepotMigration.Ecriture e, List<Block> blocs, List<CleBloc> cles,
                        List<ItemStack> avant, Map<Block, String> pancartes) {
@@ -477,7 +478,6 @@ public final class Conversion {
             });
             return;
         }
-        Contenus.vider(blocs);
         long maintenant = System.currentTimeMillis();
         Shop shop = new Shop(ecrite.shopId(), e.proprietaire(), e.bloc(), e.bloc2(), e.face(), e.conteneur(), e.objet(), e.identite(),
                 e.lot(), e.vente(), e.rachat(), e.niveau(), false, false, e.sortieBas(), Shop.Type.JOUEUR, maintenant, maintenant);
@@ -486,11 +486,18 @@ public final class Conversion {
             try {
                 this.depot.finir(ecrite.shopId(), e.panneau(), ecrite.retourId());
             } catch (Exception ex) {
-                // coffre déjà vidé : shop et stock en base (ECRIT), le démarrage suivant le finit
+                // coffre plein, shop et stock en base (ECRIT) : le démarrage suivant le finit (coffre pareil, vidé)
                 resteVerrouille(ecrite, cles, "écrit mais pas fini", ex);
                 return;
             }
             this.plugin.surLeFilDuServeur(() -> {
+                if (avant.equals(Contenus.cases(blocs))) {
+                    Contenus.vider(blocs);
+                } else {
+                    // changé pendant l'écriture malgré le verrou : rien n'est jeté, le staff regarde
+                    this.plugin.getLogger().severe("Reprise ChestShop : le coffre du shop " + ecrite.shopId() + " en " + e.bloc()
+                            + " a bougé pendant la seconde étape, son contenu est laissé dans le coffre (à vérifier)");
+                }
                 Reprise.enregistrer(this.plugin, shop, e.stock());
                 this.finies.add(e.panneau());
                 e.fondues().forEach(f -> this.finies.add(f.panneau()));

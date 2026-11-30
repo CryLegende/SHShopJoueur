@@ -198,7 +198,7 @@ public final class Reprise {
         Block pancarte = bloc(monde, ligne.panneau());
         List<ItemStack> cases = Contenus.cases(blocs);
         DecisionReprise.Suite suite = DecisionReprise.decider(ligne.etat(), revenue(pancarte, ligne.pancarte()),
-                Contenus.empreinte(cases).equals(ligne.empreinte()), Contenus.vides(cases));
+                Contenus.empreinte(cases).equals(ligne.empreinte()));
         switch (suite) {
             case VIDER_ET_FINIR, FINIR -> {
                 // pancartes ChestShop revenues avec le monde : plus d'échange ChestShop sur ce coffre
@@ -206,10 +206,7 @@ public final class Reprise {
                 for (DepotMigration.Ligne f : a.fondues()) {
                     retirerSiRevenue(bloc(monde, f.panneau()), f.pancarte());
                 }
-                if (suite == DecisionReprise.Suite.VIDER_ET_FINIR) {
-                    Contenus.vider(blocs);
-                }
-                ecrireFin(a, stock);
+                ecrireFin(a, stock, suite == DecisionReprise.Suite.VIDER_ET_FINIR ? blocs : List.of(), cases);
             }
             case ANNULER -> {
                 remettreSiPartie(pancarte, ligne.pancarte());
@@ -221,25 +218,42 @@ public final class Reprise {
         }
     }
 
-    private void ecrireFin(AReprendre a, byte[] stock) {
+    /**
+     * Le shop noté fini, puis seulement son coffre vidé (aVider) : un shop resté ECRIT n'est jamais vidé. Un shop déjà
+     * FINI n'a rien à écrire.
+     */
+    private void ecrireFin(AReprendre a, byte[] stock, List<Block> aVider, List<ItemStack> lu) {
         DepotMigration.Ligne ligne = a.ligne();
+        if (ligne.etat() != DepotMigration.Etat.ECRIT) {
+            terminerFin(a, stock, aVider, lu);
+            return;
+        }
         this.plugin.arrierePlan().execute(() -> {
             try {
-                if (ligne.etat() == DepotMigration.Etat.ECRIT) {
-                    this.depot.finir(a.shop().id(), ligne.panneau(), ligne.retourId());
-                }
+                this.depot.finir(a.shop().id(), ligne.panneau(), ligne.retourId());
             } catch (Exception e) {
                 laisser(a, "base", e);
                 return;
             }
-            this.plugin.surLeFilDuServeur(() -> {
-                enregistrer(this.plugin, a.shop(), stock);
-                this.sures.addAll(a.pancartes());
-                this.plugin.verrous().lever(a.verrous());
-                this.plugin.getLogger().info("Reprise ChestShop : shop " + a.shop().id() + " fini");
-                unDeMoins();
-            });
+            this.plugin.surLeFilDuServeur(() -> terminerFin(a, stock, aVider, lu));
         });
+    }
+
+    private void terminerFin(AReprendre a, byte[] stock, List<Block> aVider, List<ItemStack> lu) {
+        if (!aVider.isEmpty()) {
+            if (lu.equals(Contenus.cases(aVider))) {
+                Contenus.vider(aVider);
+            } else {
+                // changé pendant l'écriture malgré le verrou : rien n'est jeté, le staff regarde
+                this.plugin.getLogger().severe("Reprise ChestShop : le coffre du shop " + a.shop().id() + " a bougé pendant sa reprise, "
+                        + "son contenu est laissé dans le coffre (à vérifier en " + a.ligne().panneau() + ")");
+            }
+        }
+        enregistrer(this.plugin, a.shop(), stock);
+        this.sures.addAll(a.pancartes());
+        this.plugin.verrous().lever(a.verrous());
+        this.plugin.getLogger().info("Reprise ChestShop : shop " + a.shop().id() + " fini");
+        unDeMoins();
     }
 
     private void annuler(AReprendre a) {

@@ -24,20 +24,17 @@ public final class DecisionReprise {
     /**
      * @param pancarte la pancarte ChestShop est revenue avec le monde
      * @param pareil   le coffre est celui copié à la reprise, case par case
-     * @param vide     le coffre est vide
      */
-    public static Suite decider(DepotMigration.Etat etat, boolean pancarte, boolean pareil, boolean vide) {
+    public static Suite decider(DepotMigration.Etat etat, boolean pancarte, boolean pareil) {
         if (pareil) {
             return Suite.VIDER_ET_FINIR;
         }
         if (pancarte) {
             return Suite.ANNULER;
         }
-        // monde d'après la première étape : un shop ouvert a pu recevoir des objets depuis (entonnoirs), un shop jamais
-        // ouvert n'a pu que se vider à la seconde étape
-        if (etat == DepotMigration.Etat.FINI || vide) {
-            return Suite.FINIR;
-        }
-        return Suite.ANNULER;
+        // monde d'après la première étape. La seconde ne vide le coffre qu'une fois le shop noté fini : un shop jamais
+        // ouvert (ECRIT) n'a jamais été vidé, s'il a changé c'est le coffre qui fait foi ; un shop ouvert (FINI) a pu être
+        // vidé puis recevoir des objets (entonnoirs), ils restent et rejoignent le stock
+        return etat == DepotMigration.Etat.FINI ? Suite.FINIR : Suite.ANNULER;
     }
 }
