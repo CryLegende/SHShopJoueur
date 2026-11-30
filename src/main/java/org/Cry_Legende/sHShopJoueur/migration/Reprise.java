@@ -15,14 +15,17 @@ import java.util.Map;
 import java.util.logging.Level;
 
 /**
- * Au démarrage, les shops repris restés entre les deux étapes (ligne ECRIT : en base mais coffre pas encore vidé, arrêt
- * du serveur entre-temps). Coffre inchangé : il est vidé et le shop fini ; coffre déjà vide : le shop est fini ; coffre
- * qui a bougé : le shop est mis en pause « à vérifier ». Ne demande pas ChestShop.
+ * Au démarrage, les shops repris pas encore sûrs : restés entre les deux étapes (ECRIT : en base mais coffre pas encore
+ * vidé), ou finis sans que le monde ait été enregistré depuis (un arrêt brutal remet alors le coffre plein et la
+ * pancarte ChestShop sur le disque). Ils ne sont pas chargés avec les autres. La pancarte ChestShop revenue est retirée ;
+ * coffre comme à la reprise : il est vidé ; coffre vide : rien à faire ; coffre qui a bougé : shop en pause « à
+ * vérifier ». Puis le monde est enregistré et ces shops comptent comme sûrs. Ne demande pas ChestShop.
  */
 public final class Reprise {
 
     private final SHShopJoueur plugin;
     private final DepotMigration depot;
+    private volatile java.util.concurrent.atomic.AtomicInteger restants = new java.util.concurrent.atomic.AtomicInteger();
 
     public Reprise(SHShopJoueur plugin, DepotMigration depot) {
         this.plugin = plugin;
@@ -32,10 +35,25 @@ public final class Reprise {
     public void lancer() {
         this.plugin.arrierePlan().execute(() -> {
             try {
+                List<DepotMigration.Ligne> aReprendre = new ArrayList<>();
+                List<DepotMigration.Ligne> fusionnees = new ArrayList<>();
                 for (DepotMigration.Ligne ligne : this.depot.toutes()) {
-                    if (ligne.etat() != DepotMigration.Etat.ECRIT || ligne.shopId() == null) {
-                        continue;
+                    if (ligne.shopId() != null && (ligne.etat() == DepotMigration.Etat.ECRIT
+                            || ligne.etat() == DepotMigration.Etat.FINI && !ligne.verifie())) {
+                        aReprendre.add(ligne);
+                    } else if ("fusionne".equals(ligne.raison()) && !ligne.verifie()) {
+                        fusionnees.add(ligne);
                     }
+                }
+                if (aReprendre.isEmpty() && fusionnees.isEmpty()) {
+                    return;
+                }
+                this.restants = new java.util.concurrent.atomic.AtomicInteger(aReprendre.size() + fusionnees.size());
+                // pancartes réunies à un shop repris : revenues aussi si le monde est revenu en arrière
+                for (DepotMigration.Ligne ligne : fusionnees) {
+                    this.plugin.surLeFilDuServeur(() -> retirerPancarte(ligne));
+                }
+                for (DepotMigration.Ligne ligne : aReprendre) {
                     Shop shop = this.plugin.depot().chargerUn(ligne.shopId());
                     byte[] stock = this.plugin.depot().chargerStock(ligne.shopId());
                     if (shop == null) {
@@ -50,6 +68,27 @@ public final class Reprise {
         });
     }
 
+    private void retirerPancarte(DepotMigration.Ligne ligne) {
+        World monde = this.plugin.getServer().getWorld(ligne.panneau().monde());
+        if (monde == null) {
+            unDeMoins();
+            return;
+        }
+        monde.getChunkAtAsync(ligne.panneau().x() >> 4, ligne.panneau().z() >> 4).thenRun(() -> this.plugin.surLeFilDuServeur(() -> {
+            Block pancarte = monde.getBlockAt(ligne.panneau().x(), ligne.panneau().y(), ligne.panneau().z());
+            if (org.bukkit.Tag.ALL_SIGNS.isTagged(pancarte.getType())) {
+                pancarte.setType(org.bukkit.Material.AIR, false);
+            }
+            unDeMoins();
+        }));
+    }
+
+    private void unDeMoins() {
+        if (this.restants.decrementAndGet() == 0) {
+            enregistrerLeMonde(this.plugin, this.depot);
+        }
+    }
+
     private void finir(Shop shop, byte[] stock, DepotMigration.Ligne ligne) {
         World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
         if (monde == null) {
@@ -59,6 +98,11 @@ public final class Reprise {
             List<Block> blocs = new ArrayList<>();
             for (CleBloc cle : Blocs.blocs(shop)) {
                 blocs.add(monde.getBlockAt(cle.x(), cle.y(), cle.z()));
+            }
+            // pancarte ChestShop revenue avec le monde : plus d'échange ChestShop sur ce coffre
+            Block pancarte = monde.getBlockAt(ligne.panneau().x(), ligne.panneau().y(), ligne.panneau().z());
+            if (org.bukkit.Tag.ALL_SIGNS.isTagged(pancarte.getType())) {
+                pancarte.setType(org.bukkit.Material.AIR, false);
             }
             List<ItemStack> cases = Contenus.cases(blocs);
             boolean pareil = Contenus.empreinte(cases).equals(ligne.empreinte());
@@ -70,16 +114,31 @@ public final class Reprise {
                 try {
                     if (doute) {
                         this.depot.douter(shop.id(), ligne.panneau(), "coffre-change");
-                    } else {
+                    } else if (ligne.etat() == DepotMigration.Etat.ECRIT) {
                         this.depot.finir(shop.id(), ligne.panneau());
                     }
-                    this.plugin.surLeFilDuServeur(() -> enregistrer(this.plugin, shop, stock, doute));
+                    this.plugin.surLeFilDuServeur(() -> {
+                        enregistrer(this.plugin, shop, stock, doute);
+                        unDeMoins();
+                    });
                     this.plugin.getLogger().info("Reprise ChestShop : shop " + shop.id() + (doute ? " mis en pause à vérifier" : " fini"));
                 } catch (Exception e) {
                     this.plugin.getLogger().log(Level.SEVERE, "Reprise ChestShop : shop " + shop.id() + " pas fini (réessayé au prochain démarrage)", e);
                 }
             });
         }));
+    }
+
+    /** Le monde enregistré jusqu'au disque, puis les shops finis comptent comme sûrs. Sur le fil du serveur. */
+    static void enregistrerLeMonde(SHShopJoueur plugin, DepotMigration depot) {
+        plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), "save-all flush");
+        plugin.arrierePlan().execute(() -> {
+            try {
+                depot.verifierFinis();
+            } catch (Exception e) {
+                plugin.getLogger().log(Level.WARNING, "Reprise ChestShop : shops finis non marqués sûrs (revérifiés au démarrage)", e);
+            }
+        });
     }
 
     /** Un shop repris devient un shop du serveur : registre, stock, étiquette. */

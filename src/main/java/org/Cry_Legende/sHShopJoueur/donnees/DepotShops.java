@@ -45,8 +45,10 @@ public final class DepotShops implements EcritureEnAttente.Cible {
     /** Tous les shops de ce serveur ; une ligne illisible est passée et signalée, les autres se chargent. */
     public List<Shop> chargerTous(java.util.function.Consumer<String> avertir) throws SQLException {
         List<Shop> shops = new ArrayList<>();
+        // un shop repris de ChestShop dont le monde n'a pas encore été enregistré depuis attend la vérification du démarrage
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement(
-                "SELECT * FROM " + this.base.table("shops") + " WHERE serveur = ?")) {
+                "SELECT * FROM " + this.base.table("shops") + " WHERE serveur = ? AND id NOT IN (SELECT shop_id FROM "
+                        + this.base.table("migration") + " WHERE shop_id IS NOT NULL AND etat = 'FINI' AND verifie = 0)")) {
             s.setString(1, this.serveur);
             try (ResultSet r = s.executeQuery()) {
                 while (r.next()) {

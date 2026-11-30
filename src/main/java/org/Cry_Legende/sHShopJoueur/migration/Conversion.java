@@ -393,6 +393,8 @@ public final class Conversion implements Listener {
         this.enCours = false;
         long duree = (System.currentTimeMillis() - this.debut) / 1000;
         this.plugin.getLogger().info("Reprise ChestShop finie en " + duree + " s : " + etat());
+        // le monde jusqu'au disque : un arrêt brutal ne peut plus remettre les coffres pleins sous les shops repris
+        Reprise.enregistrerLeMonde(this.plugin, this.depot);
         this.plugin.annoncesMigration().rapport(null);
         this.plugin.annoncesMigration().annoncerAuxPresents();
         new Historique(this.plugin, this.depot).importer();

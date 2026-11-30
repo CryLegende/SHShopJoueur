@@ -29,7 +29,7 @@ public final class DepotMigration {
 
     /** Une pancarte reprise ou laissée. */
     public record Ligne(CleBloc panneau, Long shopId, Etat etat, String raison, UUID proprietaire, String objet, String empreinte,
-                        int avant, int stock, int retour, String pancarte, boolean annonce) {
+                        int avant, int stock, int retour, String pancarte, boolean annonce, boolean verifie) {
     }
 
     /** Tout ce que la première étape écrit. stock et retours : objets en octets (format du serveur), retours null si rien. */
@@ -169,6 +169,24 @@ public final class DepotMigration {
         }
     }
 
+    /** Le monde a été enregistré : les shops finis jusqu'ici ne peuvent plus revenir en arrière avec lui. */
+    public void verifierFinis() throws SQLException {
+        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("migration")
+                + " SET verifie = 1 WHERE serveur = ? AND (etat = 'FINI' OR raison = 'fusionne') AND verifie = 0")) {
+            s.setString(1, this.serveur);
+            s.executeUpdate();
+        }
+    }
+
+    /** Un shop fini dont le monde est revenu en arrière (arrêt brutal) a été remis d'aplomb au démarrage. */
+    public void verifiee(CleBloc panneau) throws SQLException {
+        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("migration")
+                + " SET verifie = 1 WHERE serveur = ? AND monde = ? AND x = ? AND y = ? AND z = ?")) {
+            lieu(s, 1, panneau);
+            s.executeUpdate();
+        }
+    }
+
     /** Une pancarte laissée (INERTE) ou qui n'a pas pu être reprise (ECHEC). */
     public void noter(CleBloc panneau, Etat etat, String raison, UUID proprietaire, String objet, String pancarte) throws SQLException {
         try (Connection c = this.base.connexion()) {
@@ -272,6 +290,6 @@ public final class DepotMigration {
         return new Ligne(new CleBloc(r.getString("monde"), r.getInt("x"), r.getInt("y"), r.getInt("z")), shop,
                 Etat.valueOf(r.getString("etat")), r.getString("raison"), proprietaire == null ? null : UUID.fromString(proprietaire),
                 r.getString("objet"), r.getString("empreinte"), r.getInt("objets_avant"), r.getInt("objets_stock"),
-                r.getInt("objets_retour"), r.getString("pancarte"), r.getBoolean("annonce"));
+                r.getInt("objets_retour"), r.getString("pancarte"), r.getBoolean("annonce"), r.getBoolean("verifie"));
     }
 }

@@ -39,6 +39,10 @@ class DonneesTest {
         assertTrue(table.contains("UNIQUE KEY lieu (serveur, monde, x, y, z)"), table);
         assertTrue(table.contains("etat VARCHAR(12) NOT NULL"), table);
         assertTrue(table.contains("empreinte CHAR(40)"), table);
+        // un shop fini n'est sûr qu'une fois le monde enregistré : un arrêt brutal avant remet le coffre plein sur le disque
+        assertTrue(table.contains("verifie TINYINT NOT NULL DEFAULT 0"), table);
+        assertTrue(BaseDeDonnees.misesAJour("p_").stream()
+                .anyMatch(r -> r.startsWith("ALTER TABLE p_migration ADD COLUMN IF NOT EXISTS verifie TINYINT")));
     }
 
     /** Coffre, coffre piégé ou tonneau (shops repris de ChestShop) : la colonne existe aussi sur une table déjà créée. */
