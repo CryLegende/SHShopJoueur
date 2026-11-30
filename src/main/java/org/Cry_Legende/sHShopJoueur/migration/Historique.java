@@ -60,7 +60,10 @@ final class Historique {
                 this.plugin.surLeFilDuServeur(() -> {
                     Map<String, UUID> clients = new HashMap<>();
                     for (JournalChestShop.Echange e : echanges) {
-                        clients.computeIfAbsent(e.client(), LienChestShop::uuid);
+                        UUID client = clients.computeIfAbsent(e.client(), LienChestShop::uuid);
+                        if (client != null && !this.plugin.noms().connu(client)) {
+                            this.plugin.noms().vu(client, e.client());
+                        }
                     }
                     this.plugin.arrierePlan().execute(() -> ecrire(echanges, shops, clients, fait));
                 });

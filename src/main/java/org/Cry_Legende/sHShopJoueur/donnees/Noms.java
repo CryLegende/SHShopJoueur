@@ -41,8 +41,26 @@ public final class Noms {
         return Map.copyOf(this.noms);
     }
 
+    /**
+     * Pseudo d'un joueur : celui retenu par le plugin, sinon celui que le serveur connaît (joueur déjà venu avant
+     * l'installation, propriétaire d'un shop repris de ChestShop), retenu à son tour ; « ? » si personne ne le connaît.
+     */
     public String nom(UUID joueur) {
-        return this.noms.getOrDefault(joueur, "?");
+        String nom = this.noms.get(joueur);
+        if (nom != null) {
+            return nom;
+        }
+        String duServeur = org.bukkit.Bukkit.getOfflinePlayer(joueur).getName();
+        if (duServeur == null) {
+            return "?";
+        }
+        this.noms.putIfAbsent(joueur, duServeur);
+        return duServeur;
+    }
+
+    /** Vrai si le plugin a déjà ce pseudo (connexion ou reprise). */
+    public boolean connu(UUID joueur) {
+        return this.noms.containsKey(joueur);
     }
 
     /** À la connexion : retient le pseudo (et l'écrit en base s'il a changé). */

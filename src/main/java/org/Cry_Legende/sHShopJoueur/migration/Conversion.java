@@ -280,6 +280,10 @@ public final class Conversion implements Listener {
         List<Sign> memeObjet = parObjet.values().stream().max(java.util.Comparator.comparingInt(List::size)).orElseThrow();
         Sign retenue = memeObjet.stream().min(java.util.Comparator.comparingInt(p -> lus.get(p).quantite())).orElseThrow();
         LienChestShop.Lecture lu = lus.get(retenue);
+        // le pseudo du propriétaire tout de suite (étiquette visée, menus, messages), sans attendre sa prochaine venue
+        if (lu.nom() != null && !this.plugin.noms().connu(lu.proprietaire())) {
+            this.plugin.noms().vu(lu.proprietaire(), lu.nom());
+        }
         // la ligne du shop se range sous sa pancarte à lui (pas forcément celle qui a lancé la reprise de ce coffre)
         CleBloc lieuRetenu = CleBloc.de(retenue.getBlock());
         List<Sign> fondues = memeObjet.stream().filter(p -> p != retenue).toList();

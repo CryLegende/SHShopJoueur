@@ -20,11 +20,11 @@ import java.util.UUID;
 final class LienChestShop {
 
     /** Une pancarte lue ; raison non nulle quand elle ne peut pas être reprise (le reste peut alors manquer). */
-    record Lecture(String raison, String court, UUID proprietaire, int quantite, String ligneObjet, ItemStack objet, long vente,
-                   long rachat) {
+    record Lecture(String raison, String court, UUID proprietaire, String nom, int quantite, String ligneObjet, ItemStack objet,
+                   long vente, long rachat) {
 
         static Lecture refus(String raison, String court, String ligneObjet) {
-            return new Lecture(raison, court, null, 0, ligneObjet, null, PanneauChestShop.FERME, PanneauChestShop.FERME);
+            return new Lecture(raison, court, null, null, 0, ligneObjet, null, PanneauChestShop.FERME, PanneauChestShop.FERME);
         }
     }
 
@@ -75,7 +75,7 @@ final class LienChestShop {
             // ChestShop l'interdit sur Opale ; un ancien shop qui rachèterait plus cher qu'il ne vend garde seulement la vente
             rachat = PanneauChestShop.FERME;
         }
-        return new Lecture(null, court, compte.getUuid(), quantite, ligneObjet, objet.asOne(), vente, rachat);
+        return new Lecture(null, court, compte.getUuid(), compte.getName(), quantite, ligneObjet, objet.asOne(), vente, rachat);
     }
 
     static Container conteneur(Sign pancarte) {
