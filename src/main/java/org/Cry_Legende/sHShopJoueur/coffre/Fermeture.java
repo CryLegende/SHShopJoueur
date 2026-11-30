@@ -34,6 +34,14 @@ public final class Fermeture {
 
     /** « qui » : le joueur qui ferme (propriétaire, staff, chef d'île), prévenu du résultat ; « raison » pour les retours. */
     public void fermer(Player qui, Shop shop, String raison) {
+        fermer(qui, shop, raison, true);
+    }
+
+    /**
+     * « garderReglages » : le Coffre boutique rendu garde l'objet et les prix du shop (reposé, il rouvre le même shop) ;
+     * sinon c'est un coffre vierge du même niveau.
+     */
+    public void fermer(Player qui, Shop shop, String raison, boolean garderReglages) {
         if (!shop.commencerFermeture()) {
             return;
         }
@@ -58,7 +66,8 @@ public final class Fermeture {
             reglages = new ReglagesSauves(shop.objet(), shop.lot(), shop.prixVente(), shop.prixRachat());
             niveau = shop.niveau();
         }
-        rendu.add(CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, reglages, nomObjet));
+        rendu.add(garderReglages ? CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, reglages, nomObjet)
+                : CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null));
         byte[] octets = ItemStack.serializeItemsAsBytes(rendu.toArray(ItemStack[]::new));
         UUID proprietaire = shop.proprietaire();
         int compte = objetsDuStock;
@@ -79,12 +88,13 @@ public final class Fermeture {
                     this.plugin.etiquettes().retirer(shop);
                     this.plugin.registre().retirer(shop);
                     this.plugin.stocks().oublier(shop.id());
+                    this.plugin.visites().oublier(shop);
                     retirerBloc(shop);
                     this.plugin.journal().mouvement(shop.id(), qui == null ? null : qui.getUniqueId(), "fermeture",
                             shop.identite(), compte);
                     if (qui != null && qui.isOnline()) {
-                        this.plugin.messages().envoyer(qui, "succes.shop-ferme", Map.of("objet", nomObjet,
-                                "romain", Niveaux.romain(niveau)));
+                        this.plugin.messages().envoyer(qui, garderReglages ? "succes.shop-ferme" : "succes.shop-ferme-vierge",
+                                Map.of("objet", nomObjet, "romain", Niveaux.romain(niveau)));
                     }
                     Player present = this.plugin.getServer().getPlayer(proprietaire);
                     if (present != null) {

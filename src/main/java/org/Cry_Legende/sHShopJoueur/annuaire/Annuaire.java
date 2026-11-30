@@ -23,7 +23,8 @@ import java.util.logging.Level;
 
 /**
  * Le marché vu par l'annuaire : les offres de tous les shops (état de leur étiquette pour savoir s'ils peuvent échanger),
- * les achats de la semaine relus toutes les 5 minutes en arrière-plan, et pour chaque objet son nom utile et un modèle.
+ * l'activité des 30 derniers jours relue toutes les 5 minutes en arrière-plan, et pour chaque objet son nom utile et
+ * un modèle.
  */
 public final class Annuaire {
 
@@ -31,7 +32,7 @@ public final class Annuaire {
 
     private final SHShopJoueur plugin;
     private final DepotStats depot;
-    private volatile Map<String, Marche.Stat> stats = Map.of();
+    private volatile DepotStats.Activite activite = new DepotStats.Activite(Map.of(), 0);
     private final Map<String, Component> noms = new ConcurrentHashMap<>();
 
     public Annuaire(SHShopJoueur plugin, DepotStats depot) {
@@ -46,9 +47,10 @@ public final class Annuaire {
     private void relire() {
         this.plugin.arrierePlan().execute(() -> {
             try {
-                this.stats = Map.copyOf(this.depot.achatsDeLaSemaine());
+                DepotStats.Activite lue = this.depot.activite();
+                this.activite = new DepotStats.Activite(Map.copyOf(lue.parIdentite()), lue.achatsSemaine());
             } catch (Exception e) {
-                this.plugin.getLogger().log(Level.WARNING, "Achats de la semaine illisibles : " + e.getMessage());
+                this.plugin.getLogger().log(Level.WARNING, "Activité du marché illisible : " + e.getMessage());
             }
         });
     }
@@ -58,7 +60,7 @@ public final class Annuaire {
         this.noms.clear();
     }
 
-    /** Toutes les lignes du marché, de la plus achetée à la moins achetée. */
+    /** Toutes les lignes du marché, de la plus échangée à la moins échangée (voir Marche). */
     public List<Marche.Ligne> lignes() {
         List<Marche.Offre> offres = new ArrayList<>();
         for (Shop shop : this.plugin.registre().tous()) {
@@ -80,11 +82,25 @@ public final class Annuaire {
             boolean rachatOuvert = ileOuverte && rachat >= 0 && (c == null || c.rachat().etat() == EtatShop.OUVERT);
             offres.add(new Marche.Offre(shop.id(), shop.identite(), lot, vente, rachat, venteOuverte, rachatOuvert));
         }
-        return Marche.classer(offres, this.stats);
+        return Marche.classer(offres, this.activite.parIdentite(), this::nomSimple);
     }
 
     public Marche.Stat stat(String identite) {
-        return this.stats.getOrDefault(identite, new Marche.Stat(0, 0));
+        return this.activite.parIdentite().getOrDefault(identite, Marche.Stat.AUCUNE);
+    }
+
+    /** Nom utile en texte simple d'une identité qui a au moins un shop (son modèle n'est lu qu'une fois). */
+    public String nomSimple(String identite) {
+        return nomSimple(identite, () -> {
+            for (Shop shop : this.plugin.registre().parIdentite(identite)) {
+                try {
+                    return ServiceEchanges.modele(shop);
+                } catch (RuntimeException e) {
+                    // objet de ce shop illisible : un autre shop de la même identité donne le modèle
+                }
+            }
+            return null;
+        });
     }
 
     /** Modèle d'un objet de la ligne (l'objet d'un de ses shops). */
@@ -138,7 +154,7 @@ public final class Annuaire {
 
     /** Achats aux shops sur 7 jours, tout le serveur (relu toutes les 5 minutes). */
     public int achatsSemaine() {
-        return this.stats.values().stream().mapToInt(Marche.Stat::achats).sum();
+        return this.activite.achatsSemaine();
     }
 
     /**

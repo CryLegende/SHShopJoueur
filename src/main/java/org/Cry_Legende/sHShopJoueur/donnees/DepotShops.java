@@ -327,6 +327,59 @@ public final class DepotShops implements EcritureEnAttente.Cible {
         }
     }
 
+    /**
+     * Change l'objet d'un shop en une transaction : l'ancien stock (s'il y en a) est mis de côté dans les retours du
+     * propriétaire, le shop prend son nouvel objet, son lot et ses prix (sans limite de rachat) et son stock repart
+     * vide. Un arrêt à n'importe quel moment ne duplique ni ne perd rien. Rend le numéro du retour (0 sans stock).
+     */
+    public long changerObjet(long shopId, java.util.UUID proprietaire, byte[] rendu, String raison, byte[] objet, String identite,
+                             int lot, long prixVente, long prixRachat) throws SQLException {
+        try (Connection c = this.base.connexion()) {
+            c.setAutoCommit(false);
+            try {
+                long retour = 0;
+                if (rendu != null) {
+                    try (PreparedStatement s = c.prepareStatement("INSERT INTO " + this.base.table("retours")
+                            + " (proprietaire, contenu, raison, cree_le) VALUES (?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
+                        s.setString(1, proprietaire.toString());
+                        s.setBytes(2, rendu);
+                        s.setString(3, raison);
+                        s.setTimestamp(4, new Timestamp(System.currentTimeMillis()));
+                        s.executeUpdate();
+                        try (ResultSet cles = s.getGeneratedKeys()) {
+                            if (!cles.next()) {
+                                throw new SQLException("pas de numéro rendu pour le retour");
+                            }
+                            retour = cles.getLong(1);
+                        }
+                    }
+                }
+                try (PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("shops") + " SET objet = ?, identite = ?, "
+                        + "lot = ?, prix_vente = ?, prix_rachat = ?, limite_rachat = -1, stock_connu = 0, modifie_le = ? WHERE id = ?")) {
+                    s.setBytes(1, objet);
+                    s.setString(2, identite);
+                    s.setInt(3, lot);
+                    s.setLong(4, prixVente);
+                    s.setLong(5, prixRachat);
+                    s.setTimestamp(6, new Timestamp(System.currentTimeMillis()));
+                    s.setLong(7, shopId);
+                    if (s.executeUpdate() != 1) {
+                        throw new SQLException("shop " + shopId + " absent de la base");
+                    }
+                }
+                try (PreparedStatement s = c.prepareStatement("DELETE FROM " + this.base.table("stock") + " WHERE shop_id = ?")) {
+                    s.setLong(1, shopId);
+                    s.executeUpdate();
+                }
+                c.commit();
+                return retour;
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            }
+        }
+    }
+
     /** Supprime un shop et son stock en une transaction. */
     public void supprimer(long shopId) throws SQLException {
         try (Connection c = this.base.connexion()) {

@@ -22,8 +22,7 @@ public final class MenuResultats extends Menu {
 
     private static final int PAR_PAGE = 45;
 
-    public MenuResultats(SHShopJoueur plugin, Creation creation, Player joueur, CleBloc bloc, int niveau, String texte,
-                         List<ItemStack> resultats, int page) {
+    public MenuResultats(SHShopJoueur plugin, Creation.Choix choix, Player joueur, String texte, List<ItemStack> resultats, int page) {
         super(6, plugin.messages().texte("menus.resultats.titre", Map.of("texte", texte, "nombre", String.valueOf(resultats.size()))));
         Messages m = plugin.messages();
         int debut = page * PAR_PAGE;
@@ -38,7 +37,7 @@ public final class MenuResultats extends Menu {
             description.addAll(m.lignes("menus.resultats.objet-description", Map.of("objet", plugin.nomObjet(objet))));
             meta.lore(description);
             icone.setItemMeta(meta);
-            poser(i, icone, clic -> creation.objetChoisi(joueur, bloc, niveau, objet.clone()));
+            poser(i, icone, clic -> choix.choisi(joueur, objet.clone()));
         }
         ItemStack fond = bouton(Material.BLACK_STAINED_GLASS_PANE, Component.text(" "), List.of());
         for (int i = PAR_PAGE; i < 54; i++) {
@@ -46,13 +45,13 @@ public final class MenuResultats extends Menu {
         }
         if (page > 0) {
             poser(45, bouton(Material.ARROW, m.texte("menus.resultats.precedent-nom", Map.of()), List.of()),
-                    clic -> new MenuResultats(plugin, creation, joueur, bloc, niveau, texte, resultats, page - 1).ouvrir(joueur));
+                    clic -> new MenuResultats(plugin, choix, joueur, texte, resultats, page - 1).ouvrir(joueur));
         }
         poser(49, bouton(Material.OAK_DOOR, m.texte("menus.resultats.retour-nom", Map.of()), m.lignes("menus.resultats.retour-description", Map.of())),
-                clic -> creation.choisirObjet(joueur, bloc, niveau));
+                clic -> choix.rouvrir(joueur));
         if (debut + PAR_PAGE < resultats.size()) {
             poser(53, bouton(Material.ARROW, m.texte("menus.resultats.suivant-nom", Map.of()), List.of()),
-                    clic -> new MenuResultats(plugin, creation, joueur, bloc, niveau, texte, resultats, page + 1).ouvrir(joueur));
+                    clic -> new MenuResultats(plugin, choix, joueur, texte, resultats, page + 1).ouvrir(joueur));
         }
     }
 

@@ -141,5 +141,11 @@
             <version>5.11.3</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.bgsoftware</groupId>
+            <artifactId>WildToolsAPI</artifactId>
+            <version>2025.1</version>
+            <scope>provided</scope>
+        </dependency>
     </dependencies>
 </project>

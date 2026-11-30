@@ -15,12 +15,14 @@ public final class ConfigMenu {
 
     private final int lignes;
     private final Material fond;
+    private final Material separateur;
     private final Map<String, Integer> cases;
     private final Map<String, Map<String, Material>> objets;
 
-    private ConfigMenu(int lignes, Material fond, Map<String, Integer> cases, Map<String, Map<String, Material>> objets) {
+    private ConfigMenu(int lignes, Material fond, Material separateur, Map<String, Integer> cases, Map<String, Map<String, Material>> objets) {
         this.lignes = lignes;
         this.fond = fond;
+        this.separateur = separateur;
         this.cases = cases;
         this.objets = objets;
     }
@@ -36,6 +38,7 @@ public final class ConfigMenu {
             throw new IllegalArgumentException("lignes doit aller de 1 à 6");
         }
         Material fond = materiau(c.getString("fond"), "fond");
+        Material separateur = materiau(c.getString("separateur", "GRAY_STAINED_GLASS_PANE"), "separateur");
         Map<String, Integer> cases = new HashMap<>();
         Map<Integer, String> occupees = new HashMap<>();
         Map<String, Map<String, Material>> objets = new HashMap<>();
@@ -69,7 +72,7 @@ public final class ConfigMenu {
             }
             objets.put(bouton, Map.copyOf(variantes));
         }
-        return new ConfigMenu(lignes, fond, Map.copyOf(cases), Map.copyOf(objets));
+        return new ConfigMenu(lignes, fond, separateur, Map.copyOf(cases), Map.copyOf(objets));
     }
 
     public int lignes() {
@@ -78,6 +81,11 @@ public final class ConfigMenu {
 
     public Material fond() {
         return this.fond;
+    }
+
+    /** La ligne de vitre entre le contenu d'une liste et ses boutons. */
+    public Material separateur() {
+        return this.separateur;
     }
 
     public int caseDe(String bouton) {

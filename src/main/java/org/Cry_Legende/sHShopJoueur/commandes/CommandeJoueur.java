@@ -25,7 +25,7 @@ public final class CommandeJoueur implements CommandExecutor {
             return true;
         }
         DepotReglages.Reglages actuels = this.plugin.notifications().reglages(joueur.getUniqueId());
-        DepotReglages.Reglages nouveaux = new DepotReglages.Reglages(!actuels.direct(), actuels.alertes(), actuels.resume());
+        DepotReglages.Reglages nouveaux = actuels.avecDirect(!actuels.direct());
         this.plugin.notifications().changer(joueur.getUniqueId(), nouveaux);
         this.plugin.messages().envoyer(joueur, nouveaux.direct() ? "succes.direct-active" : "info.direct-eteint");
         this.plugin.settings().sonClic().jouer(joueur);

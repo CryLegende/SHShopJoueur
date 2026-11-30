@@ -73,11 +73,41 @@ public final class AccesIle {
         return !this.superiorSkyblock || Ssb.visiteAutorisee(joueur, lieu);
     }
 
+    /** Une île : son numéro, le nom de son chef, et les lieux qui en font partie (tous ses mondes). */
+    public record Ile(java.util.UUID id, String chef, java.util.function.Predicate<Location> contient) {
+    }
+
+    /** L'île de ce joueur (chef ou membre), d'après son pseudo ; vide s'il n'en a pas. Sur le fil du serveur. */
+    public java.util.Optional<Ile> ileDuJoueur(String pseudo) {
+        return this.superiorSkyblock ? Ssb.ileDuJoueur(pseudo) : java.util.Optional.empty();
+    }
+
+    /** L'île de ce lieu (pas le spawn) ; vide hors d'une île. Sur le fil du serveur. */
+    public java.util.Optional<Ile> ileDe(Location lieu) {
+        return this.superiorSkyblock ? Ssb.ileDe(lieu) : java.util.Optional.empty();
+    }
+
     /** Appels à SuperiorSkyblock2, dans une classe à part chargée seulement quand le plugin est là. */
     private static final class Ssb {
 
         private static volatile IslandPrivilege coffres;
         private static volatile IslandPrivilege casser;
+
+        static java.util.Optional<Ile> ileDuJoueur(String pseudo) {
+            SuperiorPlayer joueur = SuperiorSkyblockAPI.getPlayer(pseudo);
+            Island ile = joueur == null ? null : joueur.getIsland();
+            return ile == null || ile.isSpawn() ? java.util.Optional.empty() : java.util.Optional.of(vers(ile));
+        }
+
+        static java.util.Optional<Ile> ileDe(Location lieu) {
+            Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);
+            return ile == null || ile.isSpawn() ? java.util.Optional.empty() : java.util.Optional.of(vers(ile));
+        }
+
+        private static Ile vers(Island ile) {
+            SuperiorPlayer chef = ile.getOwner();
+            return new Ile(ile.getUniqueId(), chef == null ? "?" : chef.getName(), ile::isInside);
+        }
 
         static boolean fermee(Location lieu) {
             Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);

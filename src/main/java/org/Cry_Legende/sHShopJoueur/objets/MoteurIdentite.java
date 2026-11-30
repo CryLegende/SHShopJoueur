@@ -24,10 +24,16 @@ public final class MoteurIdentite {
 
     private final List<RegleFamille> familles;
     private final Set<String> ignorerPartout;
+    private final List<java.util.regex.Pattern> lignesIgnorees;
 
     public MoteurIdentite(List<RegleFamille> familles, Set<String> ignorerPartout) {
+        this(familles, ignorerPartout, List.of());
+    }
+
+    public MoteurIdentite(List<RegleFamille> familles, Set<String> ignorerPartout, List<java.util.regex.Pattern> lignesIgnorees) {
         this.familles = List.copyOf(familles);
         this.ignorerPartout = Set.copyOf(ignorerPartout);
+        this.lignesIgnorees = List.copyOf(lignesIgnorees);
     }
 
     /**
@@ -77,7 +83,15 @@ public final class MoteurIdentite {
                 familles.add(new RegleFamille(id, f.getString("nom", id), materiaux, conditions, identite));
             }
         }
-        return new MoteurIdentite(familles, new LinkedHashSet<>(fichier.getStringList("ignorer-partout")));
+        List<java.util.regex.Pattern> lignes = new ArrayList<>();
+        for (String motif : fichier.getStringList("ignorer-lignes")) {
+            try {
+                lignes.add(java.util.regex.Pattern.compile(motif));
+            } catch (java.util.regex.PatternSyntaxException e) {
+                throw new IllegalArgumentException("ignorer-lignes : « " + motif + " » n'est pas une expression valable (" + e.getDescription() + ")");
+            }
+        }
+        return new MoteurIdentite(familles, new LinkedHashSet<>(fichier.getStringList("ignorer-partout")), lignes);
     }
 
     /** Longueur maximale d'une identité (colonne de la base). */
@@ -99,6 +113,7 @@ public final class MoteurIdentite {
     }
 
     public Identite identifier(FaitsObjet faits) {
+        faits = faits.sansLignes(this.lignesIgnorees);
         for (RegleFamille famille : this.familles) {
             if (famille.reconnait(faits)) {
                 StringBuilder cle = new StringBuilder(famille.id()).append('|').append(faits.materiau());

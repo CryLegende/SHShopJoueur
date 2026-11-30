@@ -49,10 +49,14 @@ class ConfigMenuTest {
         }
     }
 
-    /** « Mes shops » : ses boutons dans la dernière ligne, les shops au-dessus ; pages ARROW, retour PAPER. */
+    /**
+     * « Mes shops » : ses boutons dans la dernière ligne, les shops au-dessus de la ligne de vitre ; pages ARROW, retour
+     * PAPER ; les interrupteurs des messages dans leur sous-menu (section messages), vert ou rouge.
+     */
     @Test
     void leMenuMesShopsLivreSeLit() throws Exception {
-        ConfigMenu c = ConfigMenu.lire(livre("/menus/mes-shops.yml"), MenuMesShops.BOUTONS);
+        YamlConfiguration fichier = livre("/menus/mes-shops.yml");
+        ConfigMenu c = ConfigMenu.lire(fichier, MenuMesShops.BOUTONS);
         assertEquals(6, c.lignes());
         for (String bouton : MenuMesShops.BOUTONS) {
             assertTrue(c.caseDe(bouton) >= 45, bouton + " doit être dans la dernière ligne");
@@ -60,8 +64,24 @@ class ConfigMenuTest {
         assertEquals(Material.ARROW, c.objet("precedent", "objet"));
         assertEquals(Material.ARROW, c.objet("suivant", "objet"));
         assertEquals(Material.PAPER, c.objet("retour", "objet"));
-        assertEquals(Material.LIME_DYE, c.objet("direct", "objet-active"));
-        assertEquals(Material.RED_DYE, c.objet("direct", "objet-eteint"));
+        assertEquals(Material.GRAY_STAINED_GLASS_PANE, c.separateur());
+        ConfigMenu messages = ConfigMenu.lire(fichier.getConfigurationSection("messages"), MenuMessages.BOUTONS);
+        assertEquals(3, messages.lignes());
+        for (String interrupteur : List.of("direct", "alertes", "resume", "visites")) {
+            assertEquals(Material.LIME_DYE, messages.objet(interrupteur, "objet-active"));
+            assertEquals(Material.RED_DYE, messages.objet(interrupteur, "objet-eteint"));
+        }
+    }
+
+    /** « Shops joueurs » : plus de bouton « Achat et vente rapides », tous les boutons sous la ligne de vitre. */
+    @Test
+    void laListeAUneLigneDeVitreEtSesBoutonsEnBas() throws Exception {
+        ConfigMenu c = ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS);
+        assertTrue(!MenuAnnuaire.BOUTONS.contains("rapide"));
+        for (String bouton : MenuAnnuaire.BOUTONS) {
+            assertTrue(c.caseDe(bouton) >= 45, bouton + " doit être dans la dernière ligne");
+        }
+        assertEquals(Material.GRAY_STAINED_GLASS_PANE, c.separateur());
     }
 
     /** Les boutons de retour sont du papier, les flèches tournent les pages. */
@@ -90,7 +110,7 @@ class ConfigMenuTest {
         ancien.set("boutons.limite-rachat", null);
         ancien.setDefaults(livre());
         ConfigMenu c = ConfigMenu.lire(ancien, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET);
-        assertEquals(13, c.caseDe("limite-rachat"));
+        assertEquals(14, c.caseDe("limite-rachat"));
         assertEquals(Material.HOPPER, c.objet("limite-rachat", "objet"));
     }
 

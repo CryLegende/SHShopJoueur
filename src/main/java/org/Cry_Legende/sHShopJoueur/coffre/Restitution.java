@@ -174,6 +174,7 @@ public final class Restitution implements Listener {
     private void donner(Player joueur, List<Plan> ecrits, int restants, boolean annoncer, boolean toutEcrit) {
         UUID id = joueur.getUniqueId();
         int rendus = 0;
+        int coffres = 0;
         List<ItemStack> pasRentres = new ArrayList<>();
         for (Plan plan : ecrits) {
             for (ItemStack objet : plan.donnes()) {
@@ -183,7 +184,12 @@ public final class Restitution implements Listener {
                 }
                 Map<Integer, ItemStack> refuses = joueur.getInventory().addItem(objet.clone());
                 int nonDonnes = refuses.values().stream().mapToInt(ItemStack::getAmount).sum();
-                rendus += objet.getAmount() - nonDonnes;
+                int donnes = objet.getAmount() - nonDonnes;
+                if (CoffreBoutique.niveau(objet) > 0) {
+                    coffres += donnes;
+                } else {
+                    rendus += donnes;
+                }
                 pasRentres.addAll(refuses.values());
             }
         }
@@ -201,11 +207,11 @@ public final class Restitution implements Listener {
         }
         int encore = restants + pasRentres.stream().mapToInt(ItemStack::getAmount).sum();
         if (joueur.isOnline()) {
-            if (rendus > 0) {
-                this.plugin.messages().envoyer(joueur, this.plugin.messages().accord("succes.objets-rendus", rendus),
-                        Map.of("objets", String.valueOf(rendus)));
+            String cle = cleDuRendu(coffres, rendus);
+            if (cle != null) {
+                this.plugin.messages().envoyer(joueur, cle, Map.of("objets", String.valueOf(rendus), "coffres", String.valueOf(coffres)));
             }
-            if (encore > 0 && (annoncer || rendus > 0)) {
+            if (encore > 0 && (annoncer || rendus + coffres > 0)) {
                 this.plugin.messages().envoyer(joueur, this.plugin.messages().accord("info.objets-en-attente", encore),
                         Map.of("objets", String.valueOf(encore)));
             }
@@ -221,6 +227,21 @@ public final class Restitution implements Listener {
             this.enAttente.remove(id);
         }
         this.enCours.remove(id);
+    }
+
+    /**
+     * Le message de ce qui vient d'être rendu : le Coffre boutique d'un shop retiré est nommé (« 1 objet de vos shops »
+     * laissait croire à un objet de trop), les autres objets sont ceux mis de côté. Null si rien n'a été rendu.
+     */
+    static String cleDuRendu(int coffres, int objets) {
+        if (coffres == 0 && objets == 0) {
+            return null;
+        }
+        if (coffres == 0) {
+            return objets == 1 ? "succes.objets-rendus-un" : "succes.objets-rendus";
+        }
+        String debut = coffres == 1 ? "succes.retour-coffre" : "succes.retour-coffres";
+        return objets == 0 ? debut : objets == 1 ? debut + "-objet" : debut + "-objets";
     }
 
     private Pile[] cases(Player joueur) {

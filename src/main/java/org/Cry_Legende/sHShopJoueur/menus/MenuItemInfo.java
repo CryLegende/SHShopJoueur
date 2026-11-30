@@ -50,19 +50,16 @@ public final class MenuItemInfo extends Menu {
             description.add(rachat == null ? m.texte("menus.iteminfo.personne-ne-rachete", Map.of())
                     : m.texte("menus.annuaire.ligne-rachat", Map.of("prix", Prix.ecrire(Lots.prixRachat(rachat.prixRachat(), rachat.lot(), 1)),
                     "shops", MenuAnnuaire.shops(m, ligne.shopsRachat()))));
-            if (ligne.achats() > 0) {
-                description.add(m.texte("menus.annuaire.ligne-achats", Map.of("achats", Prix.ecrireEntier(ligne.achats()))));
+            if (ligne.joueurs() > 0) {
+                description.add(m.texte(m.accord("menus.annuaire.ligne-joueurs", ligne.joueurs()),
+                        Map.of("joueurs", Prix.ecrireEntier(ligne.joueurs()))));
             }
             description.add(Component.empty());
             description.add(m.texte("menus.iteminfo.clic", Map.of()));
         }
-        ItemStack fiche = modele.clone();
-        ItemMeta meta = fiche.getItemMeta();
         ItemStack modeleDuShop = ligne == null ? null : plugin.annuaire().modele(ligne);
-        meta.itemName(modeleDuShop != null ? plugin.annuaire().nom(identite.cle(), modeleDuShop) : plugin.annuaire().nomSansCache(modele));
-        meta.customName(null);
-        meta.lore(description);
-        fiche.setItemMeta(meta);
+        Component nom = modeleDuShop != null ? plugin.annuaire().nom(identite.cle(), modeleDuShop) : plugin.annuaire().nomSansCache(modele);
+        ItemStack fiche = vitrine(modele, nom, description, 1);
         poser(13, fiche, ligne == null ? null : clic -> {
             plugin.settings().sonNavigation().jouer(joueur);
             new MenuObjet(plugin, joueur, identite.cle(), MenuAnnuaire.Mode.POPULAIRE, null, 0).ouvrir(joueur);

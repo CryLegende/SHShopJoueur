@@ -9,7 +9,9 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -54,6 +56,82 @@ public abstract class Menu implements InventoryHolder {
     protected void vider() {
         this.inventaire.clear();
         this.actions.clear();
+    }
+
+    /** Une liste montre 4 lignes de contenu, une ligne de vitre, puis la ligne des boutons. */
+    public static final int PAR_PAGE = 36;
+
+    /** La ligne de vitre (cases 36 à 44) et le fond de la ligne des boutons (45 à 53) d'une liste. */
+    protected void poserCadreDeListe(ConfigMenu config) {
+        ItemStack vitre = objetSimple(config.separateur(), Component.text(" "), List.of());
+        ItemStack fond = objetSimple(config.fond(), Component.text(" "), List.of());
+        for (int i = PAR_PAGE; i < PAR_PAGE + 9; i++) {
+            poser(i, vitre, null);
+        }
+        for (int i = PAR_PAGE + 9; i < this.inventaire.getSize(); i++) {
+            poser(i, fond, null);
+        }
+    }
+
+    /**
+     * Nom d'un objet montré dans un menu : posé comme nom donné, non italique. Le nom de l'objet (item_name) ne suffit
+     * pas : sur une tête de joueur, le jeu affiche « X's Head » à sa place.
+     */
+    public static void nommer(org.bukkit.inventory.meta.ItemMeta meta, Component nom) {
+        meta.customName(nom.decorationIfAbsent(net.kyori.adventure.text.format.TextDecoration.ITALIC,
+                net.kyori.adventure.text.format.TextDecoration.State.FALSE));
+    }
+
+    /** La description de l'objet lui-même (objet SkyHand, objet renommé), une ligne vide, puis ces lignes. */
+    public static List<Component> avecSaDescription(ItemStack objet, List<Component> lignes) {
+        List<Component> toutes = new ArrayList<>();
+        org.bukkit.inventory.meta.ItemMeta meta = objet.getItemMeta();
+        if (meta != null && meta.hasLore() && meta.lore() != null && !meta.lore().isEmpty()) {
+            toutes.addAll(meta.lore());
+            toutes.add(Component.empty());
+        }
+        toutes.addAll(lignes);
+        return toutes;
+    }
+
+    /** Un objet à l'infobulle masquée ou à la description cachée cacherait aussi ce que le menu ajoute : elles redeviennent visibles. */
+    public static void montrerDescription(ItemStack vitrine) {
+        io.papermc.paper.datacomponent.item.TooltipDisplay affichage =
+                vitrine.getData(io.papermc.paper.datacomponent.DataComponentTypes.TOOLTIP_DISPLAY);
+        if (affichage == null || (!affichage.hideTooltip()
+                && !affichage.hiddenComponents().contains(io.papermc.paper.datacomponent.DataComponentTypes.LORE))) {
+            return;
+        }
+        java.util.Set<io.papermc.paper.datacomponent.DataComponentType> caches = new java.util.HashSet<>(affichage.hiddenComponents());
+        caches.remove(io.papermc.paper.datacomponent.DataComponentTypes.LORE);
+        vitrine.setData(io.papermc.paper.datacomponent.DataComponentTypes.TOOLTIP_DISPLAY,
+                io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay().hiddenComponents(caches).build());
+    }
+
+    /**
+     * L'objet d'un shop montré dans une liste : son nom, sa propre description puis ces lignes, toujours visibles,
+     * à la quantité donnée.
+     */
+    public static ItemStack vitrine(ItemStack modele, Component nom, List<Component> lignes, int quantite) {
+        ItemStack icone = modele.clone();
+        icone.setAmount(Math.max(1, Math.min(quantite, icone.getMaxStackSize())));
+        org.bukkit.inventory.meta.ItemMeta meta = icone.getItemMeta();
+        List<Component> description = avecSaDescription(icone, lignes);
+        nommer(meta, nom);
+        meta.lore(description);
+        icone.setItemMeta(meta);
+        montrerDescription(icone);
+        return icone;
+    }
+
+    /** Bouton ou vitre : un objet du jeu avec ce nom et cette description. */
+    public static ItemStack objetSimple(org.bukkit.Material materiau, Component nom, List<Component> description) {
+        ItemStack objet = ItemStack.of(materiau);
+        org.bukkit.inventory.meta.ItemMeta meta = objet.getItemMeta();
+        meta.itemName(nom);
+        meta.lore(description);
+        objet.setItemMeta(meta);
+        return objet;
     }
 
     public void ouvrir(Player joueur) {

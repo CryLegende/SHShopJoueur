@@ -10,9 +10,7 @@ import org.Cry_Legende.sHShopJoueur.prix.Lots;
 import org.Cry_Legende.sHShopJoueur.prix.Prix;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,26 +18,27 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * « Shops joueurs » : une ligne par objet, du plus acheté au moins acheté sur 7 jours, avec le meilleur prix de chaque
- * côté. « Par catégorie » range les objets par type, « Achat et vente rapides » emmène d'un clic devant le meilleur shop
- * (clic gauche pour acheter, clic droit pour vendre) avec son menu ouvert, « Chercher » trouve un objet par son nom.
+ * « Shops joueurs » : une ligne par objet que des shops vendent ou rachètent en ce moment, des plus échangés (joueurs
+ * différents sur 30 jours) aux moins échangés, avec le meilleur prix de chaque côté. Un clic ouvre la page de l'objet
+ * (tous ses shops, le meilleur d'abord). « Par catégorie » range les objets par type ; « Chercher » trouve un objet
+ * par son nom, y compris ceux qu'aucun shop n'échange pour l'instant. 4 lignes d'objets, une ligne de vitre, puis les
+ * boutons.
  */
 public final class MenuAnnuaire extends Menu {
 
-    public enum Mode { POPULAIRE, CATEGORIE, RAPIDE, RECHERCHE }
+    public enum Mode { POPULAIRE, CATEGORIE, RECHERCHE }
 
-    public static final List<String> BOUTONS = List.of("precedent", "suivant", "categories", "chercher", "coffre", "rapide", "retour",
+    public static final List<String> BOUTONS = List.of("precedent", "suivant", "categories", "chercher", "coffre", "retour",
             "mes-shops", "tri");
-    private static final int PAR_PAGE = 45;
 
     private final SHShopJoueur plugin;
     private final Player joueur;
     private final Mode mode;
     private final String filtre;
-    private final int page;
+    private int page;
 
     public MenuAnnuaire(SHShopJoueur plugin, Player joueur, Mode mode, String filtre, int page) {
-        super(plugin.configAnnuaire().lignes(), titre(plugin, mode, filtre));
+        super(6, titre(plugin, mode, filtre));
         this.plugin = plugin;
         this.joueur = joueur;
         this.mode = mode;
@@ -52,7 +51,6 @@ public final class MenuAnnuaire extends Menu {
         Messages m = plugin.messages();
         return switch (mode) {
             case CATEGORIE -> m.texte("menus.annuaire.titre-categorie", Map.of("categorie", nomCategorie(plugin, filtre)));
-            case RAPIDE -> m.texte("menus.annuaire.titre-rapide", Map.of());
             case RECHERCHE -> m.texte("menus.annuaire.titre-recherche", Map.of("texte", filtre == null ? "" : filtre));
             default -> m.texte("menus.annuaire.titre", Map.of());
         };
@@ -71,14 +69,14 @@ public final class MenuAnnuaire extends Menu {
         vider();
         ConfigMenu config = this.plugin.configAnnuaire();
         Messages m = this.plugin.messages();
-        ItemStack fond = bouton(config.fond(), Component.text(" "), List.of());
-        for (int i = PAR_PAGE; i < config.lignes() * 9; i++) {
-            poser(i, fond, null);
-        }
+        poserCadreDeListe(config);
         List<Marche.Ligne> lignes = filtrer(this.plugin.annuaire().lignes());
+        int pages = Math.max(1, (lignes.size() + PAR_PAGE - 1) / PAR_PAGE);
+        this.page = Math.min(this.page, pages - 1);
         int debut = this.page * PAR_PAGE;
         if (lignes.isEmpty()) {
-            poser(22, bouton(Material.GRAY_DYE, m.texte("menus.annuaire.vide", Map.of()), List.of()), null);
+            poser(22, objetSimple(Material.GRAY_DYE, m.texte(this.mode == Mode.RECHERCHE ? "menus.annuaire.rien-trouve" : "menus.annuaire.vide",
+                    Map.of()), List.of()), null);
         }
         for (int i = 0; i < PAR_PAGE && debut + i < lignes.size(); i++) {
             Marche.Ligne ligne = lignes.get(debut + i);
@@ -86,54 +84,58 @@ public final class MenuAnnuaire extends Menu {
             if (modele == null) {
                 continue;
             }
-            poser(i, icone(ligne, modele), clic -> cliquer(ligne, clic.getClick()));
+            poser(i, icone(ligne, modele), clic -> {
+                this.plugin.settings().sonNavigation().jouer(this.joueur);
+                new MenuObjet(this.plugin, this.joueur, ligne.identite(), this.mode, this.filtre, this.page).ouvrir(this.joueur);
+            });
         }
+        Map<String, String> v = Map.of("page", String.valueOf(this.page + 1), "pages", String.valueOf(pages));
         if (this.page > 0) {
-            poser(config.caseDe("precedent"), bouton(config.objet("precedent", "objet"), m.texte("menus.annuaire.precedent-nom", Map.of()),
-                    List.of()), clic -> aller(this.mode, this.filtre, this.page - 1));
+            poser(config.caseDe("precedent"), objetSimple(config.objet("precedent", "objet"), m.texte("menus.annuaire.precedent-nom", Map.of()),
+                    m.lignes("menus.annuaire.page", v)), clic -> tourner(this.page - 1));
         }
-        if (debut + PAR_PAGE < lignes.size()) {
-            poser(config.caseDe("suivant"), bouton(config.objet("suivant", "objet"), m.texte("menus.annuaire.suivant-nom", Map.of()),
-                    List.of()), clic -> aller(this.mode, this.filtre, this.page + 1));
+        if (this.page < pages - 1) {
+            poser(config.caseDe("suivant"), objetSimple(config.objet("suivant", "objet"), m.texte("menus.annuaire.suivant-nom", Map.of()),
+                    m.lignes("menus.annuaire.page", v)), clic -> tourner(this.page + 1));
         }
-        poser(config.caseDe("categories"), bouton(config.objet("categories", "objet"), m.texte("menus.annuaire.categories-nom", Map.of()),
+        poser(config.caseDe("categories"), objetSimple(config.objet("categories", "objet"), m.texte("menus.annuaire.categories-nom", Map.of()),
                 m.lignes("menus.annuaire.categories-description", Map.of())), clic -> {
             this.plugin.settings().sonNavigation().jouer(this.joueur);
             new MenuCategories(this.plugin, this.joueur).ouvrir(this.joueur);
         });
-        poser(config.caseDe("rapide"), bouton(config.objet("rapide", "objet"), m.texte("menus.annuaire.rapide-nom", Map.of()),
-                m.lignes("menus.annuaire.rapide-description", Map.of())), clic -> aller(Mode.RAPIDE, null, 0));
-        poser(config.caseDe("chercher"), bouton(config.objet("chercher", "objet"), m.texte("menus.annuaire.chercher-nom", Map.of()),
+        poser(config.caseDe("chercher"), objetSimple(config.objet("chercher", "objet"), m.texte("menus.annuaire.chercher-nom", Map.of()),
                 m.lignes("menus.annuaire.chercher-description", Map.of())), clic -> chercher());
-        poser(config.caseDe("coffre"), bouton(config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
+        poser(config.caseDe("coffre"), objetSimple(config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
                 this.plugin.stand().description()), clic -> this.plugin.stand().demander(this.joueur));
-        poser(config.caseDe("mes-shops"), bouton(config.objet("mes-shops", "objet"), m.texte("menus.annuaire.mes-shops-nom", Map.of()),
+        poser(config.caseDe("mes-shops"), objetSimple(config.objet("mes-shops", "objet"), m.texte("menus.annuaire.mes-shops-nom", Map.of()),
                 m.lignes("menus.annuaire.mes-shops-description", Map.of())), clic -> {
             this.plugin.settings().sonNavigation().jouer(this.joueur);
             new MenuMesShops(this.plugin, this.joueur).ouvrir(this.joueur);
         });
         if (this.mode == Mode.CATEGORIE) {
-            poser(config.caseDe("retour"), bouton(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
+            poser(config.caseDe("retour"), objetSimple(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
                     List.of()), clic -> {
                 this.plugin.settings().sonNavigation().jouer(this.joueur);
                 new MenuCategories(this.plugin, this.joueur).ouvrir(this.joueur);
             });
         } else if (this.mode != Mode.POPULAIRE) {
-            poser(config.caseDe("retour"), bouton(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
+            poser(config.caseDe("retour"), objetSimple(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
                     List.of()), clic -> aller(Mode.POPULAIRE, null, 0));
         }
     }
 
+    /**
+     * La liste et les catégories ne montrent que les objets qu'un shop vend ou rachète en ce moment ; la recherche montre
+     * aussi les autres (shops en rupture, pleins ou en pause).
+     */
     private List<Marche.Ligne> filtrer(List<Marche.Ligne> toutes) {
         List<Marche.Ligne> lignes = new ArrayList<>();
         String recherche = this.filtre == null ? "" : sansAccents(this.filtre);
         for (Marche.Ligne l : toutes) {
             boolean garde = switch (this.mode) {
-                case CATEGORIE -> this.filtre != null && this.filtre.equals(this.plugin.categories().de(l.identite()));
-                case RAPIDE -> l.meilleureVente() != null || l.meilleurRachat() != null;
-                case RECHERCHE -> sansAccents(this.plugin.annuaire().nomSimple(l.identite(), () -> this.plugin.annuaire().modele(l)))
-                        .contains(recherche);
-                default -> true;
+                case CATEGORIE -> l.ouverte() && this.filtre != null && this.filtre.equals(this.plugin.categories().de(l.identite()));
+                case RECHERCHE -> sansAccents(this.plugin.annuaire().nomSimple(l.identite())).contains(recherche);
+                default -> l.ouverte();
             };
             if (garde) {
                 lignes.add(l);
@@ -144,58 +146,39 @@ public final class MenuAnnuaire extends Menu {
 
     private ItemStack icone(Marche.Ligne ligne, ItemStack modele) {
         Messages m = this.plugin.messages();
-        List<Component> description = new ArrayList<>();
-        Shop vente = ligne.meilleureVente() == null ? null : this.plugin.registre().parId(ligne.meilleureVente()).orElse(null);
-        Shop rachat = ligne.meilleurRachat() == null ? null : this.plugin.registre().parId(ligne.meilleurRachat()).orElse(null);
+        List<Component> description = new ArrayList<>(lignesDuMarche(this.plugin, ligne));
+        description.add(Component.empty());
+        description.add(m.texte("menus.annuaire.ligne-clic", Map.of()));
+        return vitrine(modele, this.plugin.annuaire().nom(ligne.identite(), modele), description, 1);
+    }
+
+    /** Meilleurs prix, nombre de shops et activité d'un objet (liste, /iteminfo, page de l'objet). */
+    static List<Component> lignesDuMarche(SHShopJoueur plugin, Marche.Ligne ligne) {
+        Messages m = plugin.messages();
+        List<Component> lignes = new ArrayList<>();
+        Shop vente = ligne.meilleureVente() == null ? null : plugin.registre().parId(ligne.meilleureVente()).orElse(null);
+        Shop rachat = ligne.meilleurRachat() == null ? null : plugin.registre().parId(ligne.meilleurRachat()).orElse(null);
         if (vente != null) {
-            description.add(m.texte("menus.annuaire.ligne-vente", Map.of("prix", Prix.ecrire(Lots.prixAchat(vente.prixVente(), vente.lot(), 1)),
+            lignes.add(m.texte("menus.annuaire.ligne-vente", Map.of("prix", Prix.ecrire(Lots.prixAchat(vente.prixVente(), vente.lot(), 1)),
                     "shops", shops(m, ligne.shopsVente()))));
         }
         if (rachat != null) {
-            description.add(m.texte("menus.annuaire.ligne-rachat", Map.of("prix", Prix.ecrire(Lots.prixRachat(rachat.prixRachat(), rachat.lot(), 1)),
+            lignes.add(m.texte("menus.annuaire.ligne-rachat", Map.of("prix", Prix.ecrire(Lots.prixRachat(rachat.prixRachat(), rachat.lot(), 1)),
                     "shops", shops(m, ligne.shopsRachat()))));
         }
         if (vente == null && rachat == null) {
-            description.add(m.texte("menus.annuaire.ligne-aucun", Map.of()));
+            lignes.add(m.texte("menus.annuaire.ligne-aucun", Map.of()));
         }
-        if (ligne.achats() > 0) {
-            description.add(m.texte("menus.annuaire.ligne-achats", Map.of("achats", Prix.ecrireEntier(ligne.achats()))));
+        if (ligne.joueurs() > 0) {
+            lignes.add(m.texte(m.accord("menus.annuaire.ligne-joueurs", ligne.joueurs()), Map.of("joueurs", Prix.ecrireEntier(ligne.joueurs()))));
         }
-        description.add(Component.empty());
-        if (this.mode == Mode.RAPIDE) {
-            if (vente != null) {
-                description.add(m.texte("menus.annuaire.ligne-rapide-achat", Map.of()));
-            }
-            if (rachat != null) {
-                description.add(m.texte("menus.annuaire.ligne-rapide-vente", Map.of()));
-            }
-        } else {
-            description.add(m.texte("menus.annuaire.ligne-clic", Map.of()));
-        }
-        ItemStack icone = modele.clone();
-        icone.setAmount(1);
-        ItemMeta meta = icone.getItemMeta();
-        meta.itemName(this.plugin.annuaire().nom(ligne.identite(), modele));
-        meta.customName(null);
-        meta.lore(description);
-        icone.setItemMeta(meta);
-        return icone;
+        return lignes;
     }
 
-    private void cliquer(Marche.Ligne ligne, ClickType clic) {
-        if (this.mode == Mode.RAPIDE) {
-            java.util.Optional<Shop> cible = this.plugin.annuaire().meilleurPour(this.joueur, ligne.identite(), clic.isRightClick());
-            if (cible.isEmpty()) {
-                this.plugin.messages().envoyer(this.joueur, "erreur.aucun-shop-ouvert");
-                this.plugin.settings().sonRefus().jouer(this.joueur);
-                return;
-            }
-            this.joueur.closeInventory();
-            this.plugin.teleportation().envoyer(this.joueur, cible.get());
-            return;
-        }
+    private void tourner(int nouvelle) {
         this.plugin.settings().sonNavigation().jouer(this.joueur);
-        new MenuObjet(this.plugin, this.joueur, ligne.identite(), this.mode, this.filtre, this.page).ouvrir(this.joueur);
+        this.page = nouvelle;
+        construire();
     }
 
     private void aller(Mode nouveau, String nouveauFiltre, int nouvellePage) {
@@ -224,11 +207,6 @@ public final class MenuAnnuaire extends Menu {
     }
 
     static ItemStack bouton(Material materiau, Component nom, List<Component> description) {
-        ItemStack objet = ItemStack.of(materiau);
-        ItemMeta meta = objet.getItemMeta();
-        meta.itemName(nom);
-        meta.lore(description);
-        objet.setItemMeta(meta);
-        return objet;
+        return objetSimple(materiau, nom, description);
     }
 }

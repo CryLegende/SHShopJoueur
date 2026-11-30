@@ -16,8 +16,8 @@
 
 Shops joueurs : Coffre boutique, réserve comptée à l'unité par niveau, étiquette sur le coffre, annuaire « Shops joueurs ».
 
-Un joueur pose un **Coffre boutique** sur son île (1 éclat d'écho au stand du spawn, ou par le bouton « Obtenir un
-Coffre boutique » des menus), choisit l'objet, le lot et ses prix dans une fenêtre, et le coffre devient un shop.
+Un joueur pose un **Coffre boutique** sur son île (500 XP au stand du spawn, ou par le bouton « Obtenir un Coffre
+boutique » des menus), choisit l'objet, le lot et ses prix dans une fenêtre, et le coffre devient un shop.
 
 Prévu pour : **Opale** (pas encore installé).
 
@@ -31,13 +31,27 @@ Prévu pour : **Opale** (pas encore installé).
   accroupi + clic gauche : un lot vendu tout de suite.
 - Le propriétaire (et les membres de l'île qui ont accès aux coffres) ouvre la réserve par un clic droit : son contenu
   sur sa capacité, « Tout déposer », « Retirer une pile », « Retirer ce qui rentre », « Retirer un nombre précis », un
-  clic sur un objet de son inventaire le dépose. « Mon shop » accroupi : prix, pause, sortie par le bas, limite de
-  rachat, amélioration, retrait du shop (le Coffre boutique lui revient avec ses réglages).
+  clic sur un objet de son inventaire le dépose. « Mon shop » accroupi : prix, changer l'objet (la réserve revient au
+  propriétaire, même objet : elle reste), pause, sortie par le bas, limite de rachat, amélioration, retrait du shop au
+  choix « garder les réglages » (reposé, le coffre rouvre le même shop) ou « coffre vierge » (même niveau, à régler),
+  et les visites reçues par « Shops joueurs ».
+- En visant son shop, le propriétaire lit ce qu'il rachète encore et ce qui l'arrête là : la place de la réserve, ses
+  SHCoins, ou sa limite.
+- Un bâton de vente de WildTools (SellStick) en main, un clic droit sur la réserve la vend au shop du serveur, comme un
+  coffre : prix de ShopGUIPlus, multiplicateur et utilisations du bâton (propriétaire et membres de l'île qui ont accès
+  aux coffres seulement ; un visiteur ouvre le menu du shop).
 - Un entonnoir au-dessus remplit la réserve tant qu'elle a de la place ; un entonnoir dessous la vide quand la sortie
   par le bas est allumée.
-- `/shopsjoueurs` : tous les objets en vente, du plus acheté au moins acheté sur 7 jours, par catégorie, achat et
-  vente rapides (un clic emmène devant le meilleur shop, son menu ouvert), recherche, et « Mes shops » (ses shops, son
-  historique, ses objets à récupérer, ses messages).
+- `/shopsjoueurs` : les objets qu'un shop vend ou rachète en ce moment, des plus échangés aux moins échangés (joueurs
+  différents qui ont acheté ou vendu sur 30 jours : un joueur ne compte qu'une fois, ses propres shops ne comptent pas),
+  puis par nombre de shops et par nom ; 4 lignes d'objets, une ligne de vitre, les boutons. Le nom et la description
+  des objets custom sont ceux de l'objet. Un clic ouvre la page de l'objet : ses shops, le meilleur d'abord (clic gauche :
+  y aller, son menu ouvert ; clic droit : tous les shops de son île). « Par catégorie », « Chercher » (montre aussi les
+  objets qu'aucun shop n'échange en ce moment), « Mes shops » (ses shops et leurs visites, son historique, ses objets à
+  récupérer, les messages de ses shops : ventes en direct, alertes, résumé, visites).
+- `/shopsjoueurs <pseudo>` : les shops de l'île de ce joueur.
+- Le propriétaire reçoit un message quand un joueur arrive devant un de ses shops par « Shops joueurs » (une fois par
+  joueur et par demi-heure), sauf s'il l'a éteint.
 - `/iteminfo` : la fiche de l'objet en main et ses offres. `/csn` : l'historique de ses shops. `/cstoggle` : les
   ventes en direct dans le chat.
 
@@ -71,7 +85,7 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 
 ## Dépendances
 
-- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île), `PlaceholderAPI` (placeholders), `ShopGUIPlus` (prix de référence du `/shop`), `ChestShop` (lecture des shops à reprendre), `SHCoffres` et `AdvancedChests` (reconnaître les coffres améliorés), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique)
+- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île, shops d'une île), `PlaceholderAPI` (placeholders), `ShopGUIPlus` (prix de référence du `/shop`), `ChestShop` (lecture des shops à reprendre), `SHCoffres` et `AdvancedChests` (reconnaître les coffres améliorés), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique), `WildTools` (les bâtons de vente vendent la réserve d'un shop, par son API de contenants)
 
 HikariCP et le pilote MariaDB sont chargés par `libraries:` de `plugin.yml`.
 
@@ -81,7 +95,7 @@ Les commandes du staff sont des sous-commandes de `/shshopjoueur`, utilisables a
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/shopsjoueurs` | `/shopjoueur`, `/marche` | Ouvre la liste des shops des joueurs. | `shshopjoueur.use` |
+| `/shopsjoueurs [joueur]` | `/shopjoueur`, `/marche` | Ouvre la liste des shops des joueurs, ou les shops de l'île d'un joueur. | `shshopjoueur.use` |
 | `/iteminfo` | — | Fiche de l'objet en main et offres des shops joueurs. | `shshopjoueur.use` |
 | `/csn` | — | Historique de vos shops joueurs. | `shshopjoueur.use` |
 | `/cstoggle` | — | Active ou éteint les messages de vente en direct. | — |
@@ -140,7 +154,9 @@ plugins/SHShopJoueur/
 - `config.yml` : base de données, prix et limites, prix du Coffre boutique, niveaux et coûts d'amélioration,
   étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs`), reprise ChestShop (`migration`).
 - `messages.yml` : tous les textes (une clé `…-un` donne le singulier quand un nombre vaut 1).
-- `objets.yml` : familles d'objets spéciaux (clés, lucky blocks, spawners, chèques…) et ce qui fait leur identité.
+- `objets.yml` : familles d'objets spéciaux (clés, lucky blocks, spawners, chèques…) et ce qui fait leur identité, et
+  les lignes de description qui ne comptent pas (`ignorer-lignes`, par défaut la ligne « 1000 Niv. d'île » que
+  SHLoreValue montre et qu'un passage en créatif a pu garder sur un vrai objet).
 - `categories.yml` : catégories de « Shops joueurs ».
 - `menus/*.yml` : cases et objets des menus (boutique, mon-shop, mes-shops, annuaire).
 - `assets/*.yml` : noms français des objets, largeur des lettres et icônes, tirés du client du jeu ; à régénérer

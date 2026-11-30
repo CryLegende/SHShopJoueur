@@ -24,16 +24,12 @@ import java.util.Map;
 public final class MenuChoixObjet extends Menu {
 
     private final SHShopJoueur plugin;
-    private final Creation creation;
-    private final CleBloc bloc;
-    private final int niveau;
+    private final Creation.Choix choix;
 
-    public MenuChoixObjet(SHShopJoueur plugin, Creation creation, Player joueur, CleBloc bloc, int niveau) {
+    public MenuChoixObjet(SHShopJoueur plugin, Creation.Choix choix, Player joueur) {
         super(3, plugin.messages().texte("menus.choix.titre", Map.of()));
         this.plugin = plugin;
-        this.creation = creation;
-        this.bloc = bloc;
-        this.niveau = niveau;
+        this.choix = choix;
         Messages m = plugin.messages();
         ItemStack fond = bouton(Material.BLACK_STAINED_GLASS_PANE, Component.text(" "), List.of());
         for (int i = 0; i < 27; i++) {
@@ -54,7 +50,7 @@ public final class MenuChoixObjet extends Menu {
             this.plugin.messages().envoyer(joueur, "erreur.pas-un-coffre-boutique");
             return;
         }
-        this.creation.objetChoisi(joueur, this.bloc, this.niveau, objet.clone());
+        this.choix.choisi(joueur, objet.clone());
     }
 
     private void chercher(Player joueur) {
@@ -66,12 +62,12 @@ public final class MenuChoixObjet extends Menu {
                     // français, anglais, identifiant ou objet SkyHand d'un shop ; exact : choisi, sinon ceux qui ressemblent
                     Recherche.Resultat<ItemStack> r = IndexObjets.construire(this.plugin).chercher(texte, MAXIMUM_RESULTATS);
                     if (r.exact() != null) {
-                        this.creation.objetChoisi(qui, this.bloc, this.niveau, r.exact().clone());
+                        this.choix.choisi(qui, r.exact().clone());
                     } else if (!r.candidats().isEmpty()) {
-                        new MenuResultats(this.plugin, this.creation, qui, this.bloc, this.niveau, texte, r.candidats(), 0).ouvrir(qui);
+                        new MenuResultats(this.plugin, this.choix, qui, texte, r.candidats(), 0).ouvrir(qui);
                     } else {
                         this.plugin.messages().envoyer(qui, "erreur.objet-introuvable", Map.of("saisie", texte));
-                        this.creation.choisirObjet(qui, this.bloc, this.niveau);
+                        this.choix.rouvrir(qui);
                     }
                 });
     }

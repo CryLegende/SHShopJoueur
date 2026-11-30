@@ -45,11 +45,23 @@ class SettingsTest {
         assertEquals(new Settings.Niveau(6, 17280, 100_000_000L, "red"), s.niveau(6));
     }
 
+    /** Un Coffre boutique coûte 500 points d'expérience (Cry, 2026-11-30), plus d'éclat d'écho. */
     @Test
     void prixDuCoffre() throws Exception {
         Settings s = Settings.lire(livre());
-        assertEquals(1, s.prixCoffre().objets().get(Material.ECHO_SHARD));
+        assertTrue(s.prixCoffre().objets().isEmpty());
+        assertEquals(500, s.prixCoffre().xp());
         assertEquals(0, s.prixCoffre().centimes());
+    }
+
+    /** Un prix écrit par le serveur remplace tout le prix du jar : pas d'XP ajoutée à des objets demandés. */
+    @Test
+    void unPrixDuServeurNeSeMelangePasAuPrixLivre() throws Exception {
+        YamlConfiguration partiel = new YamlConfiguration();
+        partiel.loadFromString("coffre:\n  prix:\n    objets:\n      ECHO_SHARD: 1\n    shcoins: 0\n");
+        Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(partiel, livre()));
+        assertEquals(1, s.prixCoffre().objets().get(Material.ECHO_SHARD));
+        assertEquals(0, s.prixCoffre().xp());
     }
 
     @Test
@@ -77,7 +89,7 @@ class SettingsTest {
         assertEquals(192, s.niveau(1).capacite());
         assertEquals(3456, s.niveau(4).capacite());
         assertEquals(17280, s.niveau(6).capacite());
-        assertEquals(1, s.prixCoffre().objets().get(Material.ECHO_SHARD));
+        assertEquals(500, s.prixCoffre().xp());
     }
 
     @Test

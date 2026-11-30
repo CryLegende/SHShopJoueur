@@ -70,6 +70,12 @@ public final class Clics implements Listener {
         }
         Routage.Role role = this.acces.peutOuvrirLeStock(joueur, shop, bloc.getLocation())
                 ? Routage.Role.GESTIONNAIRE : Routage.Role.VISITEUR;
+        if (role == Routage.Role.GESTIONNAIRE && action == Action.RIGHT_CLICK_BLOCK && !joueur.isSneaking()
+                && this.plugin.batonsDeVente() != null
+                && this.plugin.batonsDeVente().estUnBatonDeVente(joueur.getInventory().getItemInMainHand())) {
+            // bâton de vente en main : le plugin du bâton vend la réserve (le coffre du monde reste fermé, voir fermerLeCoffre)
+            return;
+        }
         Routage.Action quoi = Routage.decider(role, joueur.isSneaking(),
                 action == Action.RIGHT_CLICK_BLOCK ? Routage.Clic.DROIT : Routage.Clic.GAUCHE);
         if (quoi == Routage.Action.RIEN) {
@@ -77,6 +83,21 @@ public final class Clics implements Listener {
         }
         evenement.setCancelled(true);
         this.plugin.surLeFilDuServeur(() -> executer(quoi, joueur, shop, bloc));
+    }
+
+    /**
+     * Après le bâton de vente (qui vend la réserve plus tôt), le coffre du monde d'un shop ne s'ouvre jamais : il ne
+     * contient rien, la réserve est ailleurs.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void fermerLeCoffre(PlayerInteractEvent evenement) {
+        if (evenement.getAction() != Action.RIGHT_CLICK_BLOCK || evenement.useInteractedBlock() == org.bukkit.event.Event.Result.DENY) {
+            return;
+        }
+        Block bloc = evenement.getClickedBlock();
+        if (bloc != null && Blocs.porteShop(bloc.getType()) && this.plugin.registre().parBloc(CleBloc.de(bloc)).isPresent()) {
+            evenement.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+        }
     }
 
     private void pasEncoreRegle(PlayerInteractEvent evenement, Player joueur, Block bloc, CleBloc cle) {

@@ -95,6 +95,39 @@ public final class CalculEchange {
         return d.ok() ? d.objets() : 0;
     }
 
+    /** Ce que le shop rachète encore, et ce qui l'arrête là : LIMITE, PLEIN (place de la réserve) ou ARGENT_PROPRIETAIRE. */
+    public record Rachats(int objets, Raison cause) {
+    }
+
+    /**
+     * Comme {@link #rachatsPossibles}, avec la limite qui décide : la limite fixée, la place de la réserve ou les SHCoins
+     * du propriétaire (à égalité, dans cet ordre). Objets -1 si le shop ne rachète pas.
+     */
+    public static Rachats rachats(Shop shop, int placeShop, long argentProprietaire, boolean partiel) {
+        int lot;
+        long prixLot;
+        int limite;
+        synchronized (shop) {
+            if (!shop.rachete()) {
+                return new Rachats(-1, Raison.NE_RACHETE_PAS);
+            }
+            lot = shop.lot();
+            prixLot = shop.prixRachat();
+            limite = shop.limiteRachat() < 0 ? Integer.MAX_VALUE : shop.limiteRachat();
+        }
+        int objets = rachatsPossibles(shop, placeShop, argentProprietaire, partiel);
+        long parArgent = abordables(n -> Lots.prixRachat(prixLot, lot, n), argentProprietaire, Integer.MAX_VALUE);
+        Raison cause;
+        if (limite <= placeShop && limite <= parArgent) {
+            cause = Raison.LIMITE;
+        } else if (placeShop <= parArgent) {
+            cause = Raison.PLEIN;
+        } else {
+            cause = Raison.ARGENT_PROPRIETAIRE;
+        }
+        return new Rachats(Math.max(0, objets), cause);
+    }
+
     /**
      * Les limites sont rangées par ordre de priorité du message de refus : la première qui empêche tout échange
      * donne la raison. « minimum » : le moins d'objets qu'un échange peut faire passer.

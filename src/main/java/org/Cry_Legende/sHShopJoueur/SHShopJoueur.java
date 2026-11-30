@@ -62,6 +62,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile ConfigMenu configMonShop;
     private volatile org.Cry_Legende.sHShopJoueur.menus.ConfigReserve configReserve;
     private volatile ConfigMenu configMesShops;
+    private volatile ConfigMenu configMessages;
+    private org.Cry_Legende.sHShopJoueur.annuaire.Visites visites;
+    private volatile org.Cry_Legende.sHShopJoueur.integration.BatonsDeVente batonsDeVente;
     private volatile ConfigMenu configAnnuaire;
     private volatile org.Cry_Legende.sHShopJoueur.annuaire.Categories categories;
     private org.Cry_Legende.sHShopJoueur.annuaire.Annuaire annuaire;
@@ -175,6 +178,19 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.configMonShop;
     }
 
+    public ConfigMenu configMessages() {
+        return this.configMessages;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.annuaire.Visites visites() {
+        return this.visites;
+    }
+
+    /** Les bâtons de vente de WildTools (SellSticks), ou null sans WildTools. */
+    public org.Cry_Legende.sHShopJoueur.integration.BatonsDeVente batonsDeVente() {
+        return this.batonsDeVente;
+    }
+
     public ConfigMenu configMesShops() {
         return this.configMesShops;
     }
@@ -249,7 +265,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private static org.Cry_Legende.sHShopJoueur.etiquette.Composition.Visee visee(Messages m, String section) {
         return new org.Cry_Legende.sHShopJoueur.etiquette.Composition.Visee(m.brut(section + ".titre", Map.of()),
                 m.brut(section + ".stock", Map.of()), m.brut(section + ".rachats", Map.of()),
-                m.brut(section + ".rachats-limite", Map.of()), m.liste(section + ".aide"));
+                m.brut(section + ".rachats-limite", Map.of()), Map.of("place", m.brut(section + ".causes.place", Map.of()),
+                        "argent", m.brut(section + ".causes.argent", Map.of())), m.liste(section + ".aide"));
     }
 
     public org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes textesEtiquettes() {
@@ -431,6 +448,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.depotStats = new org.Cry_Legende.sHShopJoueur.donnees.DepotStats(this.base, this.settings.serveur());
         this.annuaire = new org.Cry_Legende.sHShopJoueur.annuaire.Annuaire(this, this.depotStats);
         this.annuaire.demarrer();
+        this.visites = new org.Cry_Legende.sHShopJoueur.annuaire.Visites(this,
+                new org.Cry_Legende.sHShopJoueur.donnees.DepotVisites(this.base, this.settings.serveur()));
+        this.visites.demarrer();
         this.teleportation = new org.Cry_Legende.sHShopJoueur.annuaire.Teleportation(this);
         this.stand = new org.Cry_Legende.sHShopJoueur.annuaire.Stand(this);
         getServer().getPluginManager().registerEvents(this.stand, this);
@@ -443,9 +463,36 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 this.messages.envoyer(joueur, "erreur.permission");
                 return true;
             }
+            if (arguments.length >= 1) {
+                // /shopjoueur <pseudo> : les shops de l'île de ce joueur
+                java.util.Optional<org.Cry_Legende.sHShopJoueur.ile.AccesIle.Ile> ile = this.acces.ileDuJoueur(arguments[0]);
+                if (ile.isEmpty()) {
+                    this.messages.envoyer(joueur, "erreur.ile-introuvable", Map.of("joueur", arguments[0]));
+                    this.settings.sonRefus().jouer(joueur);
+                    return true;
+                }
+                new org.Cry_Legende.sHShopJoueur.menus.MenuIle(this, joueur, ile.get(), 0, qui ->
+                        new org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire(this, qui,
+                                org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire.Mode.POPULAIRE, null, 0).ouvrir(qui)).ouvrir(joueur);
+                return true;
+            }
             new org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire(this, joueur,
                     org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire.Mode.POPULAIRE, null, 0).ouvrir(joueur);
             return true;
+        });
+        getCommand("shopsjoueurs").setTabCompleter((expediteur, commande, etiquette, arguments) -> {
+            if (arguments.length != 1) {
+                return List.of();
+            }
+            String debut = arguments[0].toLowerCase(java.util.Locale.ROOT);
+            List<String> noms = new java.util.ArrayList<>();
+            for (org.bukkit.entity.Player present : getServer().getOnlinePlayers()) {
+                if ((!(expediteur instanceof org.bukkit.entity.Player qui) || qui.canSee(present))
+                        && present.getName().toLowerCase(java.util.Locale.ROOT).startsWith(debut)) {
+                    noms.add(present.getName());
+                }
+            }
+            return noms;
         });
         getCommand("iteminfo").setExecutor((expediteur, commande, etiquette, arguments) -> {
             if (!(expediteur instanceof org.bukkit.entity.Player joueur)) {
@@ -478,6 +525,14 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         });
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new org.Cry_Legende.sHShopJoueur.integration.Placeholders(this).register();
+        }
+        if (getServer().getPluginManager().isPluginEnabled("WildTools")) {
+            try {
+                this.batonsDeVente = org.Cry_Legende.sHShopJoueur.integration.LienWildTools.relier(this);
+                getLogger().info("Bâtons de vente de WildTools reliés : ils vendent la réserve d'un shop.");
+            } catch (RuntimeException | LinkageError e) {
+                getLogger().log(Level.WARNING, "Bâtons de vente de WildTools non reliés : " + e.getMessage());
+            }
         }
         demarrerMigration();
         getLogger().info(this.messages.brut("textes.console-pret",
@@ -672,6 +727,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             throw new Exception("menus/mon-shop.yml : " + e.getMessage(), e);
         }
         ConfigMenu nouveauMesShops;
+        ConfigMenu nouveauxMessagesMenu;
         try (InputStream copie = getResource("menus/mes-shops.yml")) {
             YamlConfiguration fichier = new YamlConfiguration();
             fichier.load(new File(getDataFolder(), "menus/mes-shops.yml"));
@@ -679,6 +735,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
             }
             nouveauMesShops = ConfigMenu.lire(fichier, org.Cry_Legende.sHShopJoueur.menus.MenuMesShops.BOUTONS);
+            org.bukkit.configuration.ConfigurationSection messagesMenu = fichier.getConfigurationSection("messages");
+            if (messagesMenu == null) {
+                throw new IllegalArgumentException("messages : section absente");
+            }
+            nouveauxMessagesMenu = ConfigMenu.lire(messagesMenu, org.Cry_Legende.sHShopJoueur.menus.MenuMessages.BOUTONS);
         } catch (Exception e) {
             throw new Exception("menus/mes-shops.yml : " + e.getMessage(), e);
         }
@@ -762,6 +823,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.configMonShop = nouveauMonShop;
         this.reglagesMigration = nouvelleMigration;
         this.configMesShops = nouveauMesShops;
+        this.configMessages = nouveauxMessagesMenu;
         this.configReserve = nouvelleReserve;
         this.configAnnuaire = nouvelAnnuaire;
         this.categories = nouvellesCategories;

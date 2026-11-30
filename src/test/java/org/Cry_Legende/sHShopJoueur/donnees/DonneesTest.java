@@ -14,9 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DonneesTest {
 
     @Test
-    void neufTablesAvecLePrefixe() {
+    void dixTablesAvecLePrefixe() {
         List<String> schema = BaseDeDonnees.schema("test_");
-        assertEquals(9, schema.size());
+        assertEquals(10, schema.size());
         for (String requete : schema) {
             assertTrue(requete.startsWith("CREATE TABLE IF NOT EXISTS test_"), requete);
         }

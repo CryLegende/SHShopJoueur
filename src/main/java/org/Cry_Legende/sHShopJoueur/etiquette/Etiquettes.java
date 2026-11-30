@@ -446,12 +446,18 @@ public final class Etiquettes implements Listener {
             capacite = stock.capacite();
         }
         Composition.Role role = role(joueur, shop);
-        int rachats = rachat >= 0 ? CalculEchange.rachatsPossibles(shop, place, solde(shop.proprietaire()),
-                this.plugin.settings().ventesPartielles()) : -1;
+        CalculEchange.Rachats possibles = rachat >= 0 ? CalculEchange.rachats(shop, place, solde(shop.proprietaire()),
+                this.plugin.settings().ventesPartielles()) : null;
+        int rachats = possibles == null ? -1 : possibles.objets();
+        String cause = possibles == null ? null : switch (possibles.cause()) {
+            case LIMITE -> "limite";
+            case PLEIN -> "place";
+            default -> "argent";
+        };
         Composition.Details details = new Composition.Details(this.plugin.noms().nom(shop.proprietaire()),
                 role == Composition.Role.CLIENT && vente < 0 ? -1 : enStock, capacite, rachats, limite,
                 lot > 1 && vente >= 0 ? Lots.prixAchat(vente, lot, 1) : -1, lot > 1 && rachat >= 0 ? Lots.prixRachat(rachat, lot, 1) : -1,
-                role);
+                role, cause);
         Component texte = Composition.visee(vue.contenu, details, this.plugin.textesEtiquettes(),
                 voitLaJauge(joueur, shop.bloc(), shop.proprietaire()));
         World monde = this.plugin.getServer().getWorld(shop.bloc().monde());

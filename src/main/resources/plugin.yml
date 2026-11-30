@@ -6,8 +6,9 @@ author: Cry_Legende
 description: "Shops joueurs : Coffre boutique, stock par niveau, étiquette sur le coffre, annuaire « Shops joueurs »."
 # Vault : argent des échanges ; SuperiorSkyblock2 : droits d'île ; PlaceholderAPI : placeholders ;
 # ShopGUIPlus : prix de référence du /shop ; ChestShop : lecture des anciens shops pendant la conversion ;
-# AdvancedChests : reconnaître les coffres améliorés ; SHWorldEditJoueur : /cut sur un Coffre boutique.
-softdepend: [Vault, SuperiorSkyblock2, PlaceholderAPI, ShopGUIPlus, ChestShop, SHCoffres, AdvancedChests, SHWorldEditJoueur]
+# AdvancedChests : reconnaître les coffres améliorés ; SHWorldEditJoueur : /cut sur un Coffre boutique ;
+# WildTools : les bâtons de vente (SellSticks) vendent la réserve d'un shop.
+softdepend: [Vault, SuperiorSkyblock2, PlaceholderAPI, ShopGUIPlus, ChestShop, SHCoffres, AdvancedChests, SHWorldEditJoueur, WildTools]
 # Chargées par Paper dans le classloader du plugin.
 libraries:
   - com.zaxxer:HikariCP:5.1.0
@@ -19,8 +20,8 @@ commands:
     usage: /<command> <info|history|close|transfer|pause|resume|migration|reload|give>
     aliases: [shsj]
   shopsjoueurs:
-    description: Ouvre la liste des shops des joueurs.
-    usage: /<command>
+    description: Ouvre la liste des shops des joueurs, ou les shops de l'île d'un joueur.
+    usage: /<command> [joueur]
     aliases: [shopjoueur, marche]
   iteminfo:
     description: Fiche de l'objet en main et offres des shops joueurs.

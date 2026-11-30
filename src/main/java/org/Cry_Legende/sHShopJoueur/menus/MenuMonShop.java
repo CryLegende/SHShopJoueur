@@ -26,14 +26,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * « Mon shop » : changer les prix, mettre les échanges en pause, la sortie par le bas, améliorer le coffre, fermer et
- * ramasser, ouvrir le stock. Les interrupteurs prennent la couleur de leur état et basculent sans fermer le menu. Un
- * membre de l'île qui range le stock voit le menu sans pouvoir changer les réglages.
+ * « Mon shop » : changer les prix ou l'objet, mettre les échanges en pause, la sortie par le bas, améliorer le coffre,
+ * retirer le shop (en gardant ses réglages ou en coffre vierge), ouvrir le stock. La fiche montre aussi les visites par
+ * « Shops joueurs ». Les interrupteurs prennent la couleur de leur état et basculent sans fermer le menu. Un membre de
+ * l'île qui range le stock voit le menu sans pouvoir changer les réglages.
  */
 public final class MenuMonShop extends Menu {
 
-    public static final List<String> BOUTONS = List.of("infos", "prix", "echanges", "sortie-bas", "limite-rachat", "ameliorer", "fermer",
-            "stock");
+    public static final List<String> BOUTONS = List.of("infos", "prix", "changer-objet", "echanges", "sortie-bas", "limite-rachat",
+            "ameliorer", "fermer", "stock");
 
     /** La fiche du shop montre l'objet du shop lui-même, pas un objet du fichier. */
     public static final java.util.Set<String> SANS_OBJET = java.util.Set.of("infos");
@@ -99,6 +100,7 @@ public final class MenuMonShop extends Menu {
                 "capacite", Prix.ecrireEntier(capacite))));
         infos.add(m.texte("menus.mon-shop.infos-niveau", Map.of("romain", Niveaux.romain(niveau),
                 "jauge", Niveaux.jauge(actuel, settings.niveauMaximum()), "capacite", Prix.ecrireEntier(actuel.capacite()))));
+        infos.add(MenuMesShops.ligneVisites(this.plugin, this.shop));
         // l'objet lui-même (nom donné, description, enchantements), la fiche du shop sous sa description
         ItemStack vitrine = modele.clone();
         vitrine.setAmount(Math.max(1, Math.min(lot, modele.getMaxStackSize())));
@@ -119,6 +121,14 @@ public final class MenuMonShop extends Menu {
             if (verifier()) {
                 this.joueur.closeInventory();
                 this.plugin.creation().modifierPrix(this.joueur, this.shop);
+            }
+        });
+
+        poser(config.caseDe("changer-objet"), bouton(config.objet("changer-objet", "objet"), m.texte("menus.mon-shop.changer-objet-nom", Map.of()),
+                avec(m.lignes("menus.mon-shop.changer-objet-description", Map.of("stock", Prix.ecrireEntier(reserve.total()))), lecture)), clic -> {
+            if (verifier()) {
+                this.plugin.settings().sonNavigation().jouer(this.joueur);
+                this.plugin.creation().changerObjet(this.joueur, this.shop);
             }
         });
 
@@ -283,6 +293,11 @@ public final class MenuMonShop extends Menu {
         construire();
     }
 
+    /**
+     * Retirer le shop : deux choix bien séparés. Garder les réglages (le Coffre boutique reposé rouvre le même shop, même
+     * objet et mêmes prix) ou récupérer un coffre vierge du même niveau (à régler de nouveau). La réserve revient
+     * au propriétaire dans les deux cas.
+     */
     private void demanderFermeture(String nomObjet, int niveau) {
         Messages m = this.plugin.messages();
         org.Cry_Legende.sHShopJoueur.stock.Stock reserve = this.plugin.stocks().stock(this.shop);
@@ -290,21 +305,25 @@ public final class MenuMonShop extends Menu {
         boolean vide = stock == 0;
         Map<String, String> v = Map.of("objet", nomObjet, "stock", Prix.ecrireEntier(stock), "romain", Niveaux.romain(niveau));
         this.joueur.closeInventory();
-        this.plugin.dialogueConfirmation().demander(this.joueur,
+        this.plugin.dialogueConfirmation().choisir(this.joueur,
                 List.of(m.texte("dialogues.fermeture.titre", Map.of()), m.texte(vide ? "dialogues.fermeture.vide" : "dialogues.fermeture.plein", v)),
-                m.texte(vide ? "dialogues.fermeture.oui-vide" : "dialogues.fermeture.oui-plein", Map.of()),
+                List.of(new org.Cry_Legende.sHShopJoueur.dialogues.DialogueConfirmation.Choix(m.texte("dialogues.fermeture.garder", v),
+                                m.texte("dialogues.fermeture.garder-explication", v), qui -> fermer(qui, true)),
+                        new org.Cry_Legende.sHShopJoueur.dialogues.DialogueConfirmation.Choix(m.texte("dialogues.fermeture.vierge", v),
+                                m.texte("dialogues.fermeture.vierge-explication", v), qui -> fermer(qui, false))),
                 m.texte("dialogues.fermeture.non", Map.of()),
-                qui -> {
-                    if (reglable() && !this.shop.retire()) {
-                        this.plugin.fermeture().fermer(qui, this.shop, "fermeture");
-                    }
-                },
                 qui -> {
                     if (!this.shop.retire()) {
                         construire();
                         ouvrir(qui);
                     }
                 });
+    }
+
+    private void fermer(Player qui, boolean garderReglages) {
+        if (reglable() && !this.shop.retire()) {
+            this.plugin.fermeture().fermer(qui, this.shop, "fermeture", garderReglages);
+        }
     }
 
     private static List<Component> avec(List<Component> lignes, List<Component> ajout) {
@@ -314,20 +333,6 @@ public final class MenuMonShop extends Menu {
         List<Component> toutes = new ArrayList<>(lignes);
         toutes.addAll(ajout);
         return toutes;
-    }
-
-    /** Un objet à l'infobulle masquée ou à la description cachée cacherait aussi la fiche du shop : elles redeviennent visibles. */
-    private static void montrerDescription(ItemStack vitrine) {
-        io.papermc.paper.datacomponent.item.TooltipDisplay affichage =
-                vitrine.getData(io.papermc.paper.datacomponent.DataComponentTypes.TOOLTIP_DISPLAY);
-        if (affichage == null || (!affichage.hideTooltip()
-                && !affichage.hiddenComponents().contains(io.papermc.paper.datacomponent.DataComponentTypes.LORE))) {
-            return;
-        }
-        java.util.Set<io.papermc.paper.datacomponent.DataComponentType> caches = new java.util.HashSet<>(affichage.hiddenComponents());
-        caches.remove(io.papermc.paper.datacomponent.DataComponentTypes.LORE);
-        vitrine.setData(io.papermc.paper.datacomponent.DataComponentTypes.TOOLTIP_DISPLAY,
-                io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay().hiddenComponents(caches).build());
     }
 
     private static ItemStack bouton(Material materiau, Component nom, List<Component> description) {

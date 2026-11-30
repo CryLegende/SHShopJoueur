@@ -168,6 +168,7 @@ public final class Teleportation {
             return;
         }
         this.plugin.settings().sonNavigation().jouer(joueur);
+        this.plugin.visites().arrivee(joueur, shop);
         if (joueur.getUniqueId().equals(shop.proprietaire())) {
             Block bloc = arrivee.getWorld().getBlockAt(shop.bloc().x(), shop.bloc().y(), shop.bloc().z());
             new org.Cry_Legende.sHShopJoueur.menus.MenuMonShop(this.plugin, joueur, shop, bloc).ouvrir(joueur);

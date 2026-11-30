@@ -242,4 +242,20 @@ class CalculEchangeTest {
                 "terre", 64, 100_000, -1, 3, false, false, false, Shop.Type.JOUEUR, 0, 0);
         assertEquals(-1, CalculEchange.rachatsPossibles(vendSeulement, 1000, ILLIMITE, true));
     }
+
+    /**
+     * « Rachète encore 34 » d'un shop sans limite au niveau IV : le survol dit pourquoi (les SHCoins du propriétaire, la
+     * place de la réserve ou la limite fixée).
+     */
+    @Test
+    void laRaisonDeCeQuIlRacheteEncore() {
+        Shop shop = terre();
+        // 500 SHCoins le lot de 64 : 265,63 SHCoins paient 34 objets
+        assertEquals(new CalculEchange.Rachats(34, Raison.ARGENT_PROPRIETAIRE), CalculEchange.rachats(shop, 3456, 26_563, true));
+        assertEquals(new CalculEchange.Rachats(34, Raison.PLEIN), CalculEchange.rachats(shop, 34, ILLIMITE, true));
+        shop.limiteRachat(34);
+        assertEquals(new CalculEchange.Rachats(34, Raison.LIMITE), CalculEchange.rachats(shop, 3456, ILLIMITE, true));
+        shop.limiteRachat(-1);
+        assertEquals(new CalculEchange.Rachats(0, Raison.ARGENT_PROPRIETAIRE), CalculEchange.rachats(shop, 3456, 0, true));
+    }
 }

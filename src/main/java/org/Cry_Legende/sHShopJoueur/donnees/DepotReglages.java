@@ -9,9 +9,26 @@ import java.util.UUID;
 /** Réglages des notifications d'un joueur (tous activés par défaut) et résumé des échanges pendant son absence. */
 public final class DepotReglages {
 
-    public record Reglages(boolean direct, boolean alertes, boolean resume) {
+    /** « visites » : un message quand un joueur arrive devant un de ses shops par « Shops joueurs ». */
+    public record Reglages(boolean direct, boolean alertes, boolean resume, boolean visites) {
 
-        public static final Reglages PAR_DEFAUT = new Reglages(true, true, true);
+        public static final Reglages PAR_DEFAUT = new Reglages(true, true, true, true);
+
+        public Reglages avecDirect(boolean actif) {
+            return new Reglages(actif, this.alertes, this.resume, this.visites);
+        }
+
+        public Reglages avecAlertes(boolean actif) {
+            return new Reglages(this.direct, actif, this.resume, this.visites);
+        }
+
+        public Reglages avecResume(boolean actif) {
+            return new Reglages(this.direct, this.alertes, actif, this.visites);
+        }
+
+        public Reglages avecVisites(boolean actif) {
+            return new Reglages(this.direct, this.alertes, this.resume, actif);
+        }
     }
 
     /** Échanges non lus d'un propriétaire, par sens ; « achats » : ses shops ont vendu. */
@@ -26,22 +43,24 @@ public final class DepotReglages {
 
     public Reglages charger(UUID joueur) throws SQLException {
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT notifs_direct, alerte_stock, "
-                + "resume_connexion FROM " + this.base.table("reglages") + " WHERE joueur = ?")) {
+                + "resume_connexion, notifs_visites FROM " + this.base.table("reglages") + " WHERE joueur = ?")) {
             s.setString(1, joueur.toString());
             try (ResultSet r = s.executeQuery()) {
-                return r.next() ? new Reglages(r.getBoolean(1), r.getBoolean(2), r.getBoolean(3)) : Reglages.PAR_DEFAUT;
+                return r.next() ? new Reglages(r.getBoolean(1), r.getBoolean(2), r.getBoolean(3), r.getBoolean(4)) : Reglages.PAR_DEFAUT;
             }
         }
     }
 
     public void sauver(UUID joueur, Reglages reglages) throws SQLException {
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("INSERT INTO " + this.base.table("reglages")
-                + " (joueur, notifs_direct, alerte_stock, resume_connexion) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE "
-                + "notifs_direct = VALUES(notifs_direct), alerte_stock = VALUES(alerte_stock), resume_connexion = VALUES(resume_connexion)")) {
+                + " (joueur, notifs_direct, alerte_stock, resume_connexion, notifs_visites) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE "
+                + "notifs_direct = VALUES(notifs_direct), alerte_stock = VALUES(alerte_stock), resume_connexion = VALUES(resume_connexion), "
+                + "notifs_visites = VALUES(notifs_visites)")) {
             s.setString(1, joueur.toString());
             s.setBoolean(2, reglages.direct());
             s.setBoolean(3, reglages.alertes());
             s.setBoolean(4, reglages.resume());
+            s.setBoolean(5, reglages.visites());
             s.executeUpdate();
         }
     }

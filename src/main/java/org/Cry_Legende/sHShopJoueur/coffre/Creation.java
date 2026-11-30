@@ -30,6 +30,14 @@ import java.util.logging.Level;
  */
 public final class Creation {
 
+    /** Où va l'objet choisi dans « Que voulez-vous vendre ou racheter ? » : un Coffre boutique à régler, ou un shop qui change d'objet. */
+    public interface Choix {
+        void choisi(Player joueur, ItemStack objet);
+
+        /** Rouvre le choix de l'objet (retour depuis les résultats d'une recherche). */
+        void rouvrir(Player joueur);
+    }
+
     private final SHShopJoueur plugin;
     private final DialogueCreation dialogue;
 
@@ -58,7 +66,177 @@ public final class Creation {
 
     /** Ouvre le choix de l'objet pour un Coffre boutique posé mais pas encore réglé. */
     public void choisirObjet(Player joueur, CleBloc bloc, int niveau) {
-        new MenuChoixObjet(this.plugin, this, joueur, bloc, niveau).ouvrir(joueur);
+        new MenuChoixObjet(this.plugin, pourCoffre(bloc, niveau), joueur).ouvrir(joueur);
+    }
+
+    public Choix pourCoffre(CleBloc bloc, int niveau) {
+        return new Choix() {
+            @Override
+            public void choisi(Player joueur, ItemStack objet) {
+                objetChoisi(joueur, bloc, niveau, objet);
+            }
+
+            @Override
+            public void rouvrir(Player joueur) {
+                choisirObjet(joueur, bloc, niveau);
+            }
+        };
+    }
+
+    public Choix pourShop(Shop shop) {
+        return new Choix() {
+            @Override
+            public void choisi(Player joueur, ItemStack objet) {
+                nouvelObjet(joueur, shop, objet);
+            }
+
+            @Override
+            public void rouvrir(Player joueur) {
+                changerObjet(joueur, shop);
+            }
+        };
+    }
+
+    /**
+     * « Changer l'objet » dans « Mon shop » : le même choix qu'à la création (inventaire ou recherche), puis la fenêtre des
+     * prix. Seuls le propriétaire et le staff changent l'objet d'un shop.
+     */
+    public void changerObjet(Player joueur, Shop shop) {
+        if (!joueur.getUniqueId().equals(shop.proprietaire()) && !joueur.hasPermission(org.Cry_Legende.sHShopJoueur.Permissions.BYPASS)) {
+            this.plugin.messages().envoyer(joueur, "info.reglage-proprietaire-seul");
+            return;
+        }
+        if (shop.retire() || shop.enFermeture()) {
+            this.plugin.messages().envoyer(joueur, "erreur.coffre-disparu");
+            return;
+        }
+        new MenuChoixObjet(this.plugin, pourShop(shop), joueur).ouvrir(joueur);
+    }
+
+    /** Le nouvel objet est choisi : la fenêtre des prix, qui prévient si la réserve va être rendue. */
+    private void nouvelObjet(Player joueur, Shop shop, ItemStack objet) {
+        if (shop.retire() || shop.enFermeture()) {
+            this.plugin.messages().envoyer(joueur, "erreur.coffre-disparu");
+            return;
+        }
+        ItemStack modele = objet.asOne();
+        Identite identite = this.plugin.lecteur().identite(modele);
+        boolean memeObjet = identite.cle().equals(shop.identite());
+        int stock = this.plugin.stocks().stock(shop).total();
+        int lot;
+        long vente;
+        long rachat;
+        synchronized (shop) {
+            lot = shop.lot();
+            vente = shop.prixVente();
+            rachat = shop.prixRachat();
+        }
+        SaisieCreation.Mode mode = vente >= 0 && rachat >= 0 ? SaisieCreation.Mode.LES_DEUX
+                : vente >= 0 ? SaisieCreation.Mode.VEND : SaisieCreation.Mode.RACHETE;
+        DialogueCreation.Valeurs valeurs = memeObjet
+                ? new DialogueCreation.Valeurs(mode, String.valueOf(lot), vente >= 0 ? Prix.ecrire(vente) : "", rachat >= 0 ? Prix.ecrire(rachat) : "")
+                : new DialogueCreation.Valeurs(mode, String.valueOf(Math.min(lot, lotMaximum(shop.niveau(), modele))), "", "");
+        this.dialogue.ouvrir(joueur, () -> {
+            List<Component> lignes = new ArrayList<>(corps(modele, identite));
+            if (!memeObjet && stock > 0) {
+                lignes.add(this.plugin.messages().texte("dialogues.creation.reserve-rendue", Map.of("stock", Prix.ecrireEntier(stock))));
+            }
+            return lignes;
+        }, valeurs, memeObjet, (qui, m, l, v, r) -> {
+            SaisieCreation.Resultat resultat = SaisieCreation.valider(m, l, v, r, lotMaximum(shop.niveau(), modele),
+                    this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne());
+            if (resultat.ok()) {
+                this.dialogue.patienter(qui);
+                appliquerNouvelObjet(qui, shop, modele, identite.cle(), resultat);
+            }
+            return resultat;
+        });
+    }
+
+    /**
+     * Le shop prend son nouvel objet. Même identité (même objet pour les shops) : seuls l'exemplaire et les prix
+     * changent, la réserve reste. Sinon la réserve est rendue au propriétaire (« Objets à récupérer ») et le shop repart
+     * vide, en une transaction ; pendant l'enregistrement plus aucun échange ne passe, et si la base refuse tout revient
+     * comme avant. Le nouvel état est posé en mémoire avant l'enregistrement : une copie prise pour l'écriture régulière
+     * ne peut plus remettre l'ancien objet après.
+     */
+    private void appliquerNouvelObjet(Player qui, Shop shop, ItemStack modele, String identite, SaisieCreation.Resultat r) {
+        byte[] objet = modele.serializeAsBytes();
+        String nom = this.plugin.nomObjet(modele);
+        if (identite.equals(shop.identite())) {
+            if (shop.retire() || shop.enFermeture()) {
+                this.dialogue.fermer(qui);
+                this.plugin.messages().envoyer(qui, "erreur.coffre-disparu");
+                return;
+            }
+            shop.objet(objet);
+            shop.prix(r.lot(), r.prixVente(), r.prixRachat());
+            this.dialogue.fermer(qui);
+            this.plugin.etiquettes().redessiner(shop);
+            this.plugin.messages().envoyer(qui, "succes.objet-change", Map.of("objet", nom));
+            return;
+        }
+        if (!shop.commencerFermeture()) {
+            this.dialogue.fermer(qui);
+            this.plugin.messages().envoyer(qui, "erreur.coffre-disparu");
+            return;
+        }
+        this.plugin.vueStock().fermerPour(shop);
+        org.Cry_Legende.sHShopJoueur.stock.Stock stock = this.plugin.stocks().stock(shop);
+        byte[] ancienObjet;
+        String ancienneIdentite;
+        int ancienLot;
+        long ancienneVente;
+        long ancienRachat;
+        int ancienneLimite;
+        synchronized (shop) {
+            ancienObjet = shop.objet();
+            ancienneIdentite = shop.identite();
+            ancienLot = shop.lot();
+            ancienneVente = shop.prixVente();
+            ancienRachat = shop.prixRachat();
+            ancienneLimite = shop.limiteRachat();
+        }
+        List<ItemStack> copieStock = stock.vider();
+        byte[] rendu = copieStock.isEmpty() ? null : ItemStack.serializeItemsAsBytes(copieStock.toArray(ItemStack[]::new));
+        int objetsRendus = copieStock.stream().mapToInt(ItemStack::getAmount).sum();
+        shop.objet(objet);
+        this.plugin.registre().changerIdentite(shop, identite);
+        shop.prix(r.lot(), r.prixVente(), r.prixRachat());
+        shop.limiteRachat(-1);
+        UUID proprietaire = shop.proprietaire();
+        this.plugin.ecrivain().changerObjet(shop.id(), proprietaire, rendu, "changement-objet", objet, identite, r.lot(),
+                r.prixVente(), r.prixRachat(), retour -> this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
+                    if (retour < 0) {
+                        // la base a refusé : le shop reprend son objet, ses prix et sa réserve, à enregistrer de nouveau
+                        shop.objet(ancienObjet);
+                        this.plugin.registre().changerIdentite(shop, ancienneIdentite);
+                        shop.prix(ancienLot, ancienneVente, ancienRachat);
+                        shop.limiteRachat(ancienneLimite);
+                        stock.remettre(copieStock);
+                        shop.aEnregistrer();
+                        this.plugin.stocks().marquer(shop);
+                        shop.annulerFermeture();
+                        this.plugin.etiquettes().redessiner(shop);
+                        if (qui.isOnline()) {
+                            this.dialogue.fermer(qui);
+                            this.plugin.messages().envoyer(qui, "erreur.base");
+                        }
+                        return;
+                    }
+                    shop.annulerFermeture();
+                    this.plugin.etiquettes().redessiner(shop);
+                    this.plugin.journal().mouvement(shop.id(), qui.getUniqueId(), "changement", ancienneIdentite, objetsRendus);
+                    if (qui.isOnline()) {
+                        this.dialogue.fermer(qui);
+                        this.plugin.messages().envoyer(qui, objetsRendus > 0 ? "succes.objet-change-reserve" : "succes.objet-change",
+                                Map.of("objet", nom, "stock", Prix.ecrireEntier(objetsRendus)));
+                    }
+                    Player present = this.plugin.getServer().getPlayer(proprietaire);
+                    if (present != null && objetsRendus > 0) {
+                        this.plugin.restitution().rendre(present, true);
+                    }
+                }));
     }
 
     /** Le joueur a choisi l'objet : la fenêtre s'ouvre. */

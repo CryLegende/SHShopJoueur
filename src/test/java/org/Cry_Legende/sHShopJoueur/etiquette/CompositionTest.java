@@ -17,9 +17,9 @@ class CompositionTest {
     static final Composition.Textes TEXTES = new Composition.Textes("&aVend", "&bRachète", "&cRupture", "&6Plein",
             "&6Plus de SHCoins", "&7En pause", "&6Rachat terminé",
             new Composition.Visee("&fShop de {proprietaire}", "&7En stock &f{stock}", "&7Rachète encore &f{rachats}",
-                    "&7Rachète encore &f{rachats}", List.of("&eClic droit &7menu", "&eAccroupi &7achat direct")),
-            new Composition.Visee("&6Votre shop", "&7Stock &f{stock}&8/&f{capacite}", "&7Rachète encore &f{rachats} &8(sans limite)",
-                    "&7Rachète encore &f{rachats} &8(limite {limite})", List.of("&eClic droit &7stock", "&eAccroupi &7réglages")),
+                    "&7Rachète encore &f{rachats}", java.util.Map.of("place", "place dans la réserve", "argent", "SHCoins du propriétaire"), List.of("&eClic droit &7menu", "&eAccroupi &7achat direct")),
+            new Composition.Visee("&6Votre shop", "&7Stock &f{stock}&8/&f{capacite}", "&7Rachète encore &f{rachats} &8({cause})",
+                    "&7Rachète encore &f{rachats} &8(limite {limite})", java.util.Map.of("place", "place dans la réserve", "argent", "vos SHCoins"), List.of("&eClic droit &7stock", "&eAccroupi &7réglages")),
             "&6Shop de {proprietaire} &8(gérant)", "&8{unitaire} l'unité",
             List.of("&6Coffre boutique", "&7Clic droit pour le préparer"));
 
@@ -62,7 +62,7 @@ class CompositionTest {
     void laViseeDUnVisiteurNAPasDeJauge() {
         Composition.Contenu c = terre(new Composition.Cote(EtatShop.OUVERT, 100_000), new Composition.Cote(EtatShop.ABSENT, -1));
         String t = texte(Composition.visee(c, new Composition.Details("Monfleur", 1_500, 1_728, -1, -1, 1_563, -1,
-                Composition.Role.CLIENT), TEXTES, false));
+                Composition.Role.CLIENT, null), TEXTES, false));
         assertTrue(!t.contains("●") && !t.contains("○"), t);
         assertTrue(t.endsWith(texte(Composition.etiquette(c, TEXTES, false))), t);
     }
@@ -103,7 +103,7 @@ class CompositionTest {
     void laViseeAjouteDesLignesAuDessus() {
         Composition.Contenu c = terre(new Composition.Cote(EtatShop.OUVERT, 100_000), new Composition.Cote(EtatShop.ABSENT, -1));
         String t = texte(Composition.visee(c, new Composition.Details("Monfleur", 1_500, 1_728, -1, -1, 1_563, -1,
-                Composition.Role.CLIENT), TEXTES));
+                Composition.Role.CLIENT, null), TEXTES));
         String[] lignes = t.split("\n", -1);
         assertTrue(lignes.length > 6, t);
         assertEquals("Shop de Monfleur", lignes[0]);
@@ -117,7 +117,7 @@ class CompositionTest {
     void unShopDeRachatMontreCeQuIlRacheteEncore() {
         Composition.Contenu c = terre(new Composition.Cote(EtatShop.ABSENT, -1), new Composition.Cote(EtatShop.OUVERT, 50_000));
         String t = texte(Composition.visee(c, new Composition.Details("Monfleur", -1, 1_728, 320, 500, -1, 781,
-                Composition.Role.CLIENT), TEXTES)).replace('\u00a0', ' ');
+                Composition.Role.CLIENT, null), TEXTES)).replace('\u00a0', ' ');
         assertTrue(t.contains("Rachète encore 320"), t);
         assertTrue(!t.contains("En stock") && !t.contains("limite"), t);
     }
@@ -127,7 +127,7 @@ class CompositionTest {
     void laViseeDuProprietaire() {
         Composition.Contenu c = terre(new Composition.Cote(EtatShop.OUVERT, 100_000), new Composition.Cote(EtatShop.OUVERT, 50_000));
         String t = texte(Composition.visee(c, new Composition.Details("Monfleur", 1_500, 1_728, 228, 500, 1_563, 781,
-                Composition.Role.PROPRIETAIRE), TEXTES)).replace('\u00a0', ' ');
+                Composition.Role.PROPRIETAIRE, "limite"), TEXTES)).replace('\u00a0', ' ');
         String[] lignes = t.split("\n", -1);
         assertEquals("Votre shop", lignes[0]);
         assertTrue(t.contains("Stock 1 500/1 728"), t);
@@ -136,12 +136,25 @@ class CompositionTest {
         assertTrue(!t.contains("menu"), t);
     }
 
+    /** « Rachète encore 34 (sans limite) » trompait : le propriétaire voit ce qui arrête vraiment le rachat. */
+    @Test
+    void leProprietaireVoitCeQuiArreteLeRachat() {
+        Composition.Contenu c = terre(new Composition.Cote(EtatShop.ABSENT, -1), new Composition.Cote(EtatShop.OUVERT, 50_000));
+        String argent = texte(Composition.visee(c, new Composition.Details("Monfleur", 1_500, 3_456, 34, -1, -1, 781,
+                Composition.Role.PROPRIETAIRE, "argent"), TEXTES)).replace(' ', ' ');
+        assertTrue(argent.contains("Rachète encore 34 (vos SHCoins)"), argent);
+        assertTrue(!argent.contains("sans limite"), argent);
+        String place = texte(Composition.visee(c, new Composition.Details("Monfleur", 3_422, 3_456, 34, -1, -1, 781,
+                Composition.Role.PROPRIETAIRE, "place"), TEXTES)).replace(' ', ' ');
+        assertTrue(place.contains("Rachète encore 34 (place dans la réserve)"), place);
+    }
+
     /** Un membre de l'île qui gère le shop voit à qui il est. */
     @Test
     void unMembreGerantVoitLeProprietaire() {
         Composition.Contenu c = terre(new Composition.Cote(EtatShop.OUVERT, 100_000), new Composition.Cote(EtatShop.ABSENT, -1));
         String t = texte(Composition.visee(c, new Composition.Details("Monfleur", 1_500, 1_728, -1, -1, -1, -1,
-                Composition.Role.MEMBRE), TEXTES));
+                Composition.Role.MEMBRE, null), TEXTES));
         assertEquals("Shop de Monfleur (gérant)", t.split("\n", -1)[0]);
         assertTrue(!t.contains("Rachète"), t);
     }

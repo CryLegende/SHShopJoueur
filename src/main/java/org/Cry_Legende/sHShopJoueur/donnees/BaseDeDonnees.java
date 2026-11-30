@@ -75,7 +75,8 @@ public final class BaseDeDonnees implements AutoCloseable {
                 "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS z2 INT NULL AFTER y2",
                 "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS empreinte2 CHAR(40) NULL AFTER empreinte",
                 "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS objets_accroches INT NOT NULL DEFAULT 0 AFTER objets_retour",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS accroches_traces MEDIUMTEXT NULL AFTER objets_accroches");
+                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS accroches_traces MEDIUMTEXT NULL AFTER objets_accroches",
+                "ALTER TABLE " + p + "reglages ADD COLUMN IF NOT EXISTS notifs_visites TINYINT NOT NULL DEFAULT 1 AFTER resume_connexion");
     }
 
     /** Les tables du plugin, préfixe compris. */
@@ -111,6 +112,10 @@ public final class BaseDeDonnees implements AutoCloseable {
                         + "derniere_connexion DATETIME NULL) CHARACTER SET utf8mb4",
                 "CREATE TABLE IF NOT EXISTS " + p + "noms (uuid CHAR(36) PRIMARY KEY, nom VARCHAR(16) NOT NULL, "
                         + "vu_le DATETIME NOT NULL) CHARACTER SET utf8mb4",
+                // arrivées devant un shop par « Shops joueurs » (une par joueur et par demi-heure)
+                "CREATE TABLE IF NOT EXISTS " + p + "visites (id BIGINT AUTO_INCREMENT PRIMARY KEY, serveur VARCHAR(32) NOT NULL, "
+                        + "shop_id BIGINT NOT NULL, joueur CHAR(36) NOT NULL, ts DATETIME(3) NOT NULL, KEY shop_ts (shop_id, ts)) "
+                        + "CHARACTER SET utf8mb4",
                 // Coffres boutique posés pas encore réglés (leur étiquette revient après un redémarrage)
                 "CREATE TABLE IF NOT EXISTS " + p + "attente (serveur VARCHAR(32) NOT NULL, monde VARCHAR(64) NOT NULL, "
                         + "x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, proprietaire CHAR(36) NOT NULL, niveau TINYINT NOT NULL, "

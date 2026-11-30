@@ -103,6 +103,25 @@ public final class Ecrivain {
         });
     }
 
+    /**
+     * Change l'objet d'un shop en base (voir DepotShops.changerObjet), sur le fil d'écriture, après les écritures déjà
+     * commencées ou en file : une copie du shop prise avant le changement passe avant lui. « apres » reçoit le numéro
+     * du retour (0 sans stock), ou -1 si la base a refusé.
+     */
+    public void changerObjet(long shopId, java.util.UUID proprietaire, byte[] rendu, String raison, byte[] objet, String identite,
+                             int lot, long prixVente, long prixRachat, java.util.function.LongConsumer apres) {
+        this.fil.execute(() -> {
+            long retour;
+            try {
+                retour = this.depot.changerObjet(shopId, proprietaire, rendu, raison, objet, identite, lot, prixVente, prixRachat);
+            } catch (Exception e) {
+                retour = -1;
+                this.plugin.getLogger().log(Level.WARNING, "Changement d'objet du shop " + shopId + " refusé par la base : " + e.getMessage());
+            }
+            apres.accept(retour);
+        });
+    }
+
     private void passage() {
         try {
             EcritureEnAttente.Lot lot = copier(this.registre.tous(), this.stocksSales, this.stockEnOctets, this::avertir);

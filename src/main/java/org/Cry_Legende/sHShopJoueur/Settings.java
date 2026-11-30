@@ -59,8 +59,8 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
     /** Plus grande réserve possible (objets). */
     public static final int CAPACITE_MAXIMUM = 1_000_000;
 
-    /** Prix d'un Coffre boutique : objets à donner et SHCoins (centimes). */
-    public record PrixCoffre(Map<Material, Integer> objets, long centimes) {
+    /** Prix d'un Coffre boutique : objets à donner, points d'expérience et SHCoins (centimes). */
+    public record PrixCoffre(Map<Material, Integer> objets, int xp, long centimes) {
     }
 
     public record BaseConfig(String hote, int port, String nom, String utilisateur, String motDePasse, String prefixe) {
@@ -132,9 +132,14 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
         }
     }
 
+    /** Le prix vient en entier du fichier du serveur s'il l'écrit, sinon du jar : jamais un mélange des deux. */
     private static PrixCoffre prixCoffre(ConfigurationSection c) {
         Map<Material, Integer> objets = new EnumMap<>(Material.class);
-        ConfigurationSection section = sectionEntiere(c, "coffre.prix.objets");
+        ConfigurationSection prix = sectionEntiere(c, "coffre.prix");
+        if (prix == null) {
+            throw new IllegalArgumentException("coffre.prix : section absente");
+        }
+        ConfigurationSection section = prix.getConfigurationSection("objets");
         if (section != null) {
             for (String cle : section.getKeys(false)) {
                 Material materiau = Material.matchMaterial(cle);
@@ -148,7 +153,12 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
                 objets.put(materiau, quantite);
             }
         }
-        return new PrixCoffre(Collections.unmodifiableMap(objets), centimes(c, "coffre.prix.shcoins"));
+        int xp = prix.getInt("xp", 0);
+        if (xp < 0) {
+            throw new IllegalArgumentException("coffre.prix.xp ne peut pas être négatif");
+        }
+        long centimes = prix.contains("shcoins", true) ? centimes(prix, "shcoins") : 0;
+        return new PrixCoffre(Collections.unmodifiableMap(objets), xp, centimes);
     }
 
     private static List<Niveau> niveaux(ConfigurationSection c) {

@@ -32,7 +32,11 @@ public final class Composition {
     public enum Role { CLIENT, PROPRIETAIRE, MEMBRE }
 
     /** Les lignes d'une visée (client ou gérant), en codes &. */
-    public record Visee(String titre, String stock, String rachats, String rachatsLimite, List<String> aide) {
+    /**
+     * Les lignes d'une visée. rachats : quand la place de la réserve ou les SHCoins du propriétaire arrêtent le rachat
+     * ({cause} : le texte de « causes », place ou argent) ; rachatsLimite : quand c'est la limite fixée.
+     */
+    public record Visee(String titre, String stock, String rachats, String rachatsLimite, Map<String, String> causes, List<String> aide) {
     }
 
     /**
@@ -58,7 +62,7 @@ public final class Composition {
      * montré.
      */
     public record Details(String proprietaire, int stock, int capacite, int rachats, int limite, long unitaireVente,
-                          long unitaireRachat, Role role) {
+                          long unitaireRachat, Role role, String cause) {
     }
 
     private Composition() {
@@ -108,7 +112,11 @@ public final class Composition {
             lignes.add(remplacer(visee.stock(), v));
         }
         if (d.rachats() >= 0) {
-            lignes.add(remplacer(d.limite() >= 0 ? visee.rachatsLimite() : visee.rachats(), v));
+            // ce qui arrête le rachat à ce nombre : la limite fixée, la place de la réserve ou les SHCoins du propriétaire
+            boolean parLimite = "limite".equals(d.cause()) || (d.cause() == null && d.limite() >= 0);
+            Map<String, String> avecCause = new java.util.HashMap<>(v);
+            avecCause.put("cause", visee.causes().getOrDefault(d.cause() == null ? "" : d.cause(), ""));
+            lignes.add(remplacer(parLimite ? visee.rachatsLimite() : visee.rachats(), avecCause));
         }
         if (d.unitaireVente() >= 0) {
             lignes.add(remplacer(t.unitaire(), Map.of("unitaire", Prix.ecrireInsecable(d.unitaireVente()))));

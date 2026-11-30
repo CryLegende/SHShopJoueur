@@ -116,6 +116,31 @@ class MoteurIdentiteTest {
         assertEquals("bons-crazyvouchers|minecraft:paper|court", this.moteur.identifier(bon("court")).cle());
     }
 
+    /**
+     * La ligne « 1000 Niv. d'île » que SHLoreValue affiche (et qu'un passage en créatif a parfois gardée pour de vrai)
+     * ne fait pas un autre objet ; une autre ligne de description, si.
+     */
+    @Test
+    void laLigneDeValeurDIleNeFaitPasUnAutreObjet() {
+        String nu = this.moteur.identifier(oeuf()).cle();
+        assertEquals(nu, this.moteur.identifier(oeuf("1000 Niv. d'île")).cle());
+        assertEquals(nu, this.moteur.identifier(oeuf("1 500 Niv. d'île")).cle());
+        assertNotEquals(nu, this.moteur.identifier(oeuf("Œuf du premier dragon")).cle());
+        assertEquals(this.moteur.identifier(oeuf("Œuf du premier dragon")).cle(),
+                this.moteur.identifier(oeuf("Œuf du premier dragon", "1000 Niv. d'île")).cle());
+    }
+
+    /** Un œuf de dragon, avec ces lignes de description (grises, comme celles de SHLoreValue). */
+    static FaitsObjet oeuf(String... lignes) {
+        StringBuilder lore = new StringBuilder();
+        for (String ligne : lignes) {
+            lore.append(lore.isEmpty() ? "" : ",").append("{\"text\":\"\",\"extra\":[{\"text\":\"").append(ligne)
+                    .append("\",\"color\":\"dark_gray\",\"italic\":false}]}");
+        }
+        String json = "{\"id\":\"minecraft:dragon_egg\",\"count\":1" + (lignes.length == 0 ? "" : ",\"components\":{\"minecraft:lore\":[" + lore + "]}") + "}";
+        return FaitsObjet.depuis(JsonParser.parseString(json).getAsJsonObject());
+    }
+
     static FaitsObjet bon(String valeur) {
         String json = "{\"id\":\"minecraft:paper\",\"count\":1,\"components\":{\"minecraft:custom_data\":"
                 + "\"{PublicBukkitValues:{\\\"crazyvouchers:crazyvouchers_voucher_item\\\":\\\"" + valeur + "\\\"}}\"}}";

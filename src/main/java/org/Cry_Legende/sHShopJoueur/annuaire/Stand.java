@@ -23,9 +23,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Obtenir un Coffre boutique (décision 1 A : un éclat d'écho pour tout le monde, réglable dans coffre.prix) : depuis
- * « Shops joueurs », « Mes shops », ou un bloc du stand du spawn (stand.blocs). Le prix est pris seulement si le coffre
- * trouve sa place dans l'inventaire.
+ * Obtenir un Coffre boutique (500 points d'expérience pour tout le monde, réglable dans coffre.prix) : depuis « Shops
+ * joueurs », « Mes shops », ou un bloc du stand du spawn (stand.blocs). Le prix est pris seulement si le coffre trouve
+ * sa place dans l'inventaire.
  */
 public final class Stand implements Listener {
 
@@ -35,7 +35,7 @@ public final class Stand implements Listener {
         this.plugin = plugin;
     }
 
-    /** « 1 Éclat d'écho », « 1 Éclat d'écho et 500 SHCoins », ou « gratuit ». */
+    /** « 500 XP », « 1 Éclat d'écho et 500 SHCoins », ou « gratuit ». */
     public String prix() {
         Settings.PrixCoffre prix = this.plugin.settings().prixCoffre();
         List<String> morceaux = new ArrayList<>();
@@ -43,6 +43,9 @@ public final class Stand implements Listener {
             String nom = this.plugin.nomsFrancais().objet(materiau.getKey().getKey());
             morceaux.add(quantite + " " + (nom != null ? nom : materiau.name().toLowerCase(Locale.ROOT)));
         });
+        if (prix.xp() > 0) {
+            morceaux.add(Prix.ecrireEntier(prix.xp()) + " XP");
+        }
         if (prix.centimes() > 0) {
             morceaux.add(Prix.ecrire(prix.centimes()) + " SHCoins");
         }
@@ -63,6 +66,12 @@ public final class Stand implements Listener {
                 this.plugin.settings().sonRefus().jouer(joueur);
                 return;
             }
+        }
+        if (prix.xp() > 0 && joueur.calculateTotalExperiencePoints() < prix.xp()) {
+            m.envoyer(joueur, "erreur.coffre-xp", Map.of("xp", Prix.ecrireEntier(prix.xp()),
+                    "vous", Prix.ecrireEntier(joueur.calculateTotalExperiencePoints())));
+            this.plugin.settings().sonRefus().jouer(joueur);
+            return;
         }
         if (prix.centimes() > 0 && this.plugin.economie().solde(joueur) < prix.centimes()) {
             m.envoyer(joueur, "erreur.coffre-prix", Map.of("prix", prix()));
@@ -89,6 +98,10 @@ public final class Stand implements Listener {
             m.envoyer(joueur, "erreur.coffre-prix", Map.of("prix", prix()));
             this.plugin.settings().sonRefus().jouer(joueur);
             return;
+        }
+        if (prix.xp() > 0) {
+            // tout le reste est payé : l'XP part en dernier (rien ne peut plus échouer après)
+            joueur.setExperienceLevelAndProgress(Math.max(0, joueur.calculateTotalExperiencePoints() - prix.xp()));
         }
         m.envoyer(joueur, "succes.coffre-obtenu", Map.of("prix", prix()));
         this.plugin.settings().sonValidation().jouer(joueur);

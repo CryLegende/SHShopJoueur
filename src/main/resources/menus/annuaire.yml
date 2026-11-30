@@ -1,10 +1,15 @@
 # ======================================================================== #
-# « Shops joueurs » : liste des objets de tous les shops (6 lignes, les 45 premières cases pour les objets).
-# Les textes sont dans messages.yml (menus.annuaire, menus.objet, menus.categories). Rechargé par /shsj reload.
+# « Shops joueurs » : liste des objets que des shops vendent ou rachètent (6 lignes : 4 lignes d'objets, une ligne de
+# vitre, puis la ligne des boutons). La page d'un objet (ses shops) et la page d'une île (/shopjoueur <pseudo>) ont la
+# même disposition. Les textes sont dans messages.yml (menus.annuaire, menus.objet, menus.ile, menus.categories).
+# Rechargé par /shsj reload.
 # ======================================================================== #
 
 lignes: 6
+# Fond de la ligne des boutons
 fond: BLACK_STAINED_GLASS_PANE
+# Ligne de vitre entre le contenu et les boutons
+separateur: GRAY_STAINED_GLASS_PANE
 
 boutons:
   # Page précédente / suivante
@@ -14,32 +19,28 @@ boutons:
   suivant:
     case: 53
     objet: ARROW
+  # Revenir à la liste (depuis une catégorie, une recherche, la page d'un objet ou d'une île)
+  retour:
+    case: 46
+    objet: PAPER
   # Les objets rangés par type
   categories:
     case: 47
     objet: BOOKSHELF
-  # Un objet par son nom
+  # Un objet par son nom (montre aussi ceux qu'aucun shop n'échange en ce moment)
   chercher:
     case: 48
     objet: OAK_SIGN
-  # Obtenir un Coffre boutique
-  coffre:
-    case: 49
-    objet: CHEST
-  # Les objets les plus échangés : un clic emmène devant le meilleur shop
-  rapide:
-    case: 51
-    objet: EMERALD
   # Mes shops : mes shops, mon historique, mes objets à récupérer, mes messages
   mes-shops:
-    case: 50
+    case: 49
     objet: WRITABLE_BOOK
+  # Obtenir un Coffre boutique
+  coffre:
+    case: 50
+    objet: CHEST
   # Page d'un objet : le moins cher d'abord, ou le meilleur rachat d'abord
   tri:
     case: 52
     objet-achat: EMERALD
     objet-rachat: GOLD_INGOT
-  # Revenir à la liste
-  retour:
-    case: 46
-    objet: PAPER

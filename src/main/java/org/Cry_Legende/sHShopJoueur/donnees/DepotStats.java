@@ -28,21 +28,45 @@ public final class DepotStats {
         this.serveur = serveur;
     }
 
-    /** Achats aux shops des 7 derniers jours, par identité d'objet. */
-    public Map<String, Marche.Stat> achatsDeLaSemaine() throws SQLException {
+    /** Activité du marché : par identité d'objet, et le nombre d'achats aux shops des 7 derniers jours (tout le serveur). */
+    public record Activite(Map<String, Marche.Stat> parIdentite, int achatsSemaine) {
+    }
+
+    /** Jours d'échanges qui font le classement des objets. */
+    public static final int JOURS_CLASSEMENT = 30;
+
+    /**
+     * Par identité d'objet, sur 30 jours : les joueurs différents qui ont acheté ou vendu à un shop (un joueur ne compte
+     * qu'une fois, quel que soit son nombre d'échanges ; échanger avec ses propres shops ne compte pas) et le nombre
+     * d'échanges.
+     */
+    public Activite activite() throws SQLException {
         Map<String, Marche.Stat> stats = new HashMap<>();
-        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT identite, COUNT(*), "
-                + "COALESCE(SUM(objets), 0) FROM " + this.base.table("echanges") + " WHERE serveur = ? AND sens = 'achat' AND ts > ? "
-                + "GROUP BY identite")) {
-            s.setString(1, this.serveur);
-            s.setTimestamp(2, new Timestamp(System.currentTimeMillis() - 7L * 24 * 3600 * 1000));
-            try (ResultSet r = s.executeQuery()) {
-                while (r.next()) {
-                    stats.put(r.getString(1), new Marche.Stat(r.getInt(2), r.getLong(3)));
+        int achatsSemaine = 0;
+        long maintenant = System.currentTimeMillis();
+        try (Connection c = this.base.connexion()) {
+            try (PreparedStatement s = c.prepareStatement("SELECT identite, COUNT(DISTINCT client), COUNT(*) FROM "
+                    + this.base.table("echanges") + " WHERE serveur = ? AND ts > ? AND client <> proprietaire GROUP BY identite")) {
+                s.setString(1, this.serveur);
+                s.setTimestamp(2, new Timestamp(maintenant - JOURS_CLASSEMENT * 24L * 3600 * 1000));
+                try (ResultSet r = s.executeQuery()) {
+                    while (r.next()) {
+                        stats.put(r.getString(1), new Marche.Stat(r.getInt(2), r.getInt(3)));
+                    }
+                }
+            }
+            try (PreparedStatement s = c.prepareStatement("SELECT COUNT(*) FROM " + this.base.table("echanges")
+                    + " WHERE serveur = ? AND sens = 'achat' AND ts > ?")) {
+                s.setString(1, this.serveur);
+                s.setTimestamp(2, new Timestamp(maintenant - 7L * 24 * 3600 * 1000));
+                try (ResultSet r = s.executeQuery()) {
+                    if (r.next()) {
+                        achatsSemaine = r.getInt(1);
+                    }
                 }
             }
         }
-        return stats;
+        return new Activite(stats, achatsSemaine);
     }
 
     /** Les derniers échanges des shops d'un propriétaire, du plus récent au plus ancien. */

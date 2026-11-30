@@ -1,12 +1,15 @@
 # ======================================================================== #
-# « Mes shops » : les shops du joueur dans les lignes du haut (un clic y emmène), son historique, ses objets à
-# récupérer et ses réglages de messages. Les boutons vont dans la dernière ligne ; au-delà d'une page de shops, les
-# flèches tournent les pages. Les textes sont dans messages.yml (menus.mes-shops). Rechargé par /shsj reload.
-# Un interrupteur prend la couleur de son état : objet-active quand l'option marche, objet-eteint sinon.
+# « Mes shops » : les shops du joueur sur 4 lignes (un clic y emmène), une ligne de vitre, puis la ligne des boutons :
+# son historique, ses objets à récupérer, les messages de ses shops (sous-menu ci-dessous) et le Coffre boutique.
+# Au-delà d'une page de shops, les flèches tournent les pages. Les textes sont dans messages.yml (menus.mes-shops).
+# Rechargé par /shsj reload.
 # ======================================================================== #
 
 lignes: 6
+# Fond de la ligne des boutons
 fond: BLACK_STAINED_GLASS_PANE
+# Ligne de vitre entre les shops et les boutons
+separateur: GRAY_STAINED_GLASS_PANE
 
 boutons:
   # Page précédente / suivante (plus de shops que de cases)
@@ -24,26 +27,46 @@ boutons:
   historique:
     case: 47
     objet: WRITABLE_BOOK
-  # Chaque vente affichée dans le chat
-  direct:
-    case: 48
-    objet-active: LIME_DYE
-    objet-eteint: RED_DYE
-  # Rupture, stock plein, plus de SHCoins pour racheter
-  alertes:
-    case: 49
-    objet-active: LIME_DYE
-    objet-eteint: RED_DYE
-  # Ce que ses shops ont fait pendant son absence
-  resume:
-    case: 50
-    objet-active: LIME_DYE
-    objet-eteint: RED_DYE
-  # Ce que ses shops fermés lui ont rendu et qui n'avait pas la place
+  # Ce que ses shops lui ont rendu et qui n'avait pas la place
   retours:
-    case: 51
+    case: 48
     objet: CHEST_MINECART
+  # Les messages de ses shops (sous-menu « messages » ci-dessous)
+  messages:
+    case: 49
+    objet: BELL
   # Obtenir un Coffre boutique
   coffre:
-    case: 52
+    case: 50
     objet: CHEST
+
+# « Messages de vos shops » : un interrupteur par message. Un interrupteur prend la couleur de son état :
+# objet-active quand le message est envoyé, objet-eteint sinon.
+messages:
+  lignes: 3
+  fond: BLACK_STAINED_GLASS_PANE
+  boutons:
+    # Chaque vente affichée dans le chat
+    direct:
+      case: 10
+      objet-active: LIME_DYE
+      objet-eteint: RED_DYE
+    # Rupture, stock plein, plus de SHCoins pour racheter
+    alertes:
+      case: 12
+      objet-active: LIME_DYE
+      objet-eteint: RED_DYE
+    # Ce que ses shops ont fait pendant son absence
+    resume:
+      case: 14
+      objet-active: LIME_DYE
+      objet-eteint: RED_DYE
+    # Un joueur arrive devant un de ses shops par « Shops joueurs »
+    visites:
+      case: 16
+      objet-active: LIME_DYE
+      objet-eteint: RED_DYE
+    # Revenir à « Mes shops »
+    retour:
+      case: 22
+      objet: PAPER

@@ -58,10 +58,11 @@ prix:
   rachat-plafonne: true
 
 coffre:
-  # Prix d'un Coffre boutique : des objets à donner et/ou des SHCoins.
+  # Prix d'un Coffre boutique : des objets à donner, des points d'expérience (xp) et/ou des SHCoins. Si ce fichier
+  # écrit cette section, elle remplace tout le prix livré.
   prix:
-    objets:
-      ECHO_SHARD: 1
+    objets: {}
+    xp: 500
     shcoins: 0
 
 # Stand du spawn : blocs (monde, x, y, z) qui proposent d'obtenir un Coffre boutique au prix ci-dessus.

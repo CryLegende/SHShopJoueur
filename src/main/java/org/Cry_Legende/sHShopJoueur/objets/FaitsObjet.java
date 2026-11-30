@@ -84,6 +84,70 @@ public final class FaitsObjet {
         return courant == null || courant.isJsonNull() ? null : courant;
     }
 
+    /**
+     * Le même objet sans les lignes de description dont le texte correspond à l'une de ces expressions (la ligne
+     * entière) ; plus de description du tout si aucune ne reste. Rien ne change si aucune ligne ne correspond.
+     */
+    public FaitsObjet sansLignes(java.util.List<java.util.regex.Pattern> lignesIgnorees) {
+        if (lignesIgnorees.isEmpty()) {
+            return this;
+        }
+        JsonElement composants = this.racine.get("components");
+        if (composants == null || !composants.isJsonObject()) {
+            return this;
+        }
+        JsonElement lore = composants.getAsJsonObject().get("minecraft:lore");
+        if (lore == null || !lore.isJsonArray()) {
+            return this;
+        }
+        JsonArray gardees = new JsonArray();
+        for (JsonElement ligne : lore.getAsJsonArray()) {
+            String texte = texteDe(ligne).replace(' ', ' ').replace(' ', ' ').strip();
+            if (lignesIgnorees.stream().noneMatch(p -> p.matcher(texte).matches())) {
+                gardees.add(ligne);
+            }
+        }
+        if (gardees.size() == lore.getAsJsonArray().size()) {
+            return this;
+        }
+        JsonObject copie = this.racine.deepCopy();
+        JsonObject composantsCopie = copie.getAsJsonObject("components");
+        if (gardees.isEmpty()) {
+            composantsCopie.remove("minecraft:lore");
+            if (composantsCopie.isEmpty()) {
+                copie.remove("components");
+            }
+        } else {
+            composantsCopie.add("minecraft:lore", gardees);
+        }
+        return new FaitsObjet(copie);
+    }
+
+    /** Texte simple d'un composant de texte (texte, puis ses morceaux « extra »). */
+    private static String texteDe(JsonElement composant) {
+        if (composant == null || composant.isJsonNull()) {
+            return "";
+        }
+        if (composant.isJsonPrimitive()) {
+            return composant.getAsString();
+        }
+        StringBuilder texte = new StringBuilder();
+        if (composant.isJsonArray()) {
+            for (JsonElement e : composant.getAsJsonArray()) {
+                texte.append(texteDe(e));
+            }
+            return texte.toString();
+        }
+        JsonObject objet = composant.getAsJsonObject();
+        if (objet.has("text")) {
+            texte.append(texteDe(objet.get("text")));
+        }
+        if (objet.has("extra")) {
+            texte.append(texteDe(objet.get("extra")));
+        }
+        return texte.toString();
+    }
+
     /** Empreinte de l'objet entier, sans la quantité ni la version des données, ni les chemins ignorés. */
     public String empreinte(Set<String> cheminsIgnores) {
         JsonElement canon = canonique(this.racine, "", cheminsIgnores);

@@ -48,7 +48,7 @@ public final class MenuCategories extends Menu {
         }
         Map<String, Integer> comptes = new HashMap<>();
         for (Marche.Ligne ligne : plugin.annuaire().lignes()) {
-            String c = plugin.categories().de(ligne.identite());
+            String c = ligne.ouverte() ? plugin.categories().de(ligne.identite()) : null;
             if (c != null) {
                 comptes.merge(c, 1, Integer::sum);
             }
