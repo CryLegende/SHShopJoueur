@@ -87,6 +87,9 @@ public final class Etiquettes implements Listener {
     private final Paquets paquets;
     private final Map<Long, Vue> vues = new ConcurrentHashMap<>();
     private final Set<Long> aRedessiner = ConcurrentHashMap.newKeySet();
+    /** Rafraîchissements de fond (rachat : argent du propriétaire), au plus REFRAICHIS_PAR_PASSE à chaque passage. */
+    private final Set<Long> aRafraichir = ConcurrentHashMap.newKeySet();
+    private static final int RAFRAICHIS_PAR_PASSE = 40;
     private final Map<UUID, Long> visees = new ConcurrentHashMap<>();
     private final Map<UUID, Solde> soldes = new ConcurrentHashMap<>();
     private Iterator<Shop> preparation = List.<Shop>of().iterator();
@@ -228,6 +231,12 @@ public final class Etiquettes implements Listener {
     }
 
     private void redessinerMarques() {
+        // les rafraîchissements de fond passent après ceux d'un échange, quelques-uns à la fois
+        int fond = 0;
+        for (java.util.Iterator<Long> it = this.aRafraichir.iterator(); it.hasNext() && fond < RAFRAICHIS_PAR_PASSE; fond++) {
+            this.aRedessiner.add(it.next());
+            it.remove();
+        }
         if (this.aRedessiner.isEmpty()) {
             return;
         }
@@ -257,9 +266,15 @@ public final class Etiquettes implements Listener {
 
     /** Les shops de rachat dépendent de l'argent du propriétaire, qui change ailleurs : un coup d'œil toutes les 30 s. */
     private void rafraichirRachats() {
+        // seulement là où un joueur peut être (chunk chargé) ; une étiquette loin de tous se refait quand on s'approche
         for (Long id : this.vues.keySet()) {
-            this.plugin.registre().parId(id).filter(Shop::rachete).ifPresent(this::redessiner);
+            this.plugin.registre().parId(id).filter(Shop::rachete).filter(this::chunkCharge).ifPresent(s -> this.aRafraichir.add(s.id()));
         }
+    }
+
+    private boolean chunkCharge(Shop shop) {
+        org.bukkit.World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+        return monde != null && monde.isChunkLoaded(shop.bloc().x() >> 4, shop.bloc().z() >> 4);
     }
 
     /** Qui vise quel shop : le visé reçoit le texte agrandi, l'ancien visé redevient normal. */

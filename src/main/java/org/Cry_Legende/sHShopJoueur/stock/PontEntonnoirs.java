@@ -50,7 +50,10 @@ public final class PontEntonnoirs implements Listener {
     private final AccesIle acces;
     /** Objets entrés et sortis par entonnoir, par shop, notés une fois par minute. */
     private final Map<Long, AtomicIntegerArray> mouvements = new ConcurrentHashMap<>();
-    private Iterator<Shop> balayage = List.<Shop>of().iterator();
+    private Iterator<Long> balayage = List.<Long>of().iterator();
+    private int parTick = SHOPS_PAR_TICK_MIN;
+    /** Shops dont le chunk est chargé : les seuls dont le coffre du monde peut recevoir quelque chose. */
+    private final java.util.Set<Long> charges = ConcurrentHashMap.newKeySet();
 
     public PontEntonnoirs(SHShopJoueur plugin, AccesIle acces) {
         this.plugin = plugin;
@@ -65,7 +68,8 @@ public final class PontEntonnoirs implements Listener {
     }
 
     public void demarrer() {
-        this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::balayer, 20L, 1L);
+        this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::resynchroniser, 20L, 600L);
+        this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::balayer, 21L, 1L);
         this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::noterMouvements, 1200L, 1200L);
     }
 
@@ -159,16 +163,52 @@ public final class PontEntonnoirs implements Listener {
         return this.plugin.registre().parBloc(CleBloc.de(bloc)).isPresent();
     }
 
-    /** Quelques shops par tick : ce qu'un autre plugin a mis dans le coffre du monde rejoint le stock s'il y a la place. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void chunkCharge(org.bukkit.event.world.ChunkLoadEvent evenement) {
+        for (Shop shop : this.plugin.registre().dansChunk(new org.Cry_Legende.sHShopJoueur.boutique.CleChunk(evenement.getWorld().getName(),
+                evenement.getChunk().getX(), evenement.getChunk().getZ()))) {
+            this.charges.add(shop.id());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void chunkDecharge(org.bukkit.event.world.ChunkUnloadEvent evenement) {
+        for (Shop shop : this.plugin.registre().dansChunk(new org.Cry_Legende.sHShopJoueur.boutique.CleChunk(evenement.getWorld().getName(),
+                evenement.getChunk().getX(), evenement.getChunk().getZ()))) {
+            this.charges.remove(shop.id());
+        }
+    }
+
+    /** Toutes les 30 s : les shops créés ou repris depuis, et les chunks chargés avant le plugin. */
+    private void resynchroniser() {
+        java.util.Set<Long> vus = new java.util.HashSet<>();
+        for (Shop shop : this.plugin.registre().tous()) {
+            World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+            if (monde != null && monde.isChunkLoaded(shop.bloc().x() >> 4, shop.bloc().z() >> 4)) {
+                vus.add(shop.id());
+            }
+        }
+        this.charges.retainAll(vus);
+        this.charges.addAll(vus);
+    }
+
+    /**
+     * Quelques shops par tick, seulement ceux dont le chunk est chargé : ce qu'un autre plugin a mis dans le coffre du
+     * monde rejoint le stock s'il y a la place ; chacun est vu toutes les « entonnoirs.balayage-ticks ».
+     */
     private void balayer() {
         if (!this.balayage.hasNext()) {
-            this.balayage = new ArrayList<>(this.plugin.registre().tous()).iterator();
+            if (this.charges.isEmpty()) {
+                return;
+            }
+            List<Long> tour = new ArrayList<>(this.charges);
+            this.balayage = tour.iterator();
+            this.parTick = Math.max(SHOPS_PAR_TICK_MIN, (tour.size() + this.plugin.settings().balayageTicks() - 1)
+                    / this.plugin.settings().balayageTicks());
         }
-        int parTick = Math.max(SHOPS_PAR_TICK_MIN, (this.plugin.registre().tous().size() + this.plugin.settings().balayageTicks() - 1)
-                / this.plugin.settings().balayageTicks());
-        for (int i = 0; i < parTick && this.balayage.hasNext(); i++) {
-            Shop shop = this.balayage.next();
-            if (shop.retire() || shop.enFermeture()) {
+        for (int i = 0; i < this.parTick && this.balayage.hasNext(); i++) {
+            Shop shop = this.plugin.registre().parId(this.balayage.next()).orElse(null);
+            if (shop == null || shop.retire() || shop.enFermeture()) {
                 continue;
             }
             World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
