@@ -1,44 +1,78 @@
 package org.Cry_Legende.sHShopJoueur.menus;
 
-import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHShopJoueur.Messages;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.donnees.DepotStats;
 import org.Cry_Legende.sHShopJoueur.prix.Prix;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 
-/** Historique des shops d'un joueur (/csn, « Mes shops ») : ses 45 derniers échanges, du plus récent au plus ancien. */
+/**
+ * Historique des shops d'un joueur (/csn, « Mes shops ») : ses derniers échanges, du plus récent au plus ancien, 4 lignes
+ * par page, une ligne de vitre, puis les pages et Retour aux cases de « Mes shops ».
+ */
 public final class MenuHistorique extends Menu {
+
+    /** Échanges lus au plus : 5 pages. */
+    static final int MAXIMUM = PAR_PAGE * 5;
+
+    private final SHShopJoueur plugin;
+    private final Player joueur;
+    private final List<DepotStats.Echange> lignes;
+    private int page;
 
     private MenuHistorique(SHShopJoueur plugin, Player joueur, List<DepotStats.Echange> lignes) {
         super(6, plugin.messages().texte("menus.historique.titre", Map.of()));
-        Messages m = plugin.messages();
-        ItemStack fond = MenuAnnuaire.bouton(plugin.configAnnuaire().fond(), Component.text(" "), List.of());
-        for (int i = 45; i < 54; i++) {
-            poser(i, fond, null);
-        }
-        if (lignes.isEmpty()) {
-            poser(22, MenuAnnuaire.bouton(Material.GRAY_DYE, m.texte("menus.historique.vide", Map.of()), List.of()), null);
+        this.plugin = plugin;
+        this.joueur = joueur;
+        this.lignes = lignes;
+        construire();
+    }
+
+    private void construire() {
+        vider();
+        ConfigMenu config = this.plugin.configMesShops();
+        Messages m = this.plugin.messages();
+        poserCadreDeListe(config);
+        int pages = Math.max(1, (this.lignes.size() + PAR_PAGE - 1) / PAR_PAGE);
+        this.page = Math.min(this.page, pages - 1);
+        if (this.lignes.isEmpty()) {
+            poser(22, objetSimple(Material.GRAY_DYE, m.texte("menus.historique.vide", Map.of()), List.of()), null);
         }
         long maintenant = System.currentTimeMillis();
-        for (int i = 0; i < 45 && i < lignes.size(); i++) {
-            DepotStats.Echange e = lignes.get(i);
+        int debut = this.page * PAR_PAGE;
+        for (int i = 0; i < PAR_PAGE && debut + i < this.lignes.size(); i++) {
+            DepotStats.Echange e = this.lignes.get(debut + i);
             Map<String, String> v = Map.of("client", e.client(), "objets", Prix.ecrireEntier(e.objets()), "objet", e.nom(),
                     "prix", Prix.ecrire(e.prix()), "quand", depuis(maintenant - e.ts()));
-            poser(i, MenuAnnuaire.bouton(e.achat() ? Material.LIME_DYE : Material.LIGHT_BLUE_DYE,
+            poser(i, objetSimple(e.achat() ? Material.LIME_DYE : Material.LIGHT_BLUE_DYE,
                     m.texte(e.achat() ? "menus.historique.vente-nom" : "menus.historique.rachat-nom", v),
                     m.lignes(e.achat() ? "menus.historique.vente-description" : "menus.historique.rachat-description", v)), null);
         }
-        poser(49, MenuAnnuaire.bouton(plugin.configMesShops().objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()), List.of()), clic -> {
-            plugin.settings().sonNavigation().jouer(joueur);
-            new MenuMesShops(plugin, joueur).ouvrir(joueur);
-        });
+        Map<String, String> v = Map.of("page", String.valueOf(this.page + 1), "pages", String.valueOf(pages));
+        if (this.page > 0) {
+            poser(config.caseDe("precedent"), objetSimple(config.objet("precedent", "objet"), m.texte("menus.annuaire.precedent-nom", Map.of()),
+                    m.lignes("menus.annuaire.page", v)), clic -> tourner(this.page - 1));
+        }
+        if (this.page < pages - 1) {
+            poser(config.caseDe("suivant"), objetSimple(config.objet("suivant", "objet"), m.texte("menus.annuaire.suivant-nom", Map.of()),
+                    m.lignes("menus.annuaire.page", v)), clic -> tourner(this.page + 1));
+        }
+        poser(config.caseDe("retour"), objetSimple(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()), List.of()),
+                clic -> {
+                    this.plugin.settings().sonNavigation().jouer(this.joueur);
+                    new MenuMesShops(this.plugin, this.joueur).ouvrir(this.joueur);
+                });
+    }
+
+    private void tourner(int nouvelle) {
+        this.plugin.settings().sonNavigation().jouer(this.joueur);
+        this.page = nouvelle;
+        construire();
     }
 
     /** Lit l'historique en arrière-plan puis ouvre le menu. */
@@ -51,7 +85,7 @@ public final class MenuHistorique extends Menu {
         plugin.arrierePlan().execute(() -> {
             List<DepotStats.Echange> lignes;
             try {
-                lignes = plugin.depotStats().historique(proprietaire, plugin.noms().tous(), 45);
+                lignes = plugin.depotStats().historique(proprietaire, plugin.noms().tous(), MAXIMUM);
             } catch (Exception e) {
                 plugin.getLogger().log(Level.WARNING, "Historique de " + joueur.getName() + " illisible : " + e.getMessage());
                 plugin.getServer().getScheduler().runTask(plugin, () -> plugin.messages().envoyer(joueur, "erreur.base"));

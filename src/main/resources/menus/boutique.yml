@@ -7,10 +7,10 @@
 lignes: 3
 fond: BLACK_STAINED_GLASS_PANE
 
-# Fiche du shop : propriétaire, prix, stock
+# Fiche du shop : propriétaire, prix, stock (un livre, comme les autres fiches ; le papier est le bouton Retour)
 infos:
   case: 4
-  objet: PAPER
+  objet: BOOK
 
 # L'objet du shop, avec toute sa description
 objet: 13

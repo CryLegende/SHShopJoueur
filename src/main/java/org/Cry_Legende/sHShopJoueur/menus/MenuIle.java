@@ -23,7 +23,8 @@ import java.util.function.Consumer;
 
 /**
  * « Shops de l'île de X » (/shopjoueur X, ou clic droit sur un shop de la page d'un objet) : tous les shops posés sur
- * cette île, rangés par nom d'objet ; un clic emmène devant le shop, son menu ouvert. Même disposition que la liste.
+ * cette île, rangés par nom d'objet ; un clic emmène devant le shop, son menu ouvert. Mêmes boutons aux mêmes cases que
+ * la liste.
  */
 public final class MenuIle extends Menu {
 
@@ -83,20 +84,8 @@ public final class MenuIle extends Menu {
                 this.plugin.teleportation().envoyer(this.joueur, shop);
             });
         }
-        Map<String, String> v = Map.of("page", String.valueOf(this.page + 1), "pages", String.valueOf(pages));
-        if (this.page > 0) {
-            poser(config.caseDe("precedent"), objetSimple(config.objet("precedent", "objet"), m.texte("menus.annuaire.precedent-nom", Map.of()),
-                    m.lignes("menus.annuaire.page", v)), clic -> tourner(this.page - 1));
-        }
-        if (this.page < pages - 1) {
-            poser(config.caseDe("suivant"), objetSimple(config.objet("suivant", "objet"), m.texte("menus.annuaire.suivant-nom", Map.of()),
-                    m.lignes("menus.annuaire.page", v)), clic -> tourner(this.page + 1));
-        }
-        poser(config.caseDe("retour"), objetSimple(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
-                List.of()), clic -> {
-            this.plugin.settings().sonNavigation().jouer(this.joueur);
-            this.retour.accept(this.joueur);
-        });
+        poser(config.caseDe("aide"), MenuAnnuaire.aide(this.plugin, "menus.ile.aide", Map.of("chef", this.ile.chef())), null);
+        MenuAnnuaire.poserBarre(this, this.plugin, this.joueur, this.page, pages, this::tourner, () -> this.retour.accept(this.joueur));
     }
 
     private void tourner(int nouvelle) {

@@ -266,7 +266,20 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return new org.Cry_Legende.sHShopJoueur.etiquette.Composition.Visee(m.brut(section + ".titre", Map.of()),
                 m.brut(section + ".stock", Map.of()), m.brut(section + ".rachats", Map.of()),
                 m.brut(section + ".rachats-limite", Map.of()), Map.of("place", m.brut(section + ".causes.place", Map.of()),
-                        "argent", m.brut(section + ".causes.argent", Map.of())), m.liste(section + ".aide"));
+                        "argent", m.brut(section + ".causes.argent", Map.of())), m.liste(section + ".aide"),
+                textes(m, section + ".direct", "achat", "vente", "les-deux"), textes(m, section + ".accroupi", "achat", "vente", "reglages"));
+    }
+
+    /** Les textes présents parmi ces clés d'une section de messages.yml (une clé absente ou vide n'est pas gardée). */
+    private static Map<String, String> textes(Messages m, String section, String... cles) {
+        Map<String, String> textes = new java.util.LinkedHashMap<>();
+        for (String cle : cles) {
+            String texte = m.brut(section + "." + cle, Map.of());
+            if (!texte.isBlank()) {
+                textes.put(cle, texte);
+            }
+        }
+        return Map.copyOf(textes);
     }
 
     public org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes textesEtiquettes() {

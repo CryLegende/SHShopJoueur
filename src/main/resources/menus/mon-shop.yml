@@ -1,6 +1,8 @@
 # ======================================================================== #
 # « Mon shop » : menu du propriétaire (accroupi + clic droit sur son shop).
 # Les textes sont dans messages.yml (menus.mon-shop). Cases de 0 (en haut à gauche) à 26 (en bas à droite).
+# Au milieu, à gauche ce que fait le shop (prix, objet, limite de rachat), à droite ses interrupteurs et son niveau ;
+# la réserve dessous, et « Retirer le shop » seul dans le coin, loin des autres boutons.
 # Un interrupteur prend la couleur de son état : objet-active quand l'option marche, objet-eteint sinon.
 # Rechargé par /shsj reload.
 # ======================================================================== #
@@ -21,30 +23,30 @@ boutons:
   changer-objet:
     case: 11
     objet: ITEM_FRAME
+  # Combien d'objets le shop rachète encore (seulement pour un shop qui rachète)
+  limite-rachat:
+    case: 12
+    objet: HOPPER
   # Échanges ouverts ou en pause
   echanges:
-    case: 12
+    case: 14
     objet-active: LIME_DYE
     objet-eteint: RED_DYE
   # Un entonnoir sous le coffre vide le stock
   sortie-bas:
-    case: 13
+    case: 15
     objet-active: LIME_DYE
     objet-eteint: RED_DYE
-  # Combien d'objets le shop rachète encore (seulement pour un shop qui rachète)
-  limite-rachat:
-    case: 14
-    objet: HOPPER
   # Passer au niveau suivant (une plus grande réserve)
   ameliorer:
-    case: 15
+    case: 16
     objet: EXPERIENCE_BOTTLE
     objet-maximum: NETHER_STAR
-  # Retirer le shop : le Coffre boutique revient avec ses réglages ou vierge, au choix (et la réserve)
-  fermer:
-    case: 16
-    objet: BARRIER
-  # Ouvrir le stock
+  # Ouvrir la réserve
   stock:
     case: 22
     objet: CHEST
+  # Retirer le shop : le Coffre boutique revient avec ses réglages ou vierge, au choix (et la réserve)
+  fermer:
+    case: 26
+    objet: BARRIER

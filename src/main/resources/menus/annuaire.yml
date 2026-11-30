@@ -1,7 +1,9 @@
 # ======================================================================== #
 # « Shops joueurs » : liste des objets que des shops vendent ou rachètent (6 lignes : 4 lignes d'objets, une ligne de
-# vitre, puis la ligne des boutons). La page d'un objet (ses shops) et la page d'une île (/shopjoueur <pseudo>) ont la
-# même disposition. Les textes sont dans messages.yml (menus.annuaire, menus.objet, menus.ile, menus.categories).
+# vitre, puis la ligne des boutons). Toutes ses pages ont les mêmes boutons aux mêmes cases : la liste, une catégorie,
+# une recherche, la page d'un objet (ses shops) et la page d'une île (/shopjoueur <pseudo>). Comme dans le /shop,
+# Retour est au milieu de la ligne du bas et les flèches des pages juste à côté.
+# Les textes sont dans messages.yml (menus.annuaire, menus.objet, menus.ile, menus.categories).
 # Rechargé par /shsj reload.
 # ======================================================================== #
 
@@ -12,35 +14,41 @@ fond: BLACK_STAINED_GLASS_PANE
 separateur: GRAY_STAINED_GLASS_PANE
 
 boutons:
-  # Page précédente / suivante
-  precedent:
-    case: 45
-    objet: ARROW
-  suivant:
-    case: 53
-    objet: ARROW
-  # Revenir à la liste (depuis une catégorie, une recherche, la page d'un objet ou d'une île)
-  retour:
-    case: 46
-    objet: PAPER
   # Les objets rangés par type
   categories:
-    case: 47
+    case: 45
     objet: BOOKSHELF
   # Un objet par son nom (montre aussi ceux qu'aucun shop n'échange en ce moment)
   chercher:
-    case: 48
+    case: 46
     objet: OAK_SIGN
+  # Page précédente / suivante
+  precedent:
+    case: 48
+    objet: ARROW
+  suivant:
+    case: 50
+    objet: ARROW
+  # Revenir à la page d'avant (depuis une catégorie, une recherche, la page d'un objet ou d'une île).
+  # Sur la liste elle-même, la commande « commande-liste » lancée par le joueur (vide : pas de bouton).
+  retour:
+    case: 49
+    objet: PAPER
+    commande-liste: "shop"
+  # Page d'un objet : le moins cher d'abord, ou le meilleur rachat d'abord
+  tri:
+    case: 51
+    objet-achat: EMERALD
+    objet-rachat: GOLD_INGOT
   # Mes shops : mes shops, mon historique, mes objets à récupérer, mes messages
   mes-shops:
-    case: 49
+    case: 52
     objet: WRITABLE_BOOK
   # Obtenir un Coffre boutique
   coffre:
-    case: 50
+    case: 53
     objet: CHEST
-  # Page d'un objet : le moins cher d'abord, ou le meilleur rachat d'abord
-  tri:
-    case: 52
-    objet-achat: EMERALD
-    objet-rachat: GOLD_INGOT
+  # Au milieu de la ligne de vitre : comment marche la page. La page d'un objet y montre l'objet lui-même.
+  aide:
+    case: 40
+    objet: BOOK

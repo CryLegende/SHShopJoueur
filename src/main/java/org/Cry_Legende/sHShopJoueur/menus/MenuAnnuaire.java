@@ -29,7 +29,7 @@ public final class MenuAnnuaire extends Menu {
     public enum Mode { POPULAIRE, CATEGORIE, RECHERCHE }
 
     public static final List<String> BOUTONS = List.of("precedent", "suivant", "categories", "chercher", "coffre", "retour",
-            "mes-shops", "tri");
+            "mes-shops", "tri", "aide");
 
     private final SHShopJoueur plugin;
     private final Player joueur;
@@ -89,39 +89,65 @@ public final class MenuAnnuaire extends Menu {
                 new MenuObjet(this.plugin, this.joueur, ligne.identite(), this.mode, this.filtre, this.page).ouvrir(this.joueur);
             });
         }
-        Map<String, String> v = Map.of("page", String.valueOf(this.page + 1), "pages", String.valueOf(pages));
-        if (this.page > 0) {
-            poser(config.caseDe("precedent"), objetSimple(config.objet("precedent", "objet"), m.texte("menus.annuaire.precedent-nom", Map.of()),
-                    m.lignes("menus.annuaire.page", v)), clic -> tourner(this.page - 1));
+        poser(config.caseDe("aide"), aide(this.plugin, "menus.annuaire.aide", Map.of()), null);
+        poserBarre(this, this.plugin, this.joueur, this.page, pages, this::tourner, switch (this.mode) {
+            case CATEGORIE -> () -> new MenuCategories(this.plugin, this.joueur).ouvrir(this.joueur);
+            case RECHERCHE -> () -> new MenuAnnuaire(this.plugin, this.joueur, Mode.POPULAIRE, null, 0).ouvrir(this.joueur);
+            default -> null;
+        });
+    }
+
+    /**
+     * La ligne des boutons de toutes les pages de « Shops joueurs » (liste, catégorie, recherche, objet, île), aux mêmes
+     * cases partout : catégories, chercher, pages, retour, mes shops, Coffre boutique. retour : rouvrir la page d'avant ;
+     * null sur la liste elle-même, où Retour lance la commande « commande-liste » (le /shop), s'il y en a une.
+     */
+    static void poserBarre(Menu menu, SHShopJoueur plugin, Player joueur, int page, int pages, java.util.function.IntConsumer tourner,
+                           Runnable retour) {
+        ConfigMenu config = plugin.configAnnuaire();
+        Messages m = plugin.messages();
+        Map<String, String> v = Map.of("page", String.valueOf(page + 1), "pages", String.valueOf(pages));
+        if (page > 0) {
+            menu.poser(config.caseDe("precedent"), objetSimple(config.objet("precedent", "objet"), m.texte("menus.annuaire.precedent-nom", Map.of()),
+                    m.lignes("menus.annuaire.page", v)), clic -> tourner.accept(page - 1));
         }
-        if (this.page < pages - 1) {
-            poser(config.caseDe("suivant"), objetSimple(config.objet("suivant", "objet"), m.texte("menus.annuaire.suivant-nom", Map.of()),
-                    m.lignes("menus.annuaire.page", v)), clic -> tourner(this.page + 1));
+        if (page < pages - 1) {
+            menu.poser(config.caseDe("suivant"), objetSimple(config.objet("suivant", "objet"), m.texte("menus.annuaire.suivant-nom", Map.of()),
+                    m.lignes("menus.annuaire.page", v)), clic -> tourner.accept(page + 1));
         }
-        poser(config.caseDe("categories"), objetSimple(config.objet("categories", "objet"), m.texte("menus.annuaire.categories-nom", Map.of()),
+        menu.poser(config.caseDe("categories"), objetSimple(config.objet("categories", "objet"), m.texte("menus.annuaire.categories-nom", Map.of()),
                 m.lignes("menus.annuaire.categories-description", Map.of())), clic -> {
-            this.plugin.settings().sonNavigation().jouer(this.joueur);
-            new MenuCategories(this.plugin, this.joueur).ouvrir(this.joueur);
+            plugin.settings().sonNavigation().jouer(joueur);
+            new MenuCategories(plugin, joueur).ouvrir(joueur);
         });
-        poser(config.caseDe("chercher"), objetSimple(config.objet("chercher", "objet"), m.texte("menus.annuaire.chercher-nom", Map.of()),
-                m.lignes("menus.annuaire.chercher-description", Map.of())), clic -> chercher());
-        poser(config.caseDe("coffre"), objetSimple(config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
-                this.plugin.stand().description()), clic -> this.plugin.stand().demander(this.joueur));
-        poser(config.caseDe("mes-shops"), objetSimple(config.objet("mes-shops", "objet"), m.texte("menus.annuaire.mes-shops-nom", Map.of()),
+        menu.poser(config.caseDe("chercher"), objetSimple(config.objet("chercher", "objet"), m.texte("menus.annuaire.chercher-nom", Map.of()),
+                m.lignes("menus.annuaire.chercher-description", Map.of())), clic -> chercher(plugin, joueur));
+        menu.poser(config.caseDe("coffre"), objetSimple(config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
+                plugin.stand().description()), clic -> plugin.stand().demander(joueur));
+        menu.poser(config.caseDe("mes-shops"), objetSimple(config.objet("mes-shops", "objet"), m.texte("menus.annuaire.mes-shops-nom", Map.of()),
                 m.lignes("menus.annuaire.mes-shops-description", Map.of())), clic -> {
-            this.plugin.settings().sonNavigation().jouer(this.joueur);
-            new MenuMesShops(this.plugin, this.joueur).ouvrir(this.joueur);
+            plugin.settings().sonNavigation().jouer(joueur);
+            new MenuMesShops(plugin, joueur).ouvrir(joueur);
         });
-        if (this.mode == Mode.CATEGORIE) {
-            poser(config.caseDe("retour"), objetSimple(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
-                    List.of()), clic -> {
-                this.plugin.settings().sonNavigation().jouer(this.joueur);
-                new MenuCategories(this.plugin, this.joueur).ouvrir(this.joueur);
-            });
-        } else if (this.mode != Mode.POPULAIRE) {
-            poser(config.caseDe("retour"), objetSimple(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
-                    List.of()), clic -> aller(Mode.POPULAIRE, null, 0));
+        String commande = config.option("retour", "commande-liste").replaceFirst("^/", "");
+        if (retour == null && commande.isEmpty()) {
+            return;
         }
+        menu.poser(config.caseDe("retour"), objetSimple(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
+                retour == null ? m.lignes("menus.annuaire.retour-liste-description", Map.of()) : List.of()), clic -> {
+            plugin.settings().sonNavigation().jouer(joueur);
+            if (retour != null) {
+                retour.run();
+            } else {
+                joueur.performCommand(commande);
+            }
+        });
+    }
+
+    /** La fiche du milieu de la ligne de vitre : « cle-nom » et « cle-description » de messages.yml. */
+    static ItemStack aide(SHShopJoueur plugin, String cle, Map<String, String> v) {
+        Messages m = plugin.messages();
+        return objetSimple(plugin.configAnnuaire().objet("aide", "objet"), m.texte(cle + "-nom", v), m.lignes(cle + "-description", v));
     }
 
     /**
@@ -181,18 +207,13 @@ public final class MenuAnnuaire extends Menu {
         construire();
     }
 
-    private void aller(Mode nouveau, String nouveauFiltre, int nouvellePage) {
-        this.plugin.settings().sonNavigation().jouer(this.joueur);
-        new MenuAnnuaire(this.plugin, this.joueur, nouveau, nouveauFiltre, nouvellePage).ouvrir(this.joueur);
-    }
-
-    private void chercher() {
-        Messages m = this.plugin.messages();
-        this.plugin.dialogueTexte().ouvrir(this.joueur, m.lignes("dialogues.recherche-annuaire.lignes", Map.of()),
+    private static void chercher(SHShopJoueur plugin, Player joueur) {
+        Messages m = plugin.messages();
+        plugin.dialogueTexte().ouvrir(joueur, m.lignes("dialogues.recherche-annuaire.lignes", Map.of()),
                 m.texte("dialogues.recherche.champ", Map.of()), m.texte("dialogues.recherche.bouton", Map.of()),
-                m.texte("dialogues.recherche.annuler", Map.of()), (qui, texte) -> this.plugin.surLeFilDuServeur(() -> {
+                m.texte("dialogues.recherche.annuler", Map.of()), (qui, texte) -> plugin.surLeFilDuServeur(() -> {
                     if (!texte.isBlank()) {
-                        new MenuAnnuaire(this.plugin, qui, Mode.RECHERCHE, texte, 0).ouvrir(qui);
+                        new MenuAnnuaire(plugin, qui, Mode.RECHERCHE, texte, 0).ouvrir(qui);
                     }
                 }));
     }

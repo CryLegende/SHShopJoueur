@@ -59,8 +59,11 @@ class ConfigMenuTest {
         ConfigMenu c = ConfigMenu.lire(fichier, MenuMesShops.BOUTONS);
         assertEquals(6, c.lignes());
         for (String bouton : MenuMesShops.BOUTONS) {
-            assertTrue(c.caseDe(bouton) >= 45, bouton + " doit être dans la dernière ligne");
+            if (!bouton.equals("aide")) {
+                assertTrue(c.caseDe(bouton) >= 45, bouton + " doit être dans la dernière ligne");
+            }
         }
+        assertEquals(40, c.caseDe("aide"));
         assertEquals(Material.ARROW, c.objet("precedent", "objet"));
         assertEquals(Material.ARROW, c.objet("suivant", "objet"));
         assertEquals(Material.PAPER, c.objet("retour", "objet"));
@@ -73,15 +76,58 @@ class ConfigMenuTest {
         }
     }
 
-    /** « Shops joueurs » : plus de bouton « Achat et vente rapides », tous les boutons sous la ligne de vitre. */
+    /**
+     * « Shops joueurs » : plus de bouton « Achat et vente rapides », les boutons sous la ligne de vitre, et au milieu de
+     * celle-ci la fiche de la page (l'aide, ou l'objet sur la page d'un objet).
+     */
     @Test
     void laListeAUneLigneDeVitreEtSesBoutonsEnBas() throws Exception {
         ConfigMenu c = ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS);
         assertTrue(!MenuAnnuaire.BOUTONS.contains("rapide"));
         for (String bouton : MenuAnnuaire.BOUTONS) {
-            assertTrue(c.caseDe(bouton) >= 45, bouton + " doit être dans la dernière ligne");
+            if (!bouton.equals("aide")) {
+                assertTrue(c.caseDe(bouton) >= 45, bouton + " doit être dans la dernière ligne");
+            }
         }
+        assertEquals(40, c.caseDe("aide"));
         assertEquals(Material.GRAY_STAINED_GLASS_PANE, c.separateur());
+    }
+
+    /**
+     * Comme le /shop du serveur : Retour au milieu de la ligne du bas, les pages juste à côté, sur toutes les pages de
+     * « Shops joueurs » comme dans « Mes shops ». Le Coffre boutique garde la même case dans les deux.
+     */
+    @Test
+    void leRetourEstAuMilieuEntreLesPages() throws Exception {
+        for (ConfigMenu c : List.of(ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS),
+                ConfigMenu.lire(livre("/menus/mes-shops.yml"), MenuMesShops.BOUTONS))) {
+            assertEquals(49, c.caseDe("retour"));
+            assertEquals(48, c.caseDe("precedent"));
+            assertEquals(50, c.caseDe("suivant"));
+            assertEquals(53, c.caseDe("coffre"));
+        }
+    }
+
+    /** Sur la liste elle-même (rien avant elle), Retour ramène au /shop : une commande lancée par le joueur. */
+    @Test
+    void leRetourDeLaListeLanceUneCommande() throws Exception {
+        ConfigMenu c = ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS);
+        assertEquals("shop", c.option("retour", "commande-liste"));
+        assertEquals("", c.option("retour", "rien-de-tel"));
+        assertEquals("", c.option("chercher", "commande-liste"));
+    }
+
+    /**
+     * « Mon shop » regroupé : ce que fait le shop (prix, objet, limite), puis ses interrupteurs et son niveau, la réserve
+     * dessous, et « Retirer le shop » seul dans le coin.
+     */
+    @Test
+    void retirerLeShopEstSeulDansSonCoin() throws Exception {
+        ConfigMenu c = ConfigMenu.lire(livre(), MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET);
+        assertEquals(List.of(10, 11, 12), List.of(c.caseDe("prix"), c.caseDe("changer-objet"), c.caseDe("limite-rachat")));
+        assertEquals(List.of(14, 15, 16), List.of(c.caseDe("echanges"), c.caseDe("sortie-bas"), c.caseDe("ameliorer")));
+        assertEquals(22, c.caseDe("stock"));
+        assertEquals(26, c.caseDe("fermer"));
     }
 
     /** Les boutons de retour sont du papier, les flèches tournent les pages. */
@@ -110,7 +156,7 @@ class ConfigMenuTest {
         ancien.set("boutons.limite-rachat", null);
         ancien.setDefaults(livre());
         ConfigMenu c = ConfigMenu.lire(ancien, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET);
-        assertEquals(14, c.caseDe("limite-rachat"));
+        assertEquals(12, c.caseDe("limite-rachat"));
         assertEquals(Material.HOPPER, c.objet("limite-rachat", "objet"));
     }
 

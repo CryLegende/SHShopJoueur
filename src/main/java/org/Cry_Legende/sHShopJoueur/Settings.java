@@ -20,7 +20,7 @@ import java.util.Map;
 public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, boolean ventesPartielles,
                        long confirmationCentimes, boolean rachatPlafonne, PrixCoffre prixCoffre, List<Niveau> niveaux,
                        int etiquettesDistance, double echelle, double echelleDouble, double echelleMinimum,
-                       int lignesNom, int ecritureSecondes, int balayageTicks, Sons sons, java.util.Set<String> standBlocs) {
+                       int lignesNom, int fondVisee, int ecritureSecondes, int balayageTicks, Sons sons, java.util.Set<String> standBlocs) {
 
     /** Un son de la charte SkyHand ; sans nom, il est coupé. */
     public record Son(Key cle, float volume, float hauteur) {
@@ -93,6 +93,7 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
                 c.getDouble("etiquettes.echelle-double"),
                 c.getDouble("etiquettes.echelle-minimum"),
                 positif(c, "etiquettes.lignes-nom"),
+                couleur(c, "etiquettes.fond-visee"),
                 positif(c, "ecriture.secondes"),
                 positif(c, "entonnoirs.balayage-ticks"),
                 new Sons(son(c, "validation"), son(c, "refus"), son(c, "clic"), son(c, "navigation")),
@@ -219,6 +220,15 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
             throw new IllegalArgumentException(cle + " : valeur absente");
         }
         return valeur;
+    }
+
+    /** Une couleur ARGB écrite en 8 chiffres hexadécimaux (opacité, rouge, vert, bleu), par exemple 80303030. */
+    private static int couleur(ConfigurationSection c, String cle) {
+        String texte = texte(c, cle).trim().replace("#", "");
+        if (!texte.matches("[0-9a-fA-F]{8}")) {
+            throw new IllegalArgumentException(cle + " : 8 chiffres hexadécimaux attendus (opacité, rouge, vert, bleu), « " + texte + " » lu");
+        }
+        return (int) Long.parseLong(texte, 16);
     }
 
     private static long centimes(ConfigurationSection c, String cle) {

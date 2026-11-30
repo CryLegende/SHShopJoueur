@@ -31,12 +31,19 @@ public final class Composition {
     /** Qui vise le shop : un client, son propriétaire, ou un membre de l'île qui le gère. */
     public enum Role { CLIENT, PROPRIETAIRE, MEMBRE }
 
-    /** Les lignes d'une visée (client ou gérant), en codes &. */
     /**
-     * Les lignes d'une visée. rachats : quand la place de la réserve ou les SHCoins du propriétaire arrêtent le rachat
-     * ({cause} : le texte de « causes », place ou argent) ; rachatsLimite : quand c'est la limite fixée.
+     * Les lignes d'une visée (client ou gérant), en codes &. rachats : quand la place de la réserve ou les SHCoins du
+     * propriétaire arrêtent le rachat ({cause} : le texte de « causes », place ou argent) ; rachatsLimite : quand c'est la
+     * limite fixée. aide : les lignes du joueur debout ({direct} : le texte de « direct », achat, vente ou les-deux,
+     * selon ce que fait le shop) ; accroupi : ce que fait chaque clic quand il est accroupi (achat et vente pour un
+     * client, avec {lot} ; reglages pour qui gère le shop).
      */
-    public record Visee(String titre, String stock, String rachats, String rachatsLimite, Map<String, String> causes, List<String> aide) {
+    public record Visee(String titre, String stock, String rachats, String rachatsLimite, Map<String, String> causes, List<String> aide,
+                        Map<String, String> direct, Map<String, String> accroupi) {
+
+        public Visee(String titre, String stock, String rachats, String rachatsLimite, Map<String, String> causes, List<String> aide) {
+            this(titre, stock, rachats, rachatsLimite, causes, aide, Map.of(), Map.of());
+        }
     }
 
     /**
@@ -62,7 +69,13 @@ public final class Composition {
      * montré.
      */
     public record Details(String proprietaire, int stock, int capacite, int rachats, int limite, long unitaireVente,
-                          long unitaireRachat, Role role, String cause) {
+                          long unitaireRachat, Role role, String cause, int lot, boolean vend, boolean rachete, boolean accroupi) {
+
+        /** Sans l'aide accroupie : lot de 1, le shop vend s'il a un stock montré, rachète s'il a un rachat montré. */
+        public Details(String proprietaire, int stock, int capacite, int rachats, int limite, long unitaireVente,
+                       long unitaireRachat, Role role, String cause) {
+            this(proprietaire, stock, capacite, rachats, limite, unitaireVente, unitaireRachat, role, cause, 1, stock >= 0, rachats >= 0, false);
+        }
     }
 
     private Composition() {
@@ -123,9 +136,7 @@ public final class Composition {
         } else if (d.unitaireRachat() >= 0) {
             lignes.add(remplacer(t.unitaire(), Map.of("unitaire", Prix.ecrireInsecable(d.unitaireRachat()))));
         }
-        for (String aide : visee.aide()) {
-            lignes.add(remplacer(aide, v));
-        }
+        lignes.addAll(aide(visee, d, v));
         for (String ligne : lignes) {
             texte.append(LEGACY.deserialize(ligne)).append(Component.newline());
         }
@@ -133,6 +144,43 @@ public final class Composition {
         texte.append(Component.text(" ")).append(Component.newline());
         texte.append(Component.text(" ")).append(Component.newline());
         return texte.append(etiquette(c, t, jauge)).build();
+    }
+
+    /**
+     * Les lignes d'aide en bas de la visée. Debout : celles du fichier, {direct} disant ce que permet l'accroupi (achat,
+     * vente ou les deux). Accroupi : ce que fait chaque clic, achat (clic droit) et vente (clic gauche) d'un lot pour un
+     * client, les réglages pour qui gère le shop. Sans texte pour l'accroupi, les lignes debout restent.
+     */
+    private static List<String> aide(Visee visee, Details d, Map<String, String> v) {
+        List<String> lignes = new ArrayList<>();
+        if (d.accroupi() && !visee.accroupi().isEmpty()) {
+            Map<String, String> avecLot = new java.util.HashMap<>(v);
+            avecLot.put("lot", insecable(Prix.ecrireEntier(d.lot())));
+            if (d.role() == Role.CLIENT) {
+                if (d.vend() && visee.accroupi().containsKey("achat")) {
+                    lignes.add(remplacer(visee.accroupi().get("achat"), avecLot));
+                }
+                if (d.rachete() && visee.accroupi().containsKey("vente")) {
+                    lignes.add(remplacer(visee.accroupi().get("vente"), avecLot));
+                }
+            } else if (visee.accroupi().containsKey("reglages")) {
+                lignes.add(remplacer(visee.accroupi().get("reglages"), avecLot));
+            }
+            if (!lignes.isEmpty()) {
+                return lignes;
+            }
+        }
+        String cle = d.vend() && d.rachete() ? "les-deux" : d.vend() ? "achat" : "vente";
+        Map<String, String> avecDirect = new java.util.HashMap<>(v);
+        avecDirect.put("direct", visee.direct().getOrDefault(cle, ""));
+        for (String aide : visee.aide()) {
+            // un shop qui ne vend ni ne rachète n'a pas d'achat direct à annoncer
+            if (!d.vend() && !d.rachete() && aide.contains("{direct}")) {
+                continue;
+            }
+            lignes.add(remplacer(aide, avecDirect));
+        }
+        return lignes;
     }
 
     /** Le texte des lignes de vente et de rachat (ou de leur état), pour mesurer leur largeur. */

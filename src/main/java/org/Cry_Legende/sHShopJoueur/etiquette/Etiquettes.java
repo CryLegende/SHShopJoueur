@@ -98,6 +98,8 @@ public final class Etiquettes implements Listener {
     private final Set<Long> aRafraichir = ConcurrentHashMap.newKeySet();
     private static final int RAFRAICHIS_PAR_PASSE = 40;
     private final Map<UUID, Long> visees = new ConcurrentHashMap<>();
+    /** Accroupi ou non au moment de la dernière visée envoyée : l'aide change avec lui. */
+    private final Map<UUID, Boolean> accroupis = new ConcurrentHashMap<>();
     /** Étiquettes des Coffres boutique posés pas encore réglés, par place. */
     private final Map<CleBloc, Vue> vuesAttente = new ConcurrentHashMap<>();
     private final Map<UUID, Solde> soldes = new ConcurrentHashMap<>();
@@ -255,6 +257,7 @@ public final class Etiquettes implements Listener {
     @EventHandler
     public void depart(PlayerQuitEvent evenement) {
         this.visees.remove(evenement.getPlayer().getUniqueId());
+        this.accroupis.remove(evenement.getPlayer().getUniqueId());
     }
 
     // ------------------------------------------------------------------ tâches
@@ -299,7 +302,9 @@ public final class Etiquettes implements Listener {
                 } else if (!vue.texte.equals(avant) || !java.util.Objects.equals(vue.texteMembre, avantMembre)) {
                     for (Player joueur : spectateurs(shop)) {
                         Long vise = this.visees.get(joueur.getUniqueId());
-                        envoyer(joueur, vise != null && vise == id ? donneesVisee(joueur, shop, vue) : donnees(joueur, shop, vue));
+                        envoyer(joueur, vise != null && vise == id
+                                ? donneesVisee(joueur, shop, vue, this.accroupis.getOrDefault(joueur.getUniqueId(), false))
+                                : donnees(joueur, shop, vue));
                     }
                 }
             });
@@ -319,16 +324,21 @@ public final class Etiquettes implements Listener {
         return monde != null && monde.isChunkLoaded(shop.bloc().x() >> 4, shop.bloc().z() >> 4);
     }
 
-    /** Qui vise quel shop : le visé reçoit le texte agrandi, l'ancien visé redevient normal. */
+    /**
+     * Qui vise quel shop : le visé reçoit le texte agrandi, l'ancien visé redevient normal. S'accroupir ou se relever
+     * en visant le même shop renvoie sa visée : l'aide dit alors ce que fait chaque clic.
+     */
     private void viser() {
         for (Player joueur : this.plugin.getServer().getOnlinePlayers()) {
             UUID id = joueur.getUniqueId();
             Long avant = this.visees.get(id);
             Long maintenant = shopVise(joueur);
-            if (java.util.Objects.equals(avant, maintenant)) {
+            boolean accroupi = joueur.isSneaking();
+            if (java.util.Objects.equals(avant, maintenant)
+                    && (maintenant == null || java.util.Objects.equals(this.accroupis.get(id), accroupi))) {
                 continue;
             }
-            if (avant != null) {
+            if (avant != null && !avant.equals(maintenant)) {
                 this.visees.remove(id);
                 Vue vue = this.vues.get(avant);
                 if (vue != null && vue.donnees != null) {
@@ -341,8 +351,11 @@ public final class Etiquettes implements Listener {
                 Vue vue = this.vues.get(maintenant);
                 if (shop.isPresent() && vue != null) {
                     this.visees.put(id, maintenant);
-                    envoyer(joueur, donneesVisee(joueur, shop.get(), vue));
+                    this.accroupis.put(id, accroupi);
+                    envoyer(joueur, donneesVisee(joueur, shop.get(), vue, accroupi));
                 }
+            } else {
+                this.accroupis.remove(id);
             }
         }
     }
@@ -426,7 +439,7 @@ public final class Etiquettes implements Listener {
      * La visée de ce joueur : celle d'un client (stock si le shop vend, ce qu'il rachète encore), ou celle de qui gère le
      * shop (propriétaire, membre de l'île qui a le droit d'ouvrir les coffres : stock sur capacité, limite de rachat).
      */
-    private Object donneesVisee(Player joueur, Shop shop, Vue vue) {
+    private Object donneesVisee(Player joueur, Shop shop, Vue vue, boolean accroupi) {
         int lot;
         long vente;
         long rachat;
@@ -457,15 +470,18 @@ public final class Etiquettes implements Listener {
         Composition.Details details = new Composition.Details(this.plugin.noms().nom(shop.proprietaire()),
                 role == Composition.Role.CLIENT && vente < 0 ? -1 : enStock, capacite, rachats, limite,
                 lot > 1 && vente >= 0 ? Lots.prixAchat(vente, lot, 1) : -1, lot > 1 && rachat >= 0 ? Lots.prixRachat(rachat, lot, 1) : -1,
-                role, cause);
+                role, cause, lot, vente >= 0, rachat >= 0, accroupi);
         Component texte = Composition.visee(vue.contenu, details, this.plugin.textesEtiquettes(),
                 voitLaJauge(joueur, shop.bloc(), shop.proprietaire()));
         World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
         if (monde == null) {
             return vue.donnees;
         }
-        // largeur doublée pour la visée ; jamais 200, la valeur par défaut du jeu, qui ne serait pas envoyée au client
-        return this.paquets.donnees(entite(monde, vue.placement, texte, vue.echelle, vue.largeurLigne * 2 + 1), vue.id);
+        // largeur doublée pour la visée ; jamais 200, la valeur par défaut du jeu, qui ne serait pas envoyée au client ;
+        // un fond gris derrière le texte agrandi pour qu'il se lise sur n'importe quel décor
+        TextDisplay agrandie = entite(monde, vue.placement, texte, vue.echelle, vue.largeurLigne * 2 + 1);
+        agrandie.setBackgroundColor(Color.fromARGB(this.plugin.settings().fondVisee()));
+        return this.paquets.donnees(agrandie, vue.id);
     }
 
     /** Les points de niveau d'un Coffre boutique : pour son propriétaire et les membres de l'île où il est posé. */

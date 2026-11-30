@@ -37,6 +37,20 @@ class SettingsTest {
         assertTrue(e.getMessage().startsWith("sons.clic.son"), e.getMessage());
     }
 
+    /** Le fond gris de la visée : opacité puis rouge, vert, bleu ; une valeur fausse nomme la clé. */
+    @Test
+    void fondDeLaViseeEnHexadecimal() throws Exception {
+        YamlConfiguration c = livre();
+        assertEquals(0x80303030, Settings.lire(c).fondVisee());
+        c.set("etiquettes.fond-visee", "#00000000");
+        assertEquals(0, Settings.lire(c).fondVisee());
+        c.set("etiquettes.fond-visee", "C0101010");
+        assertEquals(0xC0101010, Settings.lire(c).fondVisee());
+        c.set("etiquettes.fond-visee", "gris");
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Settings.lire(c));
+        assertTrue(e.getMessage().contains("etiquettes.fond-visee"), e.getMessage());
+    }
+
     @Test
     void lesSixNiveauxLivres() throws Exception {
         Settings s = Settings.lire(livre());

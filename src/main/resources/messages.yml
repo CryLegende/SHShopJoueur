@@ -249,6 +249,23 @@ menus:
       - "&7vos objets à récupérer"
       - "&7et vos messages. &8&l»"
     retour-nom: "&7Retour"
+    # Retour de la liste elle-même (menus/annuaire.yml, retour.commande-liste)
+    retour-liste-description:
+      - ""
+      - "&8&l« &7Revenir au /shop. &8&l»"
+    # Fiche au milieu de la ligne de vitre (liste, catégorie, recherche)
+    aide-nom: "&eComment ça marche ?"
+    aide-description:
+      - ""
+      - "&8&l« &7Les objets que les joueurs échangent"
+      - "&7le plus sont en haut de la liste. &8&l»"
+      - ""
+      - " &8• &eCliquez un objet &7pour voir ses shops,"
+      - "   &7le moins cher d'abord"
+      - " &8• &eChercher &7trouve tous les objets,"
+      - "   &7même ceux sans shop ouvert"
+      - " &8• &7Devant un shop, &eclic droit &7ouvre son menu"
+      - "   &7et &eaccroupi &7achète ou vend directement"
     vide: "&7Aucun shop ouvert ici pour l'instant."
     rien-trouve: "&7Aucun objet ne correspond à cette recherche."
   objet:
@@ -280,10 +297,26 @@ menus:
       - "&e&oles moins chers &7&o))"
   ile:
     titre: "&8Shops de l'île de {chef}"
+    aide-nom: "&eÎle de {chef}"
+    aide-description:
+      - ""
+      - "&8&l« &7Tous les shops posés sur cette île,"
+      - "&7rangés par nom d'objet. &8&l»"
+      - ""
+      - "&7&o(( &e&oCliquez un shop pour y aller &7&o))"
     aucun: "&7Aucun shop sur l'île de {chef}."
     shop-de: "&8Shop de {proprietaire}"
   mes-shops:
     titre: "&8Mes shops"
+    # Fiche au milieu de la ligne de vitre
+    aide-nom: "&eVos shops"
+    aide-description:
+      - ""
+      - "&8&l« &7Du plus ancien au plus récent. &8&l»"
+      - ""
+      - " &8• &eCliquez un shop &7pour y aller"
+      - " &8• &7Devant lui, &eclic droit &7ouvre sa réserve"
+      - "   &7et &eaccroupi + clic droit &7ses réglages"
     titre-messages: "&8Messages de vos shops"
     retour-messages: "&7Retour à mes shops"
     shop-visites: "&f{semaine} &7visites par Shops joueurs cette semaine &8({total} en tout)"
@@ -655,7 +688,7 @@ etiquettes:
   pause: "&7En pause"
   # Le propriétaire a fixé une limite de rachat et elle est atteinte
   limite: "&6Rachat terminé"
-  unitaire: "&8{unitaire} l'unité"
+  unitaire: "&7{unitaire} l'unité"
   # Visée d'un client : le stock seulement si le shop vend, ce qu'il rachète encore s'il rachète
   visee-client:
     titre: "&fShop de {proprietaire}"
@@ -666,9 +699,19 @@ etiquettes:
     causes:
       place: "place dans la réserve"
       argent: "SHCoins du propriétaire"
+    # Lignes du bas, debout ({direct} : le texte de « direct » qui va avec ce que fait le shop)
     aide:
       - "&eClic droit &7menu"
-      - "&eAccroupi &7achat direct"
+      - "&eAccroupi &7{direct}"
+    direct:
+      achat: "achat direct"
+      vente: "vente directe"
+      les-deux: "achat et vente directs"
+    # Lignes du bas quand le joueur s'accroupit en visant le shop : ce que fait chaque clic ({lot} : objets d'un lot).
+    # Seules celles que permet le shop sont montrées (achat s'il vend, vente s'il rachète).
+    accroupi:
+      achat: "&eClic droit &7acheter &f{lot}"
+      vente: "&eClic gauche &7vendre &f{lot}"
   # Visée de qui gère le shop : son propriétaire, ou un membre de l'île qui a le droit d'ouvrir les coffres
   visee-gerant:
     titre: "&6Votre shop"
@@ -683,6 +726,9 @@ etiquettes:
     aide:
       - "&eClic droit &7stock"
       - "&eAccroupi &7réglages"
+    # Accroupi en visant le shop
+    accroupi:
+      reglages: "&eClic droit &7réglages"
   # Coffre boutique posé mais pas encore réglé (sous sa jauge)
   attente:
     - "&6Coffre boutique"

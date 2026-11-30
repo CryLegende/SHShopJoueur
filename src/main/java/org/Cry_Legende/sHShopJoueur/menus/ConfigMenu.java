@@ -8,8 +8,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Vue figée d'un menu simple (menus/*.yml) : lignes, fond, et pour chaque bouton sa case et ses objets (objet,
- * objet-active, objet-eteint, objet-maximum…). Les boutons attendus sont donnés par le menu qui lit le fichier.
+ * Vue figée d'un menu simple (menus/*.yml) : lignes, fond, et pour chaque bouton sa case, ses objets (objet,
+ * objet-active, objet-eteint, objet-maximum…) et ses autres réglages écrits en texte (une commande…). Les boutons
+ * attendus sont donnés par le menu qui lit le fichier.
  */
 public final class ConfigMenu {
 
@@ -18,13 +19,16 @@ public final class ConfigMenu {
     private final Material separateur;
     private final Map<String, Integer> cases;
     private final Map<String, Map<String, Material>> objets;
+    private final Map<String, Map<String, String>> options;
 
-    private ConfigMenu(int lignes, Material fond, Material separateur, Map<String, Integer> cases, Map<String, Map<String, Material>> objets) {
+    private ConfigMenu(int lignes, Material fond, Material separateur, Map<String, Integer> cases, Map<String, Map<String, Material>> objets,
+                       Map<String, Map<String, String>> options) {
         this.lignes = lignes;
         this.fond = fond;
         this.separateur = separateur;
         this.cases = cases;
         this.objets = objets;
+        this.options = options;
     }
 
     public static ConfigMenu lire(ConfigurationSection c, List<String> boutons) {
@@ -42,6 +46,7 @@ public final class ConfigMenu {
         Map<String, Integer> cases = new HashMap<>();
         Map<Integer, String> occupees = new HashMap<>();
         Map<String, Map<String, Material>> objets = new HashMap<>();
+        Map<String, Map<String, String>> options = new HashMap<>();
         for (String bouton : boutons) {
             String cle = "boutons." + bouton;
             // un bouton ajouté depuis que le fichier du serveur a été écrit vient de la copie livrée (valeurs par défaut) :
@@ -62,17 +67,21 @@ public final class ConfigMenu {
             }
             cases.put(bouton, caseMenu);
             Map<String, Material> variantes = new HashMap<>();
+            Map<String, String> reglages = new HashMap<>();
             for (String variante : section.getKeys(false)) {
                 if (variante.startsWith("objet")) {
                     variantes.put(variante, materiau(section.getString(variante), cle + "." + variante));
+                } else if (!variante.equals("case") && !section.isConfigurationSection(variante)) {
+                    reglages.put(variante, section.getString(variante, "").trim());
                 }
             }
+            options.put(bouton, Map.copyOf(reglages));
             if (variantes.isEmpty() && !sansObjet.contains(bouton)) {
                 throw new IllegalArgumentException(cle + " : aucun objet");
             }
             objets.put(bouton, Map.copyOf(variantes));
         }
-        return new ConfigMenu(lignes, fond, separateur, Map.copyOf(cases), Map.copyOf(objets));
+        return new ConfigMenu(lignes, fond, separateur, Map.copyOf(cases), Map.copyOf(objets), Map.copyOf(options));
     }
 
     public int lignes() {
@@ -90,6 +99,11 @@ public final class ConfigMenu {
 
     public int caseDe(String bouton) {
         return this.cases.getOrDefault(bouton, -1);
+    }
+
+    /** Un réglage écrit en texte sous un bouton (une commande…) ; vide s'il n'est pas écrit. */
+    public String option(String bouton, String cle) {
+        return this.options.getOrDefault(bouton, Map.of()).getOrDefault(cle, "");
     }
 
     /** L'objet d'une variante d'un bouton ; la variante « objet » sert si celle demandée n'est pas écrite. */

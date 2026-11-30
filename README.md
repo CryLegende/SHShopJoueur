@@ -24,7 +24,9 @@ Prévu pour : **Opale** (pas encore installé).
 ## Pour les joueurs
 
 - Une étiquette collée sur la face du coffre montre l'objet, le prix de vente, le prix de rachat et une jauge du niveau
-  (I à VI). En visant le coffre, l'étiquette donne le propriétaire, le stock et les clics.
+  (I à VI). En visant le coffre, l'étiquette s'agrandit sur un fond gris (`etiquettes.fond-visee`) et donne le
+  propriétaire, le stock et les clics ; accroupi, elle dit ce que fait chaque clic (clic droit : acheter un lot, clic
+  gauche : en vendre un, selon ce que fait le shop ; réglages pour qui gère le shop).
 - Le stock d'un shop est une réserve comptée à l'unité, quelle que soit la taille des piles : 192 objets au niveau I,
   576 au II, 1 728 au III, 3 456 au IV, 6 912 au V, 17 280 au VI (`niveaux` de config.yml).
 - Clic droit : le menu du shop (1, 5, 10 lots ou tout). Accroupi + clic droit : un lot acheté tout de suite ;
@@ -32,9 +34,9 @@ Prévu pour : **Opale** (pas encore installé).
 - Le propriétaire (et les membres de l'île qui ont accès aux coffres) ouvre la réserve par un clic droit : son contenu
   sur sa capacité, « Tout déposer », « Retirer une pile », « Retirer ce qui rentre », « Retirer un nombre précis », un
   clic sur un objet de son inventaire le dépose. « Mon shop » accroupi : prix, changer l'objet (la réserve revient au
-  propriétaire, même objet : elle reste), pause, sortie par le bas, limite de rachat, amélioration, retrait du shop au
-  choix « garder les réglages » (reposé, le coffre rouvre le même shop) ou « coffre vierge » (même niveau, à régler),
-  et les visites reçues par « Shops joueurs ».
+  propriétaire, même objet : elle reste), limite de rachat, pause, sortie par le bas, amélioration, la réserve dessous,
+  et seul dans le coin le retrait du shop au choix « garder les réglages » (reposé, le coffre rouvre le même shop) ou
+  « coffre vierge » (même niveau, à régler) ; la fiche montre les visites reçues par « Shops joueurs ».
 - En visant son shop, le propriétaire lit ce qu'il rachète encore et ce qui l'arrête là : la place de la réserve, ses
   SHCoins, ou sa limite.
 - Un bâton de vente de WildTools (SellStick) en main, un clic droit sur la réserve la vend au shop du serveur, comme un
@@ -44,7 +46,9 @@ Prévu pour : **Opale** (pas encore installé).
   par le bas est allumée.
 - `/shopsjoueurs` : les objets qu'un shop vend ou rachète en ce moment, des plus échangés aux moins échangés (joueurs
   différents qui ont acheté ou vendu sur 30 jours : un joueur ne compte qu'une fois, ses propres shops ne comptent pas),
-  puis par nombre de shops et par nom ; 4 lignes d'objets, une ligne de vitre, les boutons. Le nom et la description
+  puis par nombre de shops et par nom ; 4 lignes d'objets, une ligne de vitre avec la fiche de la page au milieu (l'aide,
+  ou l'objet sur sa page), puis les mêmes boutons aux mêmes cases sur toutes ses pages, comme le /shop : Retour au
+  milieu (sur la liste, retour au /shop), les pages juste à côté. Le nom et la description
   des objets custom sont ceux de l'objet. Un clic ouvre la page de l'objet : ses shops, le meilleur d'abord (clic gauche :
   y aller, son menu ouvert ; clic droit : tous les shops de son île). « Par catégorie », « Chercher » (montre aussi les
   objets qu'aucun shop n'échange en ce moment), « Mes shops » (ses shops et leurs visites, son historique, ses objets à

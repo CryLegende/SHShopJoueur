@@ -35,7 +35,8 @@ public final class MenuChoixObjet extends Menu {
         for (int i = 0; i < 27; i++) {
             poser(i, fond, null);
         }
-        poser(11, bouton(Material.PAPER, m.texte("menus.choix.aide-nom", Map.of()), m.lignes("menus.choix.aide-description", Map.of())), null);
+        poser(11, bouton(plugin.configAnnuaire().objet("aide", "objet"), m.texte("menus.choix.aide-nom", Map.of()),
+                m.lignes("menus.choix.aide-description", Map.of())), null);
         poser(15, bouton(Material.OAK_SIGN, m.texte("menus.choix.chercher-nom", Map.of()), m.lignes("menus.choix.chercher-description", Map.of())),
                 e -> chercher(joueur));
     }

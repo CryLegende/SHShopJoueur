@@ -25,12 +25,10 @@ import java.util.Map;
  * La page d'un objet : tous ses shops, page par page. Pour acheter, ceux qui le vendent en ce moment du moins cher au
  * plus cher, puis les autres (rupture, en pause) ; un bouton passe à « pour vendre », le meilleur rachat d'abord. Clic
  * gauche : aller devant le shop, son menu ouvert ; clic droit : tous les shops de son île. L'objet lui-même (sa
- * description, ses meilleurs prix) est au milieu de la ligne de vitre.
+ * description, ses meilleurs prix) est au milieu de la ligne de vitre, à la case de l'aide des autres pages ; les
+ * boutons du bas sont ceux de toutes les pages de « Shops joueurs », plus le tri.
  */
 public final class MenuObjet extends Menu {
-
-    /** Case de l'objet, au milieu de la ligne de vitre. */
-    static final int CASE_OBJET = 40;
 
     private final SHShopJoueur plugin;
     private final Player joueur;
@@ -97,16 +95,9 @@ public final class MenuObjet extends Menu {
                 this.plugin.teleportation().envoyer(this.joueur, shop);
             });
         }
-        poserObjet(m);
-        Map<String, String> v = Map.of("page", String.valueOf(this.page + 1), "pages", String.valueOf(pages));
-        if (this.page > 0) {
-            poser(config.caseDe("precedent"), objetSimple(config.objet("precedent", "objet"), m.texte("menus.annuaire.precedent-nom", Map.of()),
-                    m.lignes("menus.annuaire.page", v)), clic -> tourner(this.page - 1));
-        }
-        if (this.page < pages - 1) {
-            poser(config.caseDe("suivant"), objetSimple(config.objet("suivant", "objet"), m.texte("menus.annuaire.suivant-nom", Map.of()),
-                    m.lignes("menus.annuaire.page", v)), clic -> tourner(this.page + 1));
-        }
+        poserObjet(config.caseDe("aide"));
+        MenuAnnuaire.poserBarre(this, this.plugin, this.joueur, this.page, pages, this::tourner, () -> new MenuAnnuaire(this.plugin,
+                this.joueur, this.retourMode, this.retourFiltre, this.retourPage).ouvrir(this.joueur));
         String tri = this.rachat ? "rachat" : "achat";
         poser(config.caseDe("tri"), objetSimple(config.objet("tri", "objet-" + tri), m.texte("menus.objet.tri-" + tri + "-nom", Map.of()),
                 m.lignes("menus.objet.tri-" + tri + "-description", Map.of())), clic -> {
@@ -115,15 +106,10 @@ public final class MenuObjet extends Menu {
             this.page = 0;
             construire();
         });
-        poser(config.caseDe("retour"), objetSimple(config.objet("retour", "objet"), m.texte("menus.annuaire.retour-nom", Map.of()),
-                List.of()), clic -> {
-            this.plugin.settings().sonNavigation().jouer(this.joueur);
-            new MenuAnnuaire(this.plugin, this.joueur, this.retourMode, this.retourFiltre, this.retourPage).ouvrir(this.joueur);
-        });
     }
 
     /** L'objet de la page, avec sa propre description et ses meilleurs prix. */
-    private void poserObjet(Messages m) {
+    private void poserObjet(int caseObjet) {
         Marche.Ligne ligne = this.plugin.annuaire().lignes().stream().filter(l -> l.identite().equals(this.identite)).findFirst().orElse(null);
         if (ligne == null) {
             return;
@@ -132,7 +118,7 @@ public final class MenuObjet extends Menu {
         if (modele == null) {
             return;
         }
-        poser(CASE_OBJET, vitrine(modele, this.plugin.annuaire().nom(this.identite, modele), MenuAnnuaire.lignesDuMarche(this.plugin, ligne), 1),
+        poser(caseObjet, vitrine(modele, this.plugin.annuaire().nom(this.identite, modele), MenuAnnuaire.lignesDuMarche(this.plugin, ligne), 1),
                 null);
     }
 

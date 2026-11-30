@@ -24,7 +24,8 @@ import java.util.Map;
  */
 public final class MenuMesShops extends Menu {
 
-    public static final List<String> BOUTONS = List.of("precedent", "suivant", "retour", "historique", "retours", "messages", "coffre");
+    public static final List<String> BOUTONS = List.of("precedent", "suivant", "retour", "historique", "retours", "messages", "coffre",
+            "aide");
 
     private final SHShopJoueur plugin;
     private final Player joueur;
@@ -87,6 +88,8 @@ public final class MenuMesShops extends Menu {
             this.plugin.settings().sonNavigation().jouer(this.joueur);
             new MenuMessages(this.plugin, this.joueur, this.page).ouvrir(this.joueur);
         });
+        poser(this.config.caseDe("aide"), objetSimple(this.config.objet("aide", "objet"), m.texte("menus.mes-shops.aide-nom", Map.of()),
+                m.lignes("menus.mes-shops.aide-description", Map.of())), null);
         poser(this.config.caseDe("coffre"), objetSimple(this.config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
                 this.plugin.stand().description()), clic -> this.plugin.stand().demander(this.joueur));
         poser(this.config.caseDe("retour"), objetSimple(this.config.objet("retour", "objet"),

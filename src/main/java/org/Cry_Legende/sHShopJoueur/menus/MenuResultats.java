@@ -3,9 +3,7 @@ package org.Cry_Legende.sHShopJoueur.menus;
 import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHShopJoueur.Messages;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
-import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.coffre.Creation;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -15,16 +13,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Les objets qui ressemblent à ce que le joueur a cherché (rien d'exact) : il clique celui de son shop. 45 par page, avec
- * page précédente, suivante et retour au choix de l'objet.
+ * Les objets qui ressemblent à ce que le joueur a cherché (rien d'exact) : il clique celui de son shop. 4 lignes par page,
+ * une ligne de vitre, puis les pages et Retour (au choix de l'objet) aux cases de « Shops joueurs ».
  */
 public final class MenuResultats extends Menu {
-
-    private static final int PAR_PAGE = 45;
 
     public MenuResultats(SHShopJoueur plugin, Creation.Choix choix, Player joueur, String texte, List<ItemStack> resultats, int page) {
         super(6, plugin.messages().texte("menus.resultats.titre", Map.of("texte", texte, "nombre", String.valueOf(resultats.size()))));
         Messages m = plugin.messages();
+        ConfigMenu config = plugin.configAnnuaire();
+        poserCadreDeListe(config);
         int debut = page * PAR_PAGE;
         for (int i = 0; i < PAR_PAGE && debut + i < resultats.size(); i++) {
             ItemStack objet = resultats.get(debut + i);
@@ -39,28 +37,24 @@ public final class MenuResultats extends Menu {
             icone.setItemMeta(meta);
             poser(i, icone, clic -> choix.choisi(joueur, objet.clone()));
         }
-        ItemStack fond = bouton(Material.BLACK_STAINED_GLASS_PANE, Component.text(" "), List.of());
-        for (int i = PAR_PAGE; i < 54; i++) {
-            poser(i, fond, null);
-        }
         if (page > 0) {
-            poser(45, bouton(Material.ARROW, m.texte("menus.resultats.precedent-nom", Map.of()), List.of()),
-                    clic -> new MenuResultats(plugin, choix, joueur, texte, resultats, page - 1).ouvrir(joueur));
+            poser(config.caseDe("precedent"), objetSimple(config.objet("precedent", "objet"), m.texte("menus.resultats.precedent-nom", Map.of()),
+                    List.of()), clic -> {
+                plugin.settings().sonNavigation().jouer(joueur);
+                new MenuResultats(plugin, choix, joueur, texte, resultats, page - 1).ouvrir(joueur);
+            });
         }
-        poser(49, bouton(Material.OAK_DOOR, m.texte("menus.resultats.retour-nom", Map.of()), m.lignes("menus.resultats.retour-description", Map.of())),
-                clic -> choix.rouvrir(joueur));
+        poser(config.caseDe("retour"), objetSimple(config.objet("retour", "objet"), m.texte("menus.resultats.retour-nom", Map.of()),
+                m.lignes("menus.resultats.retour-description", Map.of())), clic -> {
+            plugin.settings().sonNavigation().jouer(joueur);
+            choix.rouvrir(joueur);
+        });
         if (debut + PAR_PAGE < resultats.size()) {
-            poser(53, bouton(Material.ARROW, m.texte("menus.resultats.suivant-nom", Map.of()), List.of()),
-                    clic -> new MenuResultats(plugin, choix, joueur, texte, resultats, page + 1).ouvrir(joueur));
+            poser(config.caseDe("suivant"), objetSimple(config.objet("suivant", "objet"), m.texte("menus.resultats.suivant-nom", Map.of()),
+                    List.of()), clic -> {
+                plugin.settings().sonNavigation().jouer(joueur);
+                new MenuResultats(plugin, choix, joueur, texte, resultats, page + 1).ouvrir(joueur);
+            });
         }
-    }
-
-    private static ItemStack bouton(Material materiau, Component nom, List<Component> description) {
-        ItemStack objet = ItemStack.of(materiau);
-        ItemMeta meta = objet.getItemMeta();
-        meta.itemName(nom);
-        meta.lore(description);
-        objet.setItemMeta(meta);
-        return objet;
     }
 }
