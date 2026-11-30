@@ -316,7 +316,7 @@ public final class Etiquettes implements Listener {
     private Vue construire(Shop shop) {
         try {
             Composition.Contenu contenu = contenu(shop);
-            boolean double_ = shop.bloc2() != null;
+            boolean double_ = Placement.large(shop.bloc(), shop.bloc2(), shop.face());
             Settings settings = this.plugin.settings();
             double echelleBase = double_ ? settings.echelleDouble() : settings.echelle();
             double echelleMin = settings.echelleMinimum() * echelleBase / settings.echelle();

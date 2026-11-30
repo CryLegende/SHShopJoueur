@@ -48,6 +48,22 @@ class PlacementTest {
         Placement p = Placement.de(BLOC, new CleBloc("w", 11, 64, -3), BlockFace.SOUTH);
         assertEquals(11.0, p.x(), 1e-9);
         assertEquals(-2.045, p.z(), 1e-9);
+        org.junit.jupiter.api.Assertions.assertTrue(Placement.large(BLOC, new CleBloc("w", 11, 64, -3), BlockFace.SOUTH));
+    }
+
+    /**
+     * Pancarte ChestShop sur le bout d'un coffre double (ses deux moitiés l'une derrière l'autre vues depuis la face) :
+     * l'étiquette va sur la moitié de ce bout, comme sur un coffre simple, et pas au milieu (elle serait dans le bloc).
+     */
+    @Test
+    void coffreDoubleVuParSonBout() {
+        CleBloc auNord = new CleBloc("w", 10, 64, -4);
+        Placement p = Placement.de(BLOC, auNord, BlockFace.SOUTH);
+        assertEquals(10.5, p.x(), 1e-9);
+        assertEquals(-2.045, p.z(), 1e-9);
+        Placement versLeNord = Placement.de(BLOC, auNord, BlockFace.NORTH);
+        assertEquals(-3.955, versLeNord.z(), 1e-9);
+        org.junit.jupiter.api.Assertions.assertFalse(Placement.large(BLOC, auNord, BlockFace.SOUTH));
     }
 
     /** Un tonneau est un bloc plein : sa face est à 0,5 du centre, l'étiquette 0,0175 devant (sinon elle serait dedans). */
