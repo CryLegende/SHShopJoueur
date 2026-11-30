@@ -77,6 +77,7 @@ public final class Conversion implements Listener {
     private final Set<CleBloc> vues = ConcurrentHashMap.newKeySet();
     private final Map<DepotMigration.Etat, AtomicInteger> comptes = new EnumMap<>(DepotMigration.Etat.class);
     private final Method estCoffreAmeliore;
+    private final Method advancedChests;
     private BukkitTask tache;
     private volatile boolean enCours;
     private long debut;
@@ -95,6 +96,15 @@ public final class Conversion implements Listener {
             plugin.getLogger().info("Reprise ChestShop : SHCoffres absent, aucun coffre amélioré reconnu");
         }
         this.estCoffreAmeliore = methode;
+        Method ac = null;
+        if (plugin.getServer().getPluginManager().isPluginEnabled("AdvancedChests")) {
+            try {
+                ac = Class.forName("us.lynuxcraft.deadsilenceiv.advancedchests.AdvancedChestsAPI").getMethod("getChestManager");
+            } catch (ReflectiveOperationException | LinkageError e) {
+                plugin.getLogger().warning("Reprise ChestShop : AdvancedChests sans l'API attendue, ses coffres ne sont pas reconnus");
+            }
+        }
+        this.advancedChests = ac;
     }
 
     public boolean enCours() {
@@ -421,15 +431,26 @@ public final class Conversion implements Listener {
         }
     }
 
+    /** Coffre amélioré ou collecteur : de SHCoffres, ou d'AdvancedChests sur un serveur qui ne l'a pas encore remplacé. */
     private boolean coffreAmeliore(Block bloc) {
-        if (this.estCoffreAmeliore == null) {
-            return false;
+        if (this.estCoffreAmeliore != null) {
+            try {
+                if (Boolean.TRUE.equals(this.estCoffreAmeliore.invoke(null, bloc))) {
+                    return true;
+                }
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // SHCoffres pas prêt : AdvancedChests ensuite
+            }
         }
-        try {
-            return Boolean.TRUE.equals(this.estCoffreAmeliore.invoke(null, bloc));
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return false;
+        if (this.advancedChests != null) {
+            try {
+                Object gestion = this.advancedChests.invoke(null);
+                return gestion != null && gestion.getClass().getMethod("getAdvancedChest", Block.class).invoke(gestion, bloc) != null;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return false;
+            }
         }
+        return false;
     }
 
     private static List<Block> moities(Container conteneur) {
