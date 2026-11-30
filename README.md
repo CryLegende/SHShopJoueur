@@ -1,11 +1,27 @@
+<div align="center">
+
+<img src="assets/logo.png" alt="SkyHand" width="140">
+
 # SHShopJoueur
 
-*Shops des joueurs de SkyHand : Coffre boutique, stock par niveau, étiquette sur le coffre, liste « Shops joueurs ».*
+*Shops joueurs : Coffre boutique, stock par niveau, étiquette sur le coffre, annuaire « Shops joueurs ».*
 
-## Pour les joueurs
+<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale%20(pr%C3%A9vu)-3aa655?style=for-the-badge" alt="SkyHand Opale (prévu)">
+
+</div>
+
+---
+
+## Présentation
+
+Shops joueurs : Coffre boutique, stock par niveau, étiquette sur le coffre, annuaire « Shops joueurs ».
 
 Un joueur pose un **Coffre boutique** sur son île (1 éclat d'écho au stand du spawn, ou par le bouton « Obtenir un
 Coffre boutique » des menus), choisit l'objet, le lot et ses prix dans une fenêtre, et le coffre devient un shop.
+
+Prévu pour : **Opale** (pas encore installé).
+
+## Pour les joueurs
 
 - Une étiquette collée sur la face du coffre montre l'objet, le prix de vente, le prix de rachat et une jauge du niveau
   (I à VI, une ligne de stock par niveau). En visant le coffre, l'étiquette donne le propriétaire, le stock et les clics.
@@ -14,44 +30,11 @@ Coffre boutique » des menus), choisit l'objet, le lot et ses prix dans une fen�
 - Le propriétaire ouvre son stock par un clic droit, et « Mon shop » accroupi : prix, pause, sortie par le bas,
   amélioration, fermeture (le Coffre boutique lui revient avec ses réglages).
 - Un entonnoir au-dessus remplit le stock ; un entonnoir dessous le vide quand la sortie par le bas est allumée.
-- `/shopsjoueurs` (`/shopjoueur`, `/marche`) : tous les objets en vente, du plus acheté au moins acheté sur 7 jours,
-  par catégorie, achat et vente rapides (un clic emmène devant le meilleur shop, son menu ouvert), recherche, et
-  « Mes shops » (ses shops, son historique, ses objets à récupérer, ses messages).
+- `/shopsjoueurs` : tous les objets en vente, du plus acheté au moins acheté sur 7 jours, par catégorie, achat et
+  vente rapides (un clic emmène devant le meilleur shop, son menu ouvert), recherche, et « Mes shops » (ses shops, son
+  historique, ses objets à récupérer, ses messages).
 - `/iteminfo` : la fiche de l'objet en main et ses offres. `/csn` : l'historique de ses shops. `/cstoggle` : les
   ventes en direct dans le chat.
-
-## Pour le staff
-
-`/shshopjoueur` (`/shsj`), chaque sous-commande avec sa permission `shshopjoueur.admin.<sous-commande>` :
-
-| Sous-commande | Effet |
-|---|---|
-| `info` | fiche du shop visé |
-| `history <joueur>` | historique des shops d'un joueur, en menu |
-| `close` | ferme le shop visé, son stock et son Coffre boutique reviennent au propriétaire |
-| `transfer <joueur>` | donne le shop visé à un autre joueur |
-| `pause` / `resume` | coupe ou rouvre tous les échanges du serveur |
-| `give <joueur> [niveau]` | donne un Coffre boutique |
-| `migration <start\|status\|report>` | reprise des shops ChestShop (voir plus bas) |
-| `reload` | relit les fichiers de configuration (rien ne change si l'un est illisible) |
-
-Permissions des joueurs : `shshopjoueur.use` (acheter, vendre, la liste), `shshopjoueur.create` (poser un Coffre
-boutique), toutes deux données à tout le monde. `shshopjoueur.bypass` ouvre, règle et retire n'importe quel shop.
-
-## Configuration
-
-Tout se règle dans des fichiers relus par `/shsj reload` :
-
-- `config.yml` : base de données, prix et limites, prix du Coffre boutique, niveaux et coûts d'amélioration,
-  étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs`), reprise ChestShop (`migration`).
-- `messages.yml` : tous les textes (une clé `…-un` donne le singulier quand un nombre vaut 1).
-- `objets.yml` : familles d'objets spéciaux (clés, lucky blocks, spawners, chèques…) et ce qui fait leur identité.
-- `categories.yml` : catégories de « Shops joueurs ».
-- `menus/*.yml` : cases et objets des menus (boutique, mon-shop, mes-shops, annuaire).
-- `assets/*.yml` : noms français des objets, largeur des lettres et icônes, tirés du client du jeu ; à régénérer
-  après une mise à jour du jeu avec `outils/assets.py` (lit le client installé et ses langues).
-
-Les fichiers de ce dépôt contiennent des valeurs d'exemple ; la base de données a un mot de passe à remplir.
 
 ## Reprise des shops ChestShop
 
@@ -67,14 +50,105 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 - Chaque propriétaire reçoit un message à sa connexion ; `/shsj migration report` écrit le détail pancarte par
   pancarte dans `plugins/SHShopJoueur/migration/`. Les échanges des 30 derniers jours rejoignent l'historique.
 
-## Construction et essais
+## Placeholders
 
+| Placeholder | Valeur |
+|---|---|
+| `%shshopjoueur_shops%` | Nombre de shops du joueur. |
+| `%shshopjoueur_shops_serveur%` | Nombre de shops du serveur. |
+| `%shshopjoueur_achats_semaine%` | Achats aux shops sur 7 jours, tout le serveur. |
+| `%shshopjoueur_retours%` | Objets que le joueur a à récupérer. |
+
+## Dépendances
+
+- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île), `PlaceholderAPI` (placeholders), `ShopGUIPlus` (prix de référence du `/shop`), `ChestShop` (lecture des shops à reprendre), `SHCoffres` et `AdvancedChests` (reconnaître les coffres améliorés), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique)
+
+HikariCP et le pilote MariaDB sont chargés par `libraries:` de `plugin.yml`.
+
+## Commandes
+
+Les commandes du staff sont des sous-commandes de `/shshopjoueur`, utilisables aussi depuis la console, chacune avec sa permission `shshopjoueur.admin.<sous-commande>`.
+
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/shopsjoueurs` | `/shopjoueur`, `/marche` | Ouvre la liste des shops des joueurs. | `shshopjoueur.use` |
+| `/iteminfo` | — | Fiche de l'objet en main et offres des shops joueurs. | `shshopjoueur.use` |
+| `/csn` | — | Historique de vos shops joueurs. | `shshopjoueur.use` |
+| `/cstoggle` | — | Active ou éteint les messages de vente en direct. | — |
+| `/shshopjoueur info` | `/shsj info` | Fiche du shop visé. | `shshopjoueur.admin.info` |
+| `/shshopjoueur history <joueur>` | `/shsj history <joueur>` | Historique des shops d'un joueur, en menu. | `shshopjoueur.admin.history` |
+| `/shshopjoueur close` | `/shsj close` | Ferme le shop visé : son stock et son Coffre boutique reviennent au propriétaire. | `shshopjoueur.admin.close` |
+| `/shshopjoueur transfer <joueur>` | `/shsj transfer <joueur>` | Donne le shop visé à un autre joueur. | `shshopjoueur.admin.transfer` |
+| `/shshopjoueur pause` | `/shsj pause` | Coupe tous les échanges du serveur. | `shshopjoueur.admin.pause` |
+| `/shshopjoueur resume` | `/shsj resume` | Rouvre les échanges. | `shshopjoueur.admin.resume` |
+| `/shshopjoueur give <joueur> [niveau]` | `/shsj give <joueur> [niveau]` | Donne un Coffre boutique (niveau 1 par défaut). | `shshopjoueur.admin.give` |
+| `/shshopjoueur migration <start\|status\|report>` | `/shsj migration <start\|status\|report>` | Reprise des shops ChestShop : lancement, état, rapport. | `shshopjoueur.admin.migration` |
+| `/shshopjoueur reload` | `/shsj reload` | Relit les fichiers de configuration ; rien ne change si l'un est illisible. | `shshopjoueur.admin.reload` |
+
+## Permissions
+
+| Permission | Description | Par défaut |
+|---|---|---|
+| `shshopjoueur.use` | Acheter et vendre dans les shops joueurs, ouvrir la liste des shops. | `true` |
+| `shshopjoueur.create` | Poser un Coffre boutique et ouvrir un shop. | `true` |
+| `shshopjoueur.bypass` | Ouvrir, régler et retirer n'importe quel shop, malgré les droits d'île. | `op` |
+| `shshopjoueur.admin` | Toutes les sous-commandes de `/shshopjoueur`. | `op` |
+| `shshopjoueur.admin.info` | `/shshopjoueur info`, fiche du shop visé. | `op` |
+| `shshopjoueur.admin.history` | `/shshopjoueur history <joueur>`, échanges d'un joueur. | `op` |
+| `shshopjoueur.admin.close` | `/shshopjoueur close`, ferme le shop visé (stock rendu au propriétaire). | `op` |
+| `shshopjoueur.admin.transfer` | `/shshopjoueur transfer <joueur>`, donne le shop visé à un autre joueur. | `op` |
+| `shshopjoueur.admin.pause` | `/shshopjoueur pause`, coupe tous les échanges du serveur. | `op` |
+| `shshopjoueur.admin.resume` | `/shshopjoueur resume`, rouvre les échanges. | `op` |
+| `shshopjoueur.admin.migration` | `/shshopjoueur migration`, conversion des shops ChestShop. | `op` |
+| `shshopjoueur.admin.reload` | `/shshopjoueur reload`, recharge les fichiers de configuration. | `op` |
+| `shshopjoueur.admin.give` | `/shshopjoueur give <joueur> [niveau]`, donne un Coffre boutique. | `op` |
+
+## Configuration
+
+Fichiers par défaut, avec des valeurs d'exemple (le mot de passe de la base de données est à remplir). Cliquez sur un fichier pour l'ouvrir :
+
+<pre>
+plugins/SHShopJoueur/
+├── <a href="src/main/resources/config.yml">config.yml</a>       base de données, prix et limites, niveaux, étiquettes, sons, entonnoirs, stand, reprise ChestShop
+├── <a href="src/main/resources/messages.yml">messages.yml</a>     tous les textes
+├── <a href="src/main/resources/objets.yml">objets.yml</a>       familles d'objets spéciaux
+├── <a href="src/main/resources/categories.yml">categories.yml</a>   catégories de « Shops joueurs »
+├── menus/
+│   ├── <a href="src/main/resources/menus/annuaire.yml">annuaire.yml</a>
+│   ├── <a href="src/main/resources/menus/boutique.yml">boutique.yml</a>
+│   ├── <a href="src/main/resources/menus/mes-shops.yml">mes-shops.yml</a>
+│   └── <a href="src/main/resources/menus/mon-shop.yml">mon-shop.yml</a>
+└── assets/
+    ├── <a href="src/main/resources/assets/icones.yml">icones.yml</a>
+    ├── <a href="src/main/resources/assets/largeurs.yml">largeurs.yml</a>
+    └── <a href="src/main/resources/assets/noms.yml">noms.yml</a>
+</pre>
+
+`config.yml`, `messages.yml`, `objets.yml`, `categories.yml` et `menus/*.yml` se relisent avec `/shsj reload`, sauf la section `base-de-donnees` de `config.yml` qui demande un redémarrage.
+
+- `config.yml` : base de données, prix et limites, prix du Coffre boutique, niveaux et coûts d'amélioration,
+  étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs`), reprise ChestShop (`migration`).
+- `messages.yml` : tous les textes (une clé `…-un` donne le singulier quand un nombre vaut 1).
+- `objets.yml` : familles d'objets spéciaux (clés, lucky blocks, spawners, chèques…) et ce qui fait leur identité.
+- `categories.yml` : catégories de « Shops joueurs ».
+- `menus/*.yml` : cases et objets des menus (boutique, mon-shop, mes-shops, annuaire).
+- `assets/*.yml` : noms français des objets, largeur des lettres et icônes, tirés du client du jeu ; à régénérer
+  après une mise à jour du jeu avec `outils/assets.py` (lit le client installé et ses langues).
+
+## Compilation
+
+Java 25 et Maven :
+
+```bash
+mvn clean package
 ```
-mvn -q package          # Java 25, tests unitaires compris
-```
 
-Dépendances fournies par le serveur : Paper 26.3, Vault, SuperiorSkyblock2, PlaceholderAPI, SHWorldEditJoueur,
-ChestShop (reprise seulement). HikariCP et le pilote MariaDB sont chargés par `libraries:` de `plugin.yml`.
+Le jar est généré dans `target/`. Les tests unitaires sont lancés par la construction.
 
-Placeholders : `%shshopjoueur_shops%`, `%shshopjoueur_shops_serveur%`, `%shshopjoueur_achats_semaine%`,
-`%shshopjoueur_retours%`.
+---
+
+<div align="center">
+
+<sub>Développé par <b>Cry_Legende</b> pour le serveur <b>SkyHand</b> · Tous droits réservés</sub>
+
+</div>

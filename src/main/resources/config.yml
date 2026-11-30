@@ -24,7 +24,6 @@
 #   reload                  Recharge config.yml, messages.yml, objets.yml, categories.yml et menus/*.yml.
 #                           Un fichier illisible ne change rien et le message donne le fichier et l'erreur.
 #                           La section base-de-donnees demande un redémarrage.
-#   assets                  Régénère assets/noms.yml, assets/largeurs.yml et assets/icones.yml depuis le jeu.
 #   give <joueur> [niveau]  Donne un Coffre boutique (niveau 1 par défaut).
 #
 # Permissions :
