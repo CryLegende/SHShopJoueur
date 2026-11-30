@@ -33,16 +33,18 @@ public final class DecisionReprise {
     }
 
     /**
-     * @param marque     le bloc porte la marque de ce shop
-     * @param conteneur  le bloc est un conteneur (coffre, tonneau)
-     * @param empreinte  empreinte de son contenu maintenant (null s'il n'est pas un conteneur)
-     * @param copie      empreinte de son contenu copié à la reprise
+     * @param fini      la seconde étape est sur le disque pour ce bloc : coffre gardé marqué du shop, ou place de l'autre
+     *                  moitié qui n'a plus l'ancienne moitié (retirée, ou autre chose posé depuis)
+     * @param davant    le bloc d'avant est là (coffre gardé : un conteneur ; autre moitié : encore collée au coffre gardé)
+     * @param empreinte empreinte de son contenu maintenant (null s'il n'est pas un conteneur)
+     * @param copie     empreinte de son contenu copié à la reprise
+     * @param ecrit     ligne restée ECRIT : FINI s'écrit avant tout changement du monde, rien ne peut y être fini
      */
-    public static EtatBloc etat(boolean marque, boolean conteneur, String empreinte, String copie) {
-        if (marque || !conteneur) {
-            return EtatBloc.NEUF;
+    public static EtatBloc etat(boolean fini, boolean davant, String empreinte, String copie, boolean ecrit) {
+        if (fini) {
+            return ecrit ? EtatBloc.AUTRE : EtatBloc.NEUF;
         }
-        return empreinte != null && empreinte.equals(copie) ? EtatBloc.PAREIL : EtatBloc.AUTRE;
+        return davant && empreinte != null && empreinte.equals(copie) ? EtatBloc.PAREIL : EtatBloc.AUTRE;
     }
 
     public static Suite decider(List<EtatBloc> blocs) {

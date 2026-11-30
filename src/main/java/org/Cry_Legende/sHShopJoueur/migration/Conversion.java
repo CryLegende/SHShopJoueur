@@ -73,6 +73,13 @@ public final class Conversion {
     private final AtomicInteger enVol = new AtomicInteger();
     /** Blocs de cette reprise qui retiennent leur chunk (coffres entre les deux étapes, pancartes qui attendent). */
     private final Set<CleBloc> occupes = ConcurrentHashMap.newKeySet();
+    /**
+     * Chunks autour des coffres entre les deux étapes (cadre sur la face d'une moitié au bord d'un chunk) : retenus jusqu'à la
+     * mise en forme, comptés (deux shops voisins peuvent en partager un).
+     */
+    private final Map<Positions.Chunk, Integer> chunksTenus = new ConcurrentHashMap<>();
+    /** Traces de ce qui a déjà été rendu pour une pancarte (reprise défaite puis refaite) : jamais rendu deux fois. */
+    private final Map<CleBloc, Set<String>> dejaRendus = new ConcurrentHashMap<>();
     private final Set<CleBloc> vues = ConcurrentHashMap.newKeySet();
     /** Pancartes reprises pour de bon (et celles réunies à elles), marquées sûres une fois le monde enregistré. */
     private final Queue<CleBloc> finies = new ConcurrentLinkedQueue<>();
@@ -168,9 +175,12 @@ public final class Conversion {
             }
             Set<CleBloc> deja = new HashSet<>();
             try {
+                this.dejaRendus.clear();
                 for (DepotMigration.Ligne l : this.depot.toutes()) {
                     if (l.etat() != DepotMigration.Etat.ECHEC) {
                         deja.add(l.panneau());
+                    } else if (!l.accrochesTraces().isEmpty()) {
+                        this.dejaRendus.put(l.panneau(), l.accrochesTraces());
                     }
                 }
             } catch (Exception e) {
@@ -241,7 +251,8 @@ public final class Conversion {
             String monde = c.getWorld().getName();
             boolean occupe = this.aConvertir.stream().anyMatch(b -> b.getWorld().getName().equals(monde) && b.getX() >> 4 == c.getX()
                     && b.getZ() >> 4 == c.getZ())
-                    || this.occupes.stream().anyMatch(v -> v.monde().equals(monde) && v.x() >> 4 == c.getX() && v.z() >> 4 == c.getZ());
+                    || this.occupes.stream().anyMatch(v -> v.monde().equals(monde) && v.x() >> 4 == c.getX() && v.z() >> 4 == c.getZ())
+                    || this.chunksTenus.containsKey(new Positions.Chunk(monde, c.getX(), c.getZ()));
             if (!occupe) {
                 c.removePluginChunkTicket(this.plugin);
             }
@@ -405,6 +416,8 @@ public final class Conversion {
         List<CleBloc> cles = blocs.stream().map(CleBloc::de).toList();
         this.plugin.verrous().poser(cles);
         this.occupes.addAll(cles);
+        tenirChunks(cles);
+        Set<String> rendus = this.dejaRendus.getOrDefault(lieuRetenu, Set.of());
         Verrous.fermerLesVues(blocs);
         // chaque moitié à part : deux chunks peuvent être enregistrés à des moments différents (reprise au démarrage)
         List<ItemStack> casesGarde = Contenus.cases(List.of(principal));
@@ -445,7 +458,7 @@ public final class Conversion {
                 });
                 return;
             }
-            this.plugin.surLeFilDuServeur(() -> finir(ecrite, ecriture, blocs, cles, cases, retirees));
+            this.plugin.surLeFilDuServeur(() -> finir(ecrite, ecriture, blocs, cles, cases, retirees, rendus));
         });
     }
 
@@ -465,7 +478,7 @@ public final class Conversion {
      * de base garde le coffre verrouillé : le démarrage suivant décide.
      */
     private void finir(DepotMigration.Ecrite ecrite, DepotMigration.Ecriture e, List<Block> blocs, List<CleBloc> cles,
-                       List<ItemStack> avant, Map<Block, String> pancartes) {
+                       List<ItemStack> avant, Map<Block, String> pancartes, Set<String> rendus) {
         if (!avant.equals(Contenus.cases(blocs))) {
             defaire(ecrite, e, cles, pancartes);
             return;
@@ -490,7 +503,7 @@ public final class Conversion {
                 }
                 Contenus.vider(blocs);
                 Forme.Resultat forme = Forme.appliquer(blocs.getFirst(), blocs.size() > 1 ? blocs.get(1) : null, e.face(), shop,
-                        java.util.Set.of());
+                        rendus);
                 if (forme.entonnoirDetache()) {
                     this.entonnoirsDetaches.incrementAndGet();
                 }
@@ -548,6 +561,7 @@ public final class Conversion {
                 + ", coffre verrouillé jusqu'au prochain démarrage", ex);
         this.plugin.surLeFilDuServeur(() -> {
             this.occupes.removeAll(cles);
+            lacherChunks(cles);
             this.comptes.get(DepotMigration.Etat.ECRIT).incrementAndGet();
             this.enVol.decrementAndGet();
         });
@@ -596,6 +610,24 @@ public final class Conversion {
     private void deverrouiller(List<CleBloc> cles) {
         this.plugin.verrous().lever(cles);
         this.occupes.removeAll(cles);
+        lacherChunks(cles);
+    }
+
+    /** Les chunks autour de ces blocs restent chargés jusqu'à lacherChunks (ce qui tient contre eux y est peut-être). */
+    private void tenirChunks(List<CleBloc> cles) {
+        for (CleBloc cle : cles) {
+            for (Positions.Chunk chunk : Positions.chunksAutour(cle.monde(), cle.x(), cle.z())) {
+                this.chunksTenus.merge(chunk, 1, Integer::sum);
+            }
+        }
+    }
+
+    private void lacherChunks(List<CleBloc> cles) {
+        for (CleBloc cle : cles) {
+            for (Positions.Chunk chunk : Positions.chunksAutour(cle.monde(), cle.x(), cle.z())) {
+                this.chunksTenus.computeIfPresent(chunk, (c, n) -> n > 1 ? n - 1 : null);
+            }
+        }
     }
 
     /** Coffre amélioré ou collecteur : de SHCoffres, ou d'AdvancedChests sur un serveur qui ne l'a pas encore remplacé. */

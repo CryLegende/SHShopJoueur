@@ -20,12 +20,25 @@ class DecisionRepriseTest {
 
     @Test
     void lEtatDUnBloc() {
-        // la marque du shop sur le coffre : la seconde étape (vidé, coffre simple) est sur le disque
-        assertEquals(NEUF, DecisionReprise.etat(true, true, "a", "b"));
-        // plus un conteneur : l'autre moitié retirée
-        assertEquals(NEUF, DecisionReprise.etat(false, false, null, "b"));
-        assertEquals(PAREIL, DecisionReprise.etat(false, true, "b", "b"));
-        assertEquals(AUTRE, DecisionReprise.etat(false, true, "a", "b"));
+        // la seconde étape sur le disque pour ce bloc (coffre marqué du shop, ou plus l'ancienne moitié à cette place)
+        assertEquals(NEUF, DecisionReprise.etat(true, false, null, "b", false));
+        // le bloc d'avant, tel que copié ou non
+        assertEquals(PAREIL, DecisionReprise.etat(false, true, "b", "b", false));
+        assertEquals(AUTRE, DecisionReprise.etat(false, true, "a", "b", false));
+        // ni marqué ni le bloc d'avant (coffre gardé qui n'est plus un conteneur) : rien ne dit que la reprise y est passée
+        assertEquals(AUTRE, DecisionReprise.etat(false, false, null, "b", false));
+    }
+
+    /**
+     * Un shop resté ECRIT n'a jamais eu de seconde étape (FINI s'écrit avant tout changement du monde) : un bloc qui a
+     * l'air fini vient d'ailleurs (coffre agrandi en double après le dernier enregistrement, puis monde revenu), le monde
+     * fait foi.
+     */
+    @Test
+    void ecritRienNEstFini() {
+        assertEquals(AUTRE, DecisionReprise.etat(true, false, null, "b", true));
+        assertEquals(PAREIL, DecisionReprise.etat(false, true, "b", "b", true));
+        assertEquals(ANNULER, DecisionReprise.decider(List.of(PAREIL, DecisionReprise.etat(true, false, null, "b", true))));
     }
 
     /** Tout comme copié à la reprise (seconde étape jamais sur le disque) : le coffre se vide, le shop est fini. */

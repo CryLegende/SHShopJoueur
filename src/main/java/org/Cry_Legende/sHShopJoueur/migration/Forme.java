@@ -90,6 +90,23 @@ public final class Forme {
         return moities.getFirst();
     }
 
+    /**
+     * Le bloc à la place de l'autre moitié est encore l'ancienne moitié : un coffre (ou coffre piégé) collé au coffre
+     * gardé (versGarde : de cette place vers lui). Un coffre simple, un entonnoir, un tonneau posés depuis ne le sont pas.
+     */
+    public static boolean ancienneMoitie(Material type, BlockFace devant, Chest.Type cote, BlockFace versGarde) {
+        return (type == Material.CHEST || type == Material.TRAPPED_CHEST) && devant != null && cote != null
+                && cote != Chest.Type.SINGLE && Blocs.autreMoitie(devant, cote) == versGarde;
+    }
+
+    static boolean ancienneMoitie(Block place, Block garde) {
+        if (!(place.getBlockData() instanceof Chest coffre)) {
+            return false;
+        }
+        BlockFace versGarde = place.getFace(garde);
+        return versGarde != null && ancienneMoitie(place.getType(), coffre.getFacing(), coffre.getType(), versGarde);
+    }
+
     static Block principal(Block pancarte, List<Block> moities) {
         BlockFace contre = pancarte.getBlockData() instanceof Directional murale ? murale.getFacing().getOppositeFace() : null;
         CleBloc choisi = principal(CleBloc.de(pancarte), contre, moities.stream().map(CleBloc::de).toList());
@@ -107,25 +124,40 @@ public final class Forme {
 
     /**
      * Sur le fil du serveur, blocs déjà vidés : le bloc gardé (s'il porte encore un conteneur) devient un coffre simple tourné
-     * vers devant et marqué du shop, l'autre moitié (si donnée : conteneur vidé, ou place déjà vide) disparaît. Ce qui ne
-     * tient plus autour d'eux est ramassé, sauf ce qui a déjà été rendu (dejaRendus : traces notées en base, revenu avec
-     * le monde après un arrêt brutal), qui est seulement retiré.
+     * vers devant et marqué du shop, l'autre moitié (si donnée : conteneur vidé, ou place déjà vide) disparaît. Ce qui
+     * tenait grâce à eux et ne tient plus est ramassé (pas un décor qui flottait déjà), sauf ce qui a déjà été rendu
+     * (dejaRendus : traces notées en base, revenu avec le monde après un arrêt brutal), qui est seulement retiré.
      */
     static Resultat appliquer(Block garde, Block autre, BlockFace devant, Shop shop, Set<String> dejaRendus) {
         List<ItemStack> objets = new ArrayList<>();
         List<String> traces = new ArrayList<>();
         boolean entonnoir = autre != null && Blocs.porteShop(autre.getType()) && entonnoirContre(autre);
+        boolean autreSeRetire = autre != null && (Blocs.porteShop(autre.getType()) || autre.getType().isAir());
+        boolean gardeSeForme = Blocs.porteShop(garde.getType());
         Set<Block> autour = new LinkedHashSet<>();
-        if (autre != null && (Blocs.porteShop(autre.getType()) || autre.getType().isAir())) {
+        for (BlockFace cote : COTES) {
+            if (autreSeRetire) {
+                autour.add(autre.getRelative(cote));
+            }
+            if (gardeSeForme) {
+                autour.add(garde.getRelative(cote));
+            }
+        }
+        autour.remove(garde);
+        // ce qui tenait avant : seul ce qui ne tient plus à cause de la reprise est ramassé
+        Set<Block> tenaient = new java.util.HashSet<>();
+        for (Block voisin : autour) {
+            if (!voisin.getType().isAir() && voisin.getBlockData().isSupported(voisin)) {
+                tenaient.add(voisin);
+            }
+        }
+        if (autreSeRetire) {
             accroches(autre, dejaRendus, objets, traces);
             if (!autre.getType().isAir()) {
                 autre.setType(Material.AIR, false);
             }
-            for (BlockFace cote : COTES) {
-                autour.add(autre.getRelative(cote));
-            }
         }
-        if (Blocs.porteShop(garde.getType())) {
+        if (gardeSeForme) {
             Chest coffre = (Chest) Material.CHEST.createBlockData();
             coffre.setFacing(devant);
             coffre.setType(Chest.Type.SINGLE);
@@ -135,23 +167,52 @@ public final class Forme {
             }
             CoffreBoutique.marquerBloc(garde, shop.niveau(), shop.proprietaire());
             CoffreBoutique.lierShop(garde, shop.id());
-            for (BlockFace cote : COTES) {
-                autour.add(garde.getRelative(cote));
-            }
         }
         // un tonneau devenu coffre n'a plus de faces pleines, une moitié retirée ne porte plus rien
-        autour.remove(garde);
         for (Block voisin : autour) {
-            if (!voisin.getType().isAir() && !Blocs.porteShop(voisin.getType()) && !voisin.getBlockData().isSupported(voisin)) {
-                String trace = "b:" + voisin.getX() + "," + voisin.getY() + "," + voisin.getZ() + "," + voisin.getType().name();
-                if (!dejaRendus.contains(trace)) {
-                    objets.addAll(voisin.getDrops());
-                    traces.add(trace);
-                }
+            if (voisin.getType().isAir() || Blocs.porteShop(voisin.getType())) {
+                continue;
+            }
+            String trace = trace(voisin);
+            if (dejaRendus.contains(trace)) {
+                // déjà rendu, revenu avec le monde
+                voisin.setType(Material.AIR, false);
+            } else if (tenaient.contains(voisin) && !voisin.getBlockData().isSupported(voisin)) {
+                objets.addAll(voisin.getDrops());
+                traces.add(trace);
                 voisin.setType(Material.AIR, false);
             }
         }
         return new Resultat(objets, traces, entonnoir);
+    }
+
+    private static String trace(Block bloc) {
+        return "b:" + bloc.getX() + "," + bloc.getY() + "," + bloc.getZ() + "," + bloc.getType().name();
+    }
+
+    /**
+     * Reprise défaite après un arrêt brutal : ce qui tenait sur le coffre et a déjà été rendu (traces) est revenu avec le
+     * monde ; il est retiré sans être rendu, les objets à récupérer restent. Chunks déjà chargés.
+     */
+    static void retirerRendus(org.bukkit.World monde, Set<String> traces) {
+        for (String trace : traces) {
+            try {
+                if (trace.startsWith("e:")) {
+                    Entity entite = monde.getEntity(java.util.UUID.fromString(trace.substring(2)));
+                    if (entite instanceof Hanging) {
+                        entite.remove();
+                    }
+                } else if (trace.startsWith("b:")) {
+                    String[] p = trace.substring(2).split(",");
+                    Block bloc = monde.getBlockAt(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
+                    if (bloc.getType().name().equals(p[3])) {
+                        bloc.setType(Material.AIR, false);
+                    }
+                }
+            } catch (RuntimeException e) {
+                // trace illisible : rien n'est retiré
+            }
+        }
     }
 
     /** Un entonnoir prenait dans cette moitié (dessous) ou y versait (dessus, côtés tournés vers elle). */

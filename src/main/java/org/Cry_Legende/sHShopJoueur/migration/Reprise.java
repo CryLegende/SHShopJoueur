@@ -66,6 +66,8 @@ public final class Reprise {
     /** Pancartes reprises pour de bon, marquées sûres une fois le monde enregistré. */
     private final Queue<CleBloc> sures = new ConcurrentLinkedQueue<>();
     private final List<Runnable> ensuite = new ArrayList<>();
+    /** Chunks retenus le temps de la reprise au démarrage (coffre, pancartes, ce qui tient contre eux). */
+    private final List<org.bukkit.Chunk> retenus = new ArrayList<>();
     private volatile boolean enCours = true;
 
     public Reprise(SHShopJoueur plugin, DepotMigration depot) {
@@ -178,8 +180,18 @@ public final class Reprise {
             laisser(a, "monde " + a.shop().bloc().monde() + " absent", null);
             return;
         }
-        // coffre et pancartes peuvent être dans plusieurs chunks
-        CompletableFuture<?>[] chunks = a.verrous().stream().map(c -> monde.getChunkAtAsync(c.x() >> 4, c.z() >> 4))
+        // coffre, pancartes et ce qui tient contre eux (cadre sur la face d'une moitié au bord d'un chunk) peuvent être dans
+        // plusieurs chunks : chargés et retenus jusqu'à la fin de la reprise au démarrage
+        java.util.Set<Positions.Chunk> aCharger = new java.util.LinkedHashSet<>();
+        for (CleBloc cle : a.verrous()) {
+            aCharger.addAll(Positions.chunksAutour(cle.monde(), cle.x(), cle.z()));
+        }
+        CompletableFuture<?>[] chunks = aCharger.stream().map(c -> monde.getChunkAtAsync(c.cx(), c.cz()).thenAccept(chunk ->
+                        this.plugin.surLeFilDuServeur(() -> {
+                            if (chunk.addPluginChunkTicket(this.plugin)) {
+                                this.retenus.add(chunk);
+                            }
+                        })))
                 .toArray(CompletableFuture[]::new);
         CompletableFuture.allOf(chunks).whenComplete((rien, erreur) -> this.plugin.surLeFilDuServeur(() -> {
             if (erreur != null) {
@@ -198,12 +210,17 @@ public final class Reprise {
         DepotMigration.Ligne ligne = a.ligne();
         Block garde = bloc(monde, a.shop().bloc());
         Block autre = ligne.autre() == null ? null : bloc(monde, ligne.autre());
-        // chaque bloc à part : les deux moitiés d'un coffre double peuvent dater de deux enregistrements différents
+        boolean ecrit = ligne.etat() == DepotMigration.Etat.ECRIT;
+        // chaque bloc à part : les deux moitiés d'un coffre double peuvent dater de deux enregistrements différents. Le coffre
+        // gardé n'est fini que marqué du shop ; l'autre moitié se reconnaît à ce qu'elle est encore collée à lui (sinon elle a
+        // été retirée, ou autre chose a été posé à sa place depuis : jamais touché)
+        boolean autreDavant = autre != null && Forme.ancienneMoitie(autre, garde);
         List<DecisionReprise.EtatBloc> etats = new ArrayList<>();
         etats.add(DecisionReprise.etat(CoffreBoutique.shopDuBloc(garde) == a.shop().id(), Blocs.inventaire(garde) != null,
-                empreinte(garde), ligne.empreinte()));
+                empreinte(garde), ligne.empreinte(), ecrit));
         if (autre != null) {
-            etats.add(DecisionReprise.etat(false, Blocs.inventaire(autre) != null, empreinte(autre), ligne.empreinte2()));
+            etats.add(DecisionReprise.etat(!autreDavant, autreDavant, autreDavant ? empreinte(autre) : null, ligne.empreinte2(),
+                    ecrit));
         }
         Block pancarte = bloc(monde, ligne.panneau());
         switch (DecisionReprise.decider(etats)) {
@@ -235,6 +252,9 @@ public final class Reprise {
                 for (DepotMigration.Ligne f : a.fondues()) {
                     remettreSiPartie(bloc(monde, f.panneau()), f.pancarte());
                 }
+                // ce qui tenait sur le coffre et a déjà été rendu (objets à récupérer gardés) est revenu avec le monde : retiré,
+                // la reprise qui suit ne le rendra pas une seconde fois
+                Forme.retirerRendus(monde, ligne.accrochesTraces());
                 annuler(a);
             }
             case LAISSER -> laisser(a, "une moitié finie, l'autre plus la même qu'à la copie " + etats, null);
@@ -331,6 +351,10 @@ public final class Reprise {
         if (!lieux.isEmpty()) {
             enregistrerLeMonde(this.plugin, this.depot, lieux);
         }
+        for (org.bukkit.Chunk chunk : this.retenus) {
+            chunk.removePluginChunkTicket(this.plugin);
+        }
+        this.retenus.clear();
         this.enCours = false;
         List<Runnable> actions = List.copyOf(this.ensuite);
         this.ensuite.clear();
@@ -361,17 +385,22 @@ public final class Reprise {
         }
     }
 
-    /** Le monde enregistré jusqu'au disque, puis ces reprises-là comptent comme sûres. Sur le fil du serveur. */
+    /**
+     * Le monde enregistré jusqu'au disque, puis ces reprises-là comptent comme sûres. Les écritures encore en attente
+     * (objets rendus de la mise en forme) passent d'abord : le monde ne s'enregistre jamais sans elles.
+     */
     static void enregistrerLeMonde(SHShopJoueur plugin, DepotMigration depot, Collection<CleBloc> lieux) {
-        plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), "save-all flush");
         List<CleBloc> copie = List.copyOf(lieux);
-        plugin.arrierePlan().execute(() -> {
-            try {
-                depot.verifier(copie);
-            } catch (Exception e) {
-                plugin.getLogger().log(Level.WARNING, "Reprise ChestShop : shops finis non marqués sûrs (revérifiés au démarrage)", e);
-            }
-        });
+        plugin.arrierePlan().execute(() -> plugin.surLeFilDuServeur(() -> {
+            plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), "save-all flush");
+            plugin.arrierePlan().execute(() -> {
+                try {
+                    depot.verifier(copie);
+                } catch (Exception e) {
+                    plugin.getLogger().log(Level.WARNING, "Reprise ChestShop : shops finis non marqués sûrs (revérifiés au démarrage)", e);
+                }
+            });
+        }));
     }
 
     /**

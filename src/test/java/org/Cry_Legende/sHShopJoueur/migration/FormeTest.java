@@ -1,7 +1,9 @@
 package org.Cry_Legende.sHShopJoueur.migration;
 
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
+import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.type.Chest;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,6 +16,8 @@ import static org.bukkit.block.BlockFace.SOUTH_WEST;
 import static org.bukkit.block.BlockFace.UP;
 import static org.bukkit.block.BlockFace.WEST;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Un ancien shop ChestShop devient un coffre simple dont l'avant est là où était sa pancarte : la moitié gardée d'un
@@ -46,6 +50,22 @@ class FormeTest {
         // sans sens lisible : l'avant du coffre, sinon le sud (tonneau tourné vers le haut)
         assertEquals(NORTH, Forme.devant(0, 1, 0, null, null, NORTH));
         assertEquals(SOUTH, Forme.devant(0, 1, 0, null, null, UP));
+    }
+
+    /**
+     * L'autre moitié d'avant se reconnaît à ce qu'elle est encore collée au coffre gardé : un coffre simple, un entonnoir ou
+     * un tonneau posé à sa place depuis n'est pas elle (et n'est jamais vidé ni retiré).
+     */
+    @Test
+    void lAncienneMoitieSeReconnait() {
+        // moitié gauche tournée vers le nord : son autre moitié est à l'est
+        assertTrue(Forme.ancienneMoitie(Material.CHEST, NORTH, Chest.Type.LEFT, EAST));
+        assertTrue(Forme.ancienneMoitie(Material.TRAPPED_CHEST, NORTH, Chest.Type.LEFT, EAST));
+        assertFalse(Forme.ancienneMoitie(Material.CHEST, NORTH, Chest.Type.RIGHT, EAST));
+        assertFalse(Forme.ancienneMoitie(Material.CHEST, NORTH, Chest.Type.SINGLE, EAST));
+        assertFalse(Forme.ancienneMoitie(Material.HOPPER, NORTH, null, EAST));
+        assertFalse(Forme.ancienneMoitie(Material.BARREL, NORTH, null, EAST));
+        assertFalse(Forme.ancienneMoitie(Material.AIR, null, null, EAST));
     }
 
     /** La moitié gardée d'un coffre double : celle où la pancarte est accrochée, sinon celle qu'elle touche. */
