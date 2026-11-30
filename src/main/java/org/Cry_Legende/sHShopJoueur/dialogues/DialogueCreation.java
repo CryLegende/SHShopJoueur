@@ -46,8 +46,13 @@ public final class DialogueCreation implements Listener {
         SaisieCreation.Resultat valider(Player joueur, SaisieCreation.Mode mode, String lot, String vente, String rachat);
     }
 
+    /** choixMode : la fenêtre demande d'abord ce que fait le shop, puis montre seulement les champs utiles. */
     private record Attente(String jeton, Supplier<List<Component>> corps, Valeurs valeurs, boolean edition,
-                           Validation validation, Runnable apresSucces) {
+                           Validation validation, Runnable apresSucces, boolean choixMode) {
+
+        Attente avec(Valeurs nouvelles, boolean choix) {
+            return new Attente(this.jeton, this.corps, nouvelles, this.edition, this.validation, this.apresSucces, choix);
+        }
     }
 
     private final DialogBlindness aveuglement;
@@ -67,7 +72,8 @@ public final class DialogueCreation implements Listener {
     public void ouvrir(Player joueur, Supplier<List<Component>> corps, Valeurs valeurs, boolean edition,
                        Validation validation) {
         String jeton = Long.toHexString(ThreadLocalRandom.current().nextLong());
-        Attente attente = new Attente(jeton, corps, valeurs, edition, validation, null);
+        // création : d'abord ce que fait le shop ; réglage d'un shop : ses champs tout de suite (le mode se change)
+        Attente attente = new Attente(jeton, corps, valeurs, edition, validation, null, !edition);
         this.attentes.put(joueur.getUniqueId(), attente);
         this.aveuglement.show(joueur, construire(attente, null));
     }
@@ -96,29 +102,53 @@ public final class DialogueCreation implements Listener {
             corps.add(DialogBody.plainMessage(ligne, LARGEUR));
         }
         Valeurs v = attente.valeurs();
-        List<SingleOptionDialogInput.OptionEntry> modes = List.of(
-                SingleOptionDialogInput.OptionEntry.create("VEND", m.texte("dialogues.creation.mode-vend", Map.of()), v.mode() == SaisieCreation.Mode.VEND),
-                SingleOptionDialogInput.OptionEntry.create("RACHETE", m.texte("dialogues.creation.mode-rachete", Map.of()), v.mode() == SaisieCreation.Mode.RACHETE),
-                SingleOptionDialogInput.OptionEntry.create("LES_DEUX", m.texte("dialogues.creation.mode-les-deux", Map.of()), v.mode() == SaisieCreation.Mode.LES_DEUX));
-        List<DialogInput> champs = List.of(
-                DialogInput.singleOption("mode", m.texte("dialogues.creation.champ-mode", Map.of()), modes).width(LARGEUR).build(),
-                DialogInput.text("lot", m.texte("dialogues.creation.champ-lot", Map.of())).width(LARGEUR).maxLength(5)
-                        .initial(v.lot()).build(),
-                DialogInput.text("vente", m.texte("dialogues.creation.champ-vente", Map.of())).width(LARGEUR).maxLength(24)
-                        .initial(v.prixVente()).build(),
-                DialogInput.text("rachat", m.texte("dialogues.creation.champ-rachat", Map.of())).width(LARGEUR).maxLength(24)
-                        .initial(v.prixRachat()).build());
+        ActionButton annuler = ActionButton.builder(m.texte("dialogues.creation.bouton-annuler", Map.of())).width(150)
+                .action(DialogBlindness.closeAction()).build();
+        if (attente.choixMode()) {
+            // première étape : ce que fait le shop, en trois boutons
+            corps.add(DialogBody.plainMessage(m.texte("dialogues.creation.question-mode", Map.of()), LARGEUR));
+            List<ActionButton> modes = new ArrayList<>();
+            for (SaisieCreation.Mode mode : SaisieCreation.Mode.values()) {
+                modes.add(ActionButton.builder(m.texte("dialogues.creation.bouton-" + cleMode(mode), Map.of()))
+                        .tooltip(m.texte("dialogues.creation.aide-" + cleMode(mode), Map.of())).width(100)
+                        .action(DialogAction.customClick(Key.key(NAMESPACE, "creation/" + attente.jeton() + "/mode/" + mode.name().toLowerCase(java.util.Locale.ROOT)), null))
+                        .build());
+            }
+            DialogBase base = DialogBlindness.stayOpen(DialogBase.builder(Component.empty())).canCloseWithEscape(true).body(corps).build();
+            return Dialog.create(fabrique -> fabrique.empty().base(base).type(DialogType.multiAction(modes, annuler, 3)));
+        }
+        // seconde étape : seulement les champs du mode choisi
+        corps.add(DialogBody.plainMessage(m.texte("dialogues.creation.mode-choisi-" + cleMode(v.mode()), Map.of()), LARGEUR));
+        List<DialogInput> champs = new ArrayList<>();
+        champs.add(DialogInput.text("lot", m.texte("dialogues.creation.champ-lot", Map.of())).width(LARGEUR).maxLength(5)
+                .initial(v.lot()).build());
+        if (v.mode() != SaisieCreation.Mode.RACHETE) {
+            champs.add(DialogInput.text("vente", m.texte("dialogues.creation.champ-vente", Map.of())).width(LARGEUR).maxLength(24)
+                    .initial(v.prixVente()).build());
+        }
+        if (v.mode() != SaisieCreation.Mode.VEND) {
+            champs.add(DialogInput.text("rachat", m.texte("dialogues.creation.champ-rachat", Map.of())).width(LARGEUR).maxLength(24)
+                    .initial(v.prixRachat()).build());
+        }
         ActionButton valider = ActionButton.builder(m.texte(attente.edition() ? "dialogues.creation.bouton-enregistrer"
                         : "dialogues.creation.bouton-ouvrir", Map.of())).width(150)
                 .action(DialogAction.customClick(Key.key(NAMESPACE, "creation/" + attente.jeton() + "/ok"), null)).build();
-        ActionButton annuler = ActionButton.builder(m.texte("dialogues.creation.bouton-annuler", Map.of())).width(150)
-                .action(DialogBlindness.closeAction()).build();
+        ActionButton changer = ActionButton.builder(m.texte("dialogues.creation.bouton-changer-mode", Map.of())).width(150)
+                .action(DialogAction.customClick(Key.key(NAMESPACE, "creation/" + attente.jeton() + "/changer"), null)).build();
         DialogBase base = DialogBlindness.stayOpen(DialogBase.builder(Component.empty()))
                 .canCloseWithEscape(true)
                 .body(corps)
                 .inputs(champs)
                 .build();
-        return Dialog.create(fabrique -> fabrique.empty().base(base).type(DialogType.confirmation(valider, annuler)));
+        return Dialog.create(fabrique -> fabrique.empty().base(base).type(DialogType.multiAction(List.of(valider, changer), annuler, 2)));
+    }
+
+    private static String cleMode(SaisieCreation.Mode mode) {
+        return switch (mode) {
+            case VEND -> "vend";
+            case RACHETE -> "rachete";
+            case LES_DEUX -> "les-deux";
+        };
     }
 
     @EventHandler
@@ -135,23 +165,42 @@ public final class DialogueCreation implements Listener {
             return;
         }
         DialogResponseView vue = evenement.getDialogResponseView();
-        String modeTexte = lire(vue, "mode");
-        SaisieCreation.Mode mode;
-        try {
-            mode = SaisieCreation.Mode.valueOf(modeTexte == null ? "VEND" : modeTexte);
-        } catch (IllegalArgumentException e) {
-            mode = SaisieCreation.Mode.VEND;
+        Valeurs v = attente.valeurs();
+        if ("mode".equals(morceaux[2]) && morceaux.length >= 4) {
+            // mode choisi : la fenêtre des seuls champs utiles, valeurs déjà tapées gardées
+            SaisieCreation.Mode choisi;
+            try {
+                choisi = SaisieCreation.Mode.valueOf(morceaux[3].toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+            Attente suivante = attente.avec(new Valeurs(choisi, v.lot(), v.prixVente(), v.prixRachat()), false);
+            this.attentes.put(joueur.getUniqueId(), suivante);
+            this.aveuglement.show(joueur, construire(suivante, null));
+            return;
         }
-        String lot = lire(vue, "lot");
-        String vente = lire(vue, "vente");
-        String rachat = lire(vue, "rachat");
-        SaisieCreation.Resultat resultat = attente.validation().valider(joueur, mode, lot, vente, rachat);
+        String lot = lireOu(vue, "lot", v.lot());
+        String vente = lireOu(vue, "vente", v.prixVente());
+        String rachat = lireOu(vue, "rachat", v.prixRachat());
+        Valeurs saisies = new Valeurs(v.mode(), lot, vente, rachat);
+        if ("changer".equals(morceaux[2])) {
+            Attente suivante = attente.avec(saisies, true);
+            this.attentes.put(joueur.getUniqueId(), suivante);
+            this.aveuglement.show(joueur, construire(suivante, null));
+            return;
+        }
+        SaisieCreation.Resultat resultat = attente.validation().valider(joueur, v.mode(), lot, vente, rachat);
         if (!resultat.ok()) {
-            Valeurs saisies = new Valeurs(mode, lot == null ? "" : lot, vente == null ? "" : vente, rachat == null ? "" : rachat);
-            Attente suivante = new Attente(attente.jeton(), attente.corps(), saisies, attente.edition(), attente.validation(), null);
+            Attente suivante = attente.avec(saisies, false);
             this.attentes.put(joueur.getUniqueId(), suivante);
             this.aveuglement.show(joueur, construire(suivante, this.messages.get().chat(resultat.cleErreur(), resultat.variables())));
         }
+    }
+
+    /** Le champ tapé, ou la valeur d'avant s'il n'est pas dans cette fenêtre (champ caché pour ce mode). */
+    private static String lireOu(DialogResponseView vue, String cle, String avant) {
+        String lu = lire(vue, cle);
+        return lu != null ? lu : avant == null ? "" : avant;
     }
 
     @EventHandler

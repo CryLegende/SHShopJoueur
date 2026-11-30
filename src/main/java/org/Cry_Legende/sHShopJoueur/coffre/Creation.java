@@ -215,6 +215,7 @@ public final class Creation {
                     return;
                 }
                 CoffreBoutique.lierShop(bloque, id);
+                this.plugin.coffresEnAttente().oublier(CleBloc.de(bloque));
                 this.plugin.stocks().stock(shop);
                 this.plugin.etiquettes().afficher(shop);
                 this.dialogue.fermer(joueur);

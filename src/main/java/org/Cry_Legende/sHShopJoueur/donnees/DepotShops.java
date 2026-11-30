@@ -20,13 +20,13 @@ public final class DepotShops implements EcritureEnAttente.Cible {
     /** Copie figée des colonnes d'un shop qui changent, prise sous son verrou pour l'écriture en arrière-plan. */
     public record InstantaneShop(long id, UUID proprietaire, byte[] objet, String identite, int lot, long prixVente,
                                  long prixRachat, int niveau, boolean pause, boolean filtreEntree, boolean sortieBas,
-                                 int stockConnu, int placeConnue, long modifieLe) {
+                                 int stockConnu, int placeConnue, long modifieLe, int limiteRachat) {
 
         public static InstantaneShop de(Shop shop) {
             synchronized (shop) {
                 return new InstantaneShop(shop.id(), shop.proprietaire(), shop.objet(), shop.identite(), shop.lot(),
                         shop.prixVente(), shop.prixRachat(), shop.niveau(), shop.enPause(), shop.filtreEntree(),
-                        shop.sortieBas(), shop.stockConnu(), shop.placeConnue(), shop.modifieLe());
+                        shop.sortieBas(), shop.stockConnu(), shop.placeConnue(), shop.modifieLe(), shop.limiteRachat());
             }
         }
     }
@@ -86,6 +86,7 @@ public final class DepotShops implements EcritureEnAttente.Cible {
                 r.getBoolean("filtre_entree"), r.getBoolean("sortie_bas"), Shop.Type.valueOf(r.getString("type")),
                 r.getTimestamp("cree_le").getTime(), r.getTimestamp("modifie_le").getTime());
         shop.connus(r.getInt("stock_connu"), r.getInt("place_connue"));
+        shop.limiteRachatChargee(r.getInt("limite_rachat"));
         shop.nettoyer();
         return shop;
     }
@@ -237,7 +238,8 @@ public final class DepotShops implements EcritureEnAttente.Cible {
                 if (!shops.isEmpty()) {
                     try (PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("shops") + " SET proprietaire = ?, "
                             + "objet = ?, identite = ?, lot = ?, prix_vente = ?, prix_rachat = ?, niveau = ?, en_pause = ?, "
-                            + "filtre_entree = ?, sortie_bas = ?, stock_connu = ?, place_connue = ?, modifie_le = ? WHERE id = ?")) {
+                            + "filtre_entree = ?, sortie_bas = ?, stock_connu = ?, place_connue = ?, modifie_le = ?, limite_rachat = ? "
+                            + "WHERE id = ?")) {
                         for (InstantaneShop i : shops) {
                             s.setString(1, i.proprietaire().toString());
                             s.setBytes(2, i.objet());
@@ -252,7 +254,8 @@ public final class DepotShops implements EcritureEnAttente.Cible {
                             s.setInt(11, i.stockConnu());
                             s.setInt(12, i.placeConnue());
                             s.setTimestamp(13, new Timestamp(i.modifieLe()));
-                            s.setLong(14, i.id());
+                            s.setInt(14, i.limiteRachat());
+                            s.setLong(15, i.id());
                             s.addBatch();
                         }
                         s.executeBatch();

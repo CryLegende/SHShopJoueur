@@ -14,9 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DonneesTest {
 
     @Test
-    void huitTablesAvecLePrefixe() {
+    void neufTablesAvecLePrefixe() {
         List<String> schema = BaseDeDonnees.schema("test_");
-        assertEquals(8, schema.size());
+        assertEquals(9, schema.size());
         for (String requete : schema) {
             assertTrue(requete.startsWith("CREATE TABLE IF NOT EXISTS test_"), requete);
         }
@@ -94,6 +94,23 @@ class DonneesTest {
         assertEquals(java.util.Set.of(), DepotMigration.traces(null));
         assertEquals(java.util.Set.of(), DepotMigration.traces(""));
         assertEquals(java.util.Set.of("e:8f2c", "b:1,64,-3,WALL_TORCH"), DepotMigration.traces("e:8f2c;b:1,64,-3,WALL_TORCH"));
+    }
+
+    /** Les Coffres boutique posés pas encore réglés, avec leur place : leur étiquette revient après un redémarrage. */
+    @Test
+    void lesCoffresPasEncoreReglesSontGardes() {
+        String table = BaseDeDonnees.schema("p_").stream().filter(r -> r.contains("p_attente ")).findFirst().orElseThrow();
+        assertTrue(table.contains("PRIMARY KEY (serveur, monde, x, y, z)"), table);
+        assertTrue(table.contains("proprietaire CHAR(36) NOT NULL") && table.contains("niveau TINYINT NOT NULL")
+                && table.contains("face VARCHAR(16) NOT NULL"), table);
+    }
+
+    /** Ce que le shop rachète encore (-1 : sans limite) est gardé avec lui, aussi sur une table déjà créée. */
+    @Test
+    void laLimiteDeRachatEstEnregistree() {
+        assertTrue(BaseDeDonnees.schema("p_").getFirst().contains("limite_rachat INT NOT NULL DEFAULT -1"));
+        assertTrue(BaseDeDonnees.misesAJour("p_").stream()
+                .anyMatch(r -> r.startsWith("ALTER TABLE p_shops ADD COLUMN IF NOT EXISTS limite_rachat INT NOT NULL DEFAULT -1")));
     }
 
     /** Coffre, coffre piégé ou tonneau (shops repris de ChestShop) : la colonne existe aussi sur une table déjà créée. */

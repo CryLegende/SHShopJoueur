@@ -62,6 +62,8 @@ public final class Pose implements Listener {
                 return;
             }
             rendreSimple(bloc);
+            // une étiquette dès la pose : sinon, pas encore réglé, il ressemble à un coffre ordinaire
+            this.plugin.coffresEnAttente().poser(bloc, niveau, joueur.getUniqueId());
             this.suite.apresPose(joueur, bloc, niveau, reglages);
         });
     }

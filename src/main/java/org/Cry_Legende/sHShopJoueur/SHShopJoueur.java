@@ -76,6 +76,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private Restitution restitution;
     private DepotRetours retours;
     private AccesIle acces;
+    private org.Cry_Legende.sHShopJoueur.coffre.CoffresEnAttente coffresEnAttente;
     private org.Cry_Legende.sHShopJoueur.echanges.Notifications notifications;
     private final Registre registre = new Registre();
     private LecteurObjet lecteur;
@@ -234,6 +235,13 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.icones;
     }
 
+    /** Les lignes d'une visée (section etiquettes.visee-client ou visee-gerant de messages.yml). */
+    private static org.Cry_Legende.sHShopJoueur.etiquette.Composition.Visee visee(Messages m, String section) {
+        return new org.Cry_Legende.sHShopJoueur.etiquette.Composition.Visee(m.brut(section + ".titre", Map.of()),
+                m.brut(section + ".stock", Map.of()), m.brut(section + ".rachats", Map.of()),
+                m.brut(section + ".rachats-limite", Map.of()), m.liste(section + ".aide"));
+    }
+
     public org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes textesEtiquettes() {
         return this.textesEtiquettes;
     }
@@ -275,6 +283,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     public Restitution restitution() {
         return this.restitution;
+    }
+
+    /** Coffres boutique posés pas encore réglés (leur étiquette). */
+    public org.Cry_Legende.sHShopJoueur.coffre.CoffresEnAttente coffresEnAttente() {
+        return this.coffresEnAttente;
     }
 
     public AccesIle acces() {
@@ -334,6 +347,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             this.stocks.bruts(this.depot.chargerTousLesStocks());
             this.noms = new Noms(this.base, this.arrierePlan);
             this.noms.charger();
+            this.coffresEnAttente = new org.Cry_Legende.sHShopJoueur.coffre.CoffresEnAttente(this,
+                    new org.Cry_Legende.sHShopJoueur.donnees.DepotAttentes(this.base, this.settings.serveur()));
+            this.coffresEnAttente.charger();
         } catch (Exception e) {
             getLogger().log(Level.SEVERE, "Base de données injoignable, le plugin s'arrête : " + e.getMessage(), e);
             getServer().getPluginManager().disablePlugin(this);
@@ -396,6 +412,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         getCommand("cstoggle").setExecutor(new org.Cry_Legende.sHShopJoueur.commandes.CommandeJoueur(this));
         this.etiquettes = new org.Cry_Legende.sHShopJoueur.etiquette.Etiquettes(this);
         getServer().getPluginManager().registerEvents(this.etiquettes, this);
+        getServer().getPluginManager().registerEvents(this.coffresEnAttente, this);
         this.echanges.ecouter((shop, echange) -> this.etiquettes.redessiner(shop));
         this.stocks.surChangement(shop -> this.etiquettes.redessiner(shop));
         this.etiquettes.demarrer();
@@ -710,7 +727,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 nouveauxMessages.brut("etiquettes.vend", Map.of()), nouveauxMessages.brut("etiquettes.rachete", Map.of()),
                 nouveauxMessages.brut("etiquettes.rupture", Map.of()), nouveauxMessages.brut("etiquettes.plein", Map.of()),
                 nouveauxMessages.brut("etiquettes.sans-argent", Map.of()), nouveauxMessages.brut("etiquettes.pause", Map.of()),
-                nouveauxMessages.liste("etiquettes.visee"), nouveauxMessages.brut("etiquettes.unitaire", Map.of()));
+                nouveauxMessages.brut("etiquettes.limite", Map.of()), visee(nouveauxMessages, "etiquettes.visee-client"),
+                visee(nouveauxMessages, "etiquettes.visee-gerant"), nouveauxMessages.brut("etiquettes.visee-gerant.titre-membre", Map.of()),
+                nouveauxMessages.brut("etiquettes.unitaire", Map.of()), nouveauxMessages.liste("etiquettes.attente"));
         if (this.etiquettes != null) {
             this.etiquettes.toutRedessiner();
         }

@@ -15,9 +15,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CompositionTest {
 
     static final Composition.Textes TEXTES = new Composition.Textes("&aVend", "&bRachète", "&cRupture", "&6Plein",
-            "&6Plus de SHCoins", "&7En pause",
-            List.of("&fShop de {proprietaire}", "&7En stock &f{stock}", "&eClic droit &7menu, &eaccroupi &7achat direct"),
-            "&8{unitaire} l'unité");
+            "&6Plus de SHCoins", "&7En pause", "&6Rachat terminé",
+            new Composition.Visee("&fShop de {proprietaire}", "&7En stock &f{stock}", "&7Rachète encore &f{rachats}",
+                    "&7Rachète encore &f{rachats}", List.of("&eClic droit &7menu", "&eAccroupi &7achat direct")),
+            new Composition.Visee("&6Votre shop", "&7Stock &f{stock}&8/&f{capacite}", "&7Rachète encore &f{rachats} &8(sans limite)",
+                    "&7Rachète encore &f{rachats} &8(limite {limite})", List.of("&eClic droit &7stock", "&eAccroupi &7réglages")),
+            "&6Shop de {proprietaire} &8(gérant)", "&8{unitaire} l'unité",
+            List.of("&6Coffre boutique", "&7Clic droit pour le préparer"));
 
     static final Settings.Niveau NIVEAU_3 = new Settings.Niveau(3, 3, 3_000_000, "aqua");
 
@@ -70,12 +74,65 @@ class CompositionTest {
     @Test
     void laViseeAjouteDesLignesAuDessus() {
         Composition.Contenu c = terre(new Composition.Cote(EtatShop.OUVERT, 100_000), new Composition.Cote(EtatShop.ABSENT, -1));
-        String t = texte(Composition.visee(c, new Composition.Details("Monfleur", 1_500, 1_563, -1), TEXTES));
+        String t = texte(Composition.visee(c, new Composition.Details("Monfleur", 1_500, 1_728, -1, -1, 1_563, -1,
+                Composition.Role.CLIENT), TEXTES));
         String[] lignes = t.split("\n", -1);
         assertTrue(lignes.length > 6, t);
         assertEquals("Shop de Monfleur", lignes[0]);
         assertTrue(t.contains("1 500"), t);
         assertTrue(t.contains("15,63 l'unité"), t);
         assertTrue(t.endsWith(texte(Composition.etiquette(c, TEXTES))), t);
+    }
+
+    /** Un shop qui rachète seulement : le client voit ce qu'il rachète encore, pas le stock. */
+    @Test
+    void unShopDeRachatMontreCeQuIlRacheteEncore() {
+        Composition.Contenu c = terre(new Composition.Cote(EtatShop.ABSENT, -1), new Composition.Cote(EtatShop.OUVERT, 50_000));
+        String t = texte(Composition.visee(c, new Composition.Details("Monfleur", -1, 1_728, 320, 500, -1, 781,
+                Composition.Role.CLIENT), TEXTES)).replace('\u00a0', ' ');
+        assertTrue(t.contains("Rachète encore 320"), t);
+        assertTrue(!t.contains("En stock") && !t.contains("limite"), t);
+    }
+
+    /** Le propriétaire voit son stock sur sa capacité, ce qu'il rachète encore et sa limite, et quoi cliquer pour gérer. */
+    @Test
+    void laViseeDuProprietaire() {
+        Composition.Contenu c = terre(new Composition.Cote(EtatShop.OUVERT, 100_000), new Composition.Cote(EtatShop.OUVERT, 50_000));
+        String t = texte(Composition.visee(c, new Composition.Details("Monfleur", 1_500, 1_728, 228, 500, 1_563, 781,
+                Composition.Role.PROPRIETAIRE), TEXTES)).replace('\u00a0', ' ');
+        String[] lignes = t.split("\n", -1);
+        assertEquals("Votre shop", lignes[0]);
+        assertTrue(t.contains("Stock 1 500/1 728"), t);
+        assertTrue(t.contains("Rachète encore 228 (limite 500)"), t);
+        assertTrue(t.contains("Clic droit stock") && t.contains("Accroupi réglages"), t);
+        assertTrue(!t.contains("menu"), t);
+    }
+
+    /** Un membre de l'île qui gère le shop voit à qui il est. */
+    @Test
+    void unMembreGerantVoitLeProprietaire() {
+        Composition.Contenu c = terre(new Composition.Cote(EtatShop.OUVERT, 100_000), new Composition.Cote(EtatShop.ABSENT, -1));
+        String t = texte(Composition.visee(c, new Composition.Details("Monfleur", 1_500, 1_728, -1, -1, -1, -1,
+                Composition.Role.MEMBRE), TEXTES));
+        assertEquals("Shop de Monfleur (gérant)", t.split("\n", -1)[0]);
+        assertTrue(!t.contains("Rachète"), t);
+    }
+
+    @Test
+    void limiteDeRachatAtteinte() {
+        String t = texte(Composition.etiquette(terre(new Composition.Cote(EtatShop.ABSENT, -1),
+                new Composition.Cote(EtatShop.LIMITE, 50_000)), TEXTES));
+        assertEquals("Rachat terminé", t.split("\n", -1)[4]);
+    }
+
+    /** Un Coffre boutique posé mais pas encore réglé : sa jauge, son nom et quoi faire, sur 6 lignes comme un shop. */
+    @Test
+    void coffrePoseMaisPasEncoreRegle() {
+        String t = texte(Composition.attente(NIVEAU_3, 6, TEXTES));
+        String[] lignes = t.split("\n", -1);
+        assertEquals(6, lignes.length, t);
+        assertEquals("●●●       ○○○", lignes[0]);
+        assertEquals("Coffre boutique", lignes[2]);
+        assertEquals("Clic droit pour le préparer", lignes[3]);
     }
 }

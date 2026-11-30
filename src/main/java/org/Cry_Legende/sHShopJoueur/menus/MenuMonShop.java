@@ -32,7 +32,8 @@ import java.util.Map;
  */
 public final class MenuMonShop extends Menu {
 
-    public static final List<String> BOUTONS = List.of("infos", "prix", "echanges", "sortie-bas", "ameliorer", "fermer", "stock");
+    public static final List<String> BOUTONS = List.of("infos", "prix", "echanges", "sortie-bas", "limite-rachat", "ameliorer", "fermer",
+            "stock");
 
     private final SHShopJoueur plugin;
     private final Player joueur;
@@ -124,6 +125,10 @@ public final class MenuMonShop extends Menu {
             }
         });
 
+        if (rachat >= 0) {
+            poserLimiteRachat(config, m, lecture);
+        }
+
         poserAmelioration(config, m, settings, niveau, actuel, lecture);
 
         poser(config.caseDe("fermer"), bouton(config.objet("fermer", "objet"), m.texte("menus.mon-shop.fermer-nom", Map.of()),
@@ -143,6 +148,37 @@ public final class MenuMonShop extends Menu {
                     this.plugin.settings().sonNavigation().jouer(this.joueur);
                     this.plugin.vueStock().ouvrir(this.joueur, this.shop, this.bloc);
                 });
+    }
+
+    /** Combien d'objets le shop rachète encore : un nombre (0 arrête le rachat) ou rien pour ne plus limiter. */
+    private void poserLimiteRachat(ConfigMenu config, Messages m, List<Component> lecture) {
+        int limite = this.shop.limiteRachat();
+        Map<String, String> v = Map.of("limite", Prix.ecrireEntier(Math.max(0, limite)));
+        List<Component> description = new ArrayList<>(m.lignes(limite >= 0 ? "menus.mon-shop.limite-rachat-description"
+                : "menus.mon-shop.limite-rachat-sans-description", v));
+        poser(config.caseDe("limite-rachat"), bouton(config.objet("limite-rachat", "objet"),
+                m.texte("menus.mon-shop.limite-rachat-nom", v), avec(description, lecture)), clic -> {
+            if (!verifier()) {
+                return;
+            }
+            this.joueur.closeInventory();
+            this.plugin.dialogueTexte().ouvrir(this.joueur, m.lignes("dialogues.limite-rachat.lignes", v),
+                    m.texte("dialogues.limite-rachat.champ", Map.of()), m.texte("dialogues.limite-rachat.bouton", Map.of()),
+                    m.texte("dialogues.limite-rachat.annuler", Map.of()), (joueur, texte) -> {
+                        Integer nouvelle = LimiteRachat.lire(texte);
+                        if (nouvelle == null) {
+                            this.plugin.settings().sonRefus().jouer(joueur);
+                            this.plugin.messages().envoyer(joueur, "erreur.limite-rachat-invalide", Map.of("texte", texte));
+                        } else if (!this.shop.retire() && !this.shop.enFermeture()) {
+                            this.shop.limiteRachat(nouvelle);
+                            this.plugin.etiquettes().redessiner(this.shop);
+                            this.plugin.settings().sonClic().jouer(joueur);
+                            this.plugin.messages().envoyer(joueur, nouvelle < 0 ? "succes.limite-rachat-sans"
+                                    : "succes.limite-rachat", Map.of("limite", Prix.ecrireEntier(Math.max(0, nouvelle))));
+                        }
+                        new MenuMonShop(this.plugin, joueur, this.shop, this.bloc).ouvrir(joueur);
+                    });
+        });
     }
 
     private void poserAmelioration(ConfigMenu config, Messages m, Settings settings, int niveau, Settings.Niveau actuel,

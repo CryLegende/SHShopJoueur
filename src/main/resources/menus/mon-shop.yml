@@ -27,6 +27,10 @@ boutons:
     case: 12
     objet-active: LIME_DYE
     objet-eteint: RED_DYE
+  # Combien d'objets le shop rachète encore (seulement pour un shop qui rachète)
+  limite-rachat:
+    case: 13
+    objet: HOPPER
   # Passer au niveau suivant (plus de lignes de stock)
   ameliorer:
     case: 14

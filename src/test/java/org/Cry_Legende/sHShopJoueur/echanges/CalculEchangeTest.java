@@ -191,4 +191,55 @@ class CalculEchangeTest {
         assertEquals(Raison.QUANTITE_INVALIDE, CalculEchange.achat(terre(), 0, 1000, 1000, ILLIMITE, true).raison());
         assertEquals(Raison.QUANTITE_INVALIDE, CalculEchange.vente(terre(), -1, 1000, 1000, ILLIMITE, true).raison());
     }
+
+    /** Le propriétaire limite ce qu'il rachète : au-delà, le rachat s'arrête (le reste du lot ne passe pas). */
+    @Test
+    void laLimiteDeRachatArreteLeRachat() {
+        Shop shop = terre();
+        shop.limiteRachat(100);
+        CalculEchange.Decision d = CalculEchange.vente(shop, 5, 1000, 1000, ILLIMITE, true);
+        assertTrue(d.ok());
+        assertEquals(100, d.objets());
+        // sans vente partielle : seulement des lots complets sous la limite
+        assertEquals(64, CalculEchange.vente(shop, 5, 1000, 1000, ILLIMITE, false).objets());
+        shop.limiteRachat(0);
+        assertEquals(Raison.LIMITE, CalculEchange.vente(shop, 1, 1000, 1000, ILLIMITE, true).raison());
+        // sans limite
+        shop.limiteRachat(-1);
+        assertEquals(320, CalculEchange.vente(shop, 5, 1000, 1000, ILLIMITE, true).objets());
+    }
+
+    /** Un rachat fait baisser ce qui reste à racheter ; sans limite rien ne change. */
+    @Test
+    void unRachatConsommeLaLimite() {
+        Shop shop = terre();
+        shop.limiteRachat(100);
+        shop.consommerRachat(64);
+        assertEquals(36, shop.limiteRachat());
+        shop.consommerRachat(64);
+        assertEquals(0, shop.limiteRachat());
+        shop.limiteRachat(-1);
+        shop.consommerRachat(64);
+        assertEquals(-1, shop.limiteRachat());
+    }
+
+    /**
+     * Ce que le shop peut encore racheter, montré au survol : le plus petit de la limite, de la place du stock et de ce que
+     * l'argent du propriétaire paie.
+     */
+    @Test
+    void cequiResteARacheter() {
+        Shop shop = terre();
+        assertEquals(1000, CalculEchange.rachatsPossibles(shop, 1000, ILLIMITE, true));
+        shop.limiteRachat(100);
+        assertEquals(100, CalculEchange.rachatsPossibles(shop, 1000, ILLIMITE, true));
+        assertEquals(40, CalculEchange.rachatsPossibles(shop, 40, ILLIMITE, true));
+        // 500 SHCoins le lot de 64 : 2 000 SHCoins paient 256 objets
+        shop.limiteRachat(-1);
+        assertEquals(256, CalculEchange.rachatsPossibles(shop, 1000, 200_000, true));
+        assertEquals(0, CalculEchange.rachatsPossibles(shop, 0, ILLIMITE, true));
+        Shop vendSeulement = new Shop(2, UUID.randomUUID(), new CleBloc("w", 1, 64, 0), null, BlockFace.NORTH, new byte[]{1},
+                "terre", 64, 100_000, -1, 3, false, false, false, Shop.Type.JOUEUR, 0, 0);
+        assertEquals(-1, CalculEchange.rachatsPossibles(vendSeulement, 1000, ILLIMITE, true));
+    }
 }

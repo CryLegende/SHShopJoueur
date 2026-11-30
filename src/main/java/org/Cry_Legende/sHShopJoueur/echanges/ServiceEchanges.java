@@ -249,6 +249,8 @@ public final class ServiceEchanges {
                 this.logger.severe("Argent non versé à " + client.getName() + " après une vente au shop " + shop.id()
                         + " (" + prix + " centimes) : à rembourser à la main.");
             }
+            // ce qui a été racheté compte dans la limite fixée par le propriétaire
+            shop.consommerRachat(ranges);
             this.stocks.marquer(shop);
             terminer(shop, client, false, ranges, prix, modele);
             return new Resultat(Raison.OK, ranges, prix);

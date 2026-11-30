@@ -47,4 +47,14 @@ class EtatShopTest {
         assertEquals(EtatShop.PLEIN, EtatShop.rachat(rachete, 0, ILLIMITE, true));
         assertEquals(EtatShop.SANS_ARGENT, EtatShop.rachat(rachete, 10, 0, true));
     }
+
+    /** La limite de rachat atteinte : l'étiquette dit que le rachat est fini (avant plein ou sans argent). */
+    @Test
+    void limiteDeRachatAtteinte() {
+        Shop rachete = shop(3, ALICE, new CleBloc("w", 0, 64, 0), null, "i", 64, -1, 50_000);
+        rachete.limiteRachat(0);
+        assertEquals(EtatShop.LIMITE, EtatShop.rachat(rachete, 0, 0, true));
+        rachete.limiteRachat(10);
+        assertEquals(EtatShop.OUVERT, EtatShop.rachat(rachete, 1000, ILLIMITE, true));
+    }
 }

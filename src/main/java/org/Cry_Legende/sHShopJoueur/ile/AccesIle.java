@@ -28,6 +28,14 @@ public final class AccesIle {
         if (joueur.getUniqueId().equals(shop.proprietaire()) || joueur.hasPermission(Permissions.BYPASS)) {
             return true;
         }
+        return membreGerant(joueur, lieu);
+    }
+
+    /**
+     * Membre ou coop de l'île de ce lieu avec le droit SuperiorSkyblock2 d'ouvrir les coffres : il gère les shops posés
+     * là (stock, visée de gérant) sans en être le propriétaire. Sur le fil du serveur.
+     */
+    public boolean membreGerant(Player joueur, Location lieu) {
         return this.superiorSkyblock && Ssb.membreAvecCoffres(joueur, lieu);
     }
 

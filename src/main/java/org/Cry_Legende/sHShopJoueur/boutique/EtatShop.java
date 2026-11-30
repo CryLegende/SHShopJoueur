@@ -7,7 +7,9 @@ import org.Cry_Legende.sHShopJoueur.prix.Lots;
  * ventes partielles, un côté reste ouvert tant qu'une partie de lot peut passer.
  */
 public enum EtatShop {
-    OUVERT, RUPTURE, PLEIN, SANS_ARGENT, PAUSE, ABSENT;
+    OUVERT, RUPTURE, PLEIN, SANS_ARGENT, PAUSE, ABSENT,
+    /** Côté rachat : la limite fixée par le propriétaire est atteinte. */
+    LIMITE;
 
     /** Côté vente : ABSENT si le shop ne vend pas, RUPTURE s'il ne reste pas de quoi vendre (un lot sans partiel). */
     public static EtatShop vente(Shop shop, int stockObjets, boolean partiel) {
@@ -35,6 +37,9 @@ public enum EtatShop {
                 return PAUSE;
             }
             int minimum = partiel ? Lots.minimumPaye(shop.prixRachat(), shop.lot()) : shop.lot();
+            if (shop.limiteRachat() >= 0 && shop.limiteRachat() < minimum) {
+                return LIMITE;
+            }
             if (placeObjets < minimum) {
                 return PLEIN;
             }

@@ -16,7 +16,9 @@ public final class CalculEchange {
 
     public enum Raison {
         OK, NE_VEND_PAS, NE_RACHETE_PAS, EN_PAUSE, RUPTURE, PLEIN, ARGENT_CLIENT, ARGENT_PROPRIETAIRE, INVENTAIRE_PLEIN,
-        OBJETS_MANQUANTS, PROPRE_SHOP, ECONOMIE_ABSENTE, QUANTITE_INVALIDE, SHOP_FERME, PRIX_CHANGE
+        OBJETS_MANQUANTS, PROPRE_SHOP, ECONOMIE_ABSENTE, QUANTITE_INVALIDE, SHOP_FERME, PRIX_CHANGE,
+        /** La limite de rachat fixée par le propriétaire est atteinte. */
+        LIMITE
     }
 
     public record Decision(boolean ok, Raison raison, int objets, long prix) {
@@ -60,6 +62,7 @@ public final class CalculEchange {
         }
         int lot;
         long prixLot;
+        int limite;
         synchronized (shop) {
             if (!shop.rachete()) {
                 return Decision.refus(Raison.NE_RACHETE_PAS);
@@ -69,10 +72,27 @@ public final class CalculEchange {
             }
             lot = shop.lot();
             prixLot = shop.prixRachat();
+            limite = shop.limiteRachat() < 0 ? Integer.MAX_VALUE : shop.limiteRachat();
         }
         return decider(lot, lotsDemandes, partiel ? Lots.minimumPaye(prixLot, lot) : lot, partiel,
-                new int[]{objetsClient, placeShop}, new Raison[]{Raison.OBJETS_MANQUANTS, Raison.PLEIN},
+                new int[]{objetsClient, limite, placeShop}, new Raison[]{Raison.OBJETS_MANQUANTS, Raison.LIMITE, Raison.PLEIN},
                 argentProprietaire, Raison.ARGENT_PROPRIETAIRE, n -> Lots.prixRachat(prixLot, lot, n));
+    }
+
+    /**
+     * Objets que le shop peut encore racheter, quel que soit le client : le plus petit de sa limite, de la place de son
+     * stock et de ce que l'argent du propriétaire paie (0 si rien ne passe, -1 si le shop ne rachète pas).
+     */
+    public static int rachatsPossibles(Shop shop, int placeShop, long argentProprietaire, boolean partiel) {
+        int lot;
+        synchronized (shop) {
+            if (!shop.rachete()) {
+                return -1;
+            }
+            lot = shop.lot();
+        }
+        Decision d = vente(shop, Integer.MAX_VALUE / lot, Integer.MAX_VALUE, placeShop, argentProprietaire, partiel);
+        return d.ok() ? d.objets() : 0;
     }
 
     /**

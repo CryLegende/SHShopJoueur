@@ -130,7 +130,8 @@ public final class MenuObjet extends Menu {
         }
         if (shop.rachete()) {
             description.add(m.texte("menus.objet.shop-rachete", Map.of("lot", String.valueOf(shop.lot()), "prix", Prix.ecrire(shop.prixRachat()))));
-            if (c != null && (c.rachat().etat() == EtatShop.PLEIN || c.rachat().etat() == EtatShop.SANS_ARGENT)) {
+            if (c != null && (c.rachat().etat() == EtatShop.PLEIN || c.rachat().etat() == EtatShop.SANS_ARGENT
+                    || c.rachat().etat() == EtatShop.LIMITE)) {
                 description.add(m.texte("menus.objet.shop-plein", Map.of()));
             }
         }

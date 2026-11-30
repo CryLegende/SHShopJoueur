@@ -21,7 +21,7 @@ class EcritureEnAttenteTest {
 
     static DepotShops.InstantaneShop shop(long id, int lot) {
         return new DepotShops.InstantaneShop(id, new UUID(0, 1), new byte[]{1}, "i", lot, 100, -1, 1, false, false, false,
-                0, 0, 0);
+                0, 0, 0, -1);
     }
 
     static DepotShops.InstantaneStock stock(long id, int octet) {

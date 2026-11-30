@@ -14,7 +14,8 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import org.Cry_Legende.sHShopJoueur.objets.IndexObjets;
+import org.Cry_Legende.sHShopJoueur.objets.Recherche;
 import java.util.Map;
 import java.util.Optional;
 
@@ -78,33 +79,21 @@ public final class MenuChoixObjet extends Menu {
         this.plugin.dialogueTexte().ouvrir(joueur, lignes, m.texte("dialogues.recherche.champ", Map.of()),
                 m.texte("dialogues.recherche.bouton", Map.of()), m.texte("dialogues.recherche.annuler", Map.of()),
                 (qui, texte) -> {
-                    Material trouve = chercherMateriau(texte);
-                    if (trouve == null) {
+                    // français, anglais, identifiant ou objet SkyHand d'un shop ; exact : choisi, sinon ceux qui ressemblent
+                    Recherche.Resultat<ItemStack> r = IndexObjets.construire(this.plugin).chercher(texte, MAXIMUM_RESULTATS);
+                    if (r.exact() != null) {
+                        this.creation.objetChoisi(qui, this.bloc, this.niveau, r.exact().clone());
+                    } else if (!r.candidats().isEmpty()) {
+                        new MenuResultats(this.plugin, this.creation, qui, this.bloc, this.niveau, texte, r.candidats(), 0).ouvrir(qui);
+                    } else {
                         this.plugin.messages().envoyer(qui, "erreur.objet-introuvable", Map.of("saisie", texte));
                         this.creation.choisirObjet(qui, this.bloc, this.niveau);
-                        return;
                     }
-                    this.creation.objetChoisi(qui, this.bloc, this.niveau, ItemStack.of(trouve));
                 });
     }
 
-    /** Un objet du jeu par son nom (identifiant anglais, espaces acceptés) ; le premier qui contient le texte sinon. */
-    static Material chercherMateriau(String texte) {
-        if (texte == null || texte.isBlank()) {
-            return null;
-        }
-        String cle = texte.trim().toUpperCase(Locale.ROOT).replace(' ', '_');
-        Material exact = Material.matchMaterial(cle);
-        if (exact != null && exact.isItem() && !exact.isAir()) {
-            return exact;
-        }
-        for (Material materiau : Material.values()) {
-            if (!materiau.isLegacy() && materiau.isItem() && !materiau.isAir() && materiau.name().contains(cle)) {
-                return materiau;
-            }
-        }
-        return null;
-    }
+    /** Assez pour quatre pages de résultats ; au-delà, mieux vaut préciser. */
+    private static final int MAXIMUM_RESULTATS = 180;
 
     private static ItemStack bouton(Material materiau, Component nom, List<Component> description) {
         ItemStack objet = ItemStack.of(materiau);

@@ -9,10 +9,12 @@ import net.kyori.adventure.text.object.ObjectContents;
 import net.kyori.adventure.text.object.PlayerHeadObjectContents;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.Settings;
+import org.Cry_Legende.sHShopJoueur.boutique.Attente;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.CleChunk;
 import org.Cry_Legende.sHShopJoueur.boutique.EtatShop;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.echanges.CalculEchange;
 import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
 import org.Cry_Legende.sHShopJoueur.objets.FaitsObjet;
 import org.Cry_Legende.sHShopJoueur.objets.Icones;
@@ -91,6 +93,8 @@ public final class Etiquettes implements Listener {
     private final Set<Long> aRafraichir = ConcurrentHashMap.newKeySet();
     private static final int RAFRAICHIS_PAR_PASSE = 40;
     private final Map<UUID, Long> visees = new ConcurrentHashMap<>();
+    /** Étiquettes des Coffres boutique posés pas encore réglés, par place. */
+    private final Map<CleBloc, Vue> vuesAttente = new ConcurrentHashMap<>();
     private final Map<UUID, Solde> soldes = new ConcurrentHashMap<>();
     private Iterator<Shop> preparation = List.<Shop>of().iterator();
     private volatile boolean echecSignale;
@@ -162,7 +166,7 @@ public final class Etiquettes implements Listener {
     public boolean aVoir(long shopId) {
         Vue vue = this.vues.get(shopId);
         Composition.Contenu c = vue == null ? null : vue.contenu;
-        return c != null && (c.vente().etat() == EtatShop.RUPTURE || c.rachat().etat() == EtatShop.PLEIN
+        return c != null && (c.vente().etat() == EtatShop.RUPTURE || c.rachat().etat() == EtatShop.PLEIN || c.rachat().etat() == EtatShop.LIMITE
                 || c.rachat().etat() == EtatShop.SANS_ARGENT);
     }
 
@@ -174,6 +178,10 @@ public final class Etiquettes implements Listener {
     /** Toutes les étiquettes seront redessinées (rechargement des textes ou des assets). */
     public void toutRedessiner() {
         this.vues.keySet().forEach(this.aRedessiner::add);
+        // étiquettes des Coffres boutique pas encore réglés : refaites avec les nouveaux textes
+        for (CleBloc bloc : List.copyOf(this.vuesAttente.keySet())) {
+            this.plugin.coffresEnAttente().attente(bloc).ifPresent(this::afficherAttente);
+        }
     }
 
     @EventHandler
@@ -182,8 +190,26 @@ public final class Etiquettes implements Listener {
             return;
         }
         Player joueur = evenement.getPlayer();
-        Collection<Shop> shops = this.plugin.registre().dansChunk(new CleChunk(evenement.getWorld().getName(),
-                evenement.getChunk().getX(), evenement.getChunk().getZ()));
+        CleChunk cleChunk = new CleChunk(evenement.getWorld().getName(), evenement.getChunk().getX(), evenement.getChunk().getZ());
+        for (Attente attente : this.plugin.coffresEnAttente().dansChunk(cleChunk)) {
+            Vue vue = this.vuesAttente.get(attente.bloc());
+            if (vue != null && vue.apparition != null) {
+                envoyer(joueur, vue.apparition);
+            } else {
+                this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
+                    // un coffre cassé ou réglé pendant un arrêt : l'attente est oubliée
+                    if (!this.plugin.coffresEnAttente().toujoursLa(attente)) {
+                        return;
+                    }
+                    Vue construite = this.vuesAttente.containsKey(attente.bloc()) ? this.vuesAttente.get(attente.bloc())
+                            : construireAttente(attente);
+                    if (construite != null && joueur.isOnline()) {
+                        envoyer(joueur, construite.apparition);
+                    }
+                });
+            }
+        }
+        Collection<Shop> shops = this.plugin.registre().dansChunk(cleChunk);
         for (Shop shop : shops) {
             Vue vue = this.vues.get(shop.id());
             if (vue != null && vue.apparition != null) {
@@ -204,9 +230,15 @@ public final class Etiquettes implements Listener {
         if (this.paquets == null) {
             return;
         }
-        for (Shop shop : this.plugin.registre().dansChunk(new CleChunk(evenement.getWorld().getName(),
-                evenement.getChunk().getX(), evenement.getChunk().getZ()))) {
+        CleChunk cleChunk = new CleChunk(evenement.getWorld().getName(), evenement.getChunk().getX(), evenement.getChunk().getZ());
+        for (Shop shop : this.plugin.registre().dansChunk(cleChunk)) {
             Vue vue = this.vues.get(shop.id());
+            if (vue != null) {
+                envoyer(evenement.getPlayer(), vue.retrait);
+            }
+        }
+        for (Attente attente : this.plugin.coffresEnAttente().dansChunk(cleChunk)) {
+            Vue vue = this.vuesAttente.get(attente.bloc());
             if (vue != null) {
                 envoyer(evenement.getPlayer(), vue.retrait);
             }
@@ -257,7 +289,7 @@ public final class Etiquettes implements Listener {
                 } else if (!vue.texte.equals(avant)) {
                     for (Player joueur : spectateurs(shop)) {
                         Long vise = this.visees.get(joueur.getUniqueId());
-                        envoyer(joueur, vise != null && vise == id ? donneesVisee(shop, vue) : vue.donnees);
+                        envoyer(joueur, vise != null && vise == id ? donneesVisee(joueur, shop, vue) : vue.donnees);
                     }
                 }
             });
@@ -298,7 +330,7 @@ public final class Etiquettes implements Listener {
                 Vue vue = this.vues.get(maintenant);
                 if (shop.isPresent() && vue != null) {
                     this.visees.put(id, maintenant);
-                    envoyer(joueur, donneesVisee(shop.get(), vue));
+                    envoyer(joueur, donneesVisee(joueur, shop.get(), vue));
                 }
             }
         }
@@ -369,18 +401,34 @@ public final class Etiquettes implements Listener {
         }
     }
 
-    private Object donneesVisee(Shop shop, Vue vue) {
+    /**
+     * La visée de ce joueur : celle d'un client (stock si le shop vend, ce qu'il rachète encore), ou celle de qui gère le
+     * shop (propriétaire, membre de l'île qui a le droit d'ouvrir les coffres : stock sur capacité, limite de rachat).
+     */
+    private Object donneesVisee(Player joueur, Shop shop, Vue vue) {
         int lot;
         long vente;
         long rachat;
+        int limite;
+        int enStock;
+        int place;
+        ItemStack modele = ServiceEchanges.modele(shop);
         synchronized (shop) {
             lot = shop.lot();
             vente = shop.prixVente();
             rachat = shop.prixRachat();
+            limite = shop.limiteRachat();
+            Stock stock = this.plugin.stocks().stock(shop);
+            enStock = stock.compter(shop.identite());
+            place = stock.place(modele);
         }
-        int stock = this.plugin.stocks().stock(shop).compter(shop.identite());
-        Composition.Details details = new Composition.Details(this.plugin.noms().nom(shop.proprietaire()), stock,
-                lot > 1 && vente >= 0 ? Lots.prixAchat(vente, lot, 1) : -1, lot > 1 && rachat >= 0 ? Lots.prixRachat(rachat, lot, 1) : -1);
+        Composition.Role role = role(joueur, shop);
+        int rachats = rachat >= 0 ? CalculEchange.rachatsPossibles(shop, place, solde(shop.proprietaire()),
+                this.plugin.settings().ventesPartielles()) : -1;
+        Composition.Details details = new Composition.Details(this.plugin.noms().nom(shop.proprietaire()),
+                role == Composition.Role.CLIENT && vente < 0 ? -1 : enStock, enStock + place, rachats, limite,
+                lot > 1 && vente >= 0 ? Lots.prixAchat(vente, lot, 1) : -1, lot > 1 && rachat >= 0 ? Lots.prixRachat(rachat, lot, 1) : -1,
+                role);
         Component texte = Composition.visee(vue.contenu, details, this.plugin.textesEtiquettes());
         World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
         if (monde == null) {
@@ -388,6 +436,19 @@ public final class Etiquettes implements Listener {
         }
         // largeur doublée pour la visée ; jamais 200, la valeur par défaut du jeu, qui ne serait pas envoyée au client
         return this.paquets.donnees(entite(monde, vue.placement, texte, vue.echelle, vue.largeurLigne * 2 + 1), vue.id);
+    }
+
+    /** Propriétaire, membre de l'île qui gère le shop, ou client (le staff voit le shop comme un client). */
+    private Composition.Role role(Player joueur, Shop shop) {
+        if (joueur.getUniqueId().equals(shop.proprietaire())) {
+            return Composition.Role.PROPRIETAIRE;
+        }
+        World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+        if (monde != null && this.plugin.acces() != null
+                && this.plugin.acces().membreGerant(joueur, new Location(monde, shop.bloc().x(), shop.bloc().y(), shop.bloc().z()))) {
+            return Composition.Role.MEMBRE;
+        }
+        return Composition.Role.CLIENT;
     }
 
     private TextDisplay entite(World monde, Placement placement, Component texte, float echelle, int largeurLigne) {
@@ -479,14 +540,73 @@ public final class Etiquettes implements Listener {
     // ------------------------------------------------------------------ envoi
 
     private Collection<Player> spectateurs(Shop shop) {
-        World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+        return spectateurs(shop.bloc());
+    }
+
+    private Collection<Player> spectateurs(CleBloc bloc) {
+        World monde = this.plugin.getServer().getWorld(bloc.monde());
         if (monde == null) {
             return List.of();
         }
         try {
-            return monde.getPlayersSeeingChunk(shop.bloc().x() >> 4, shop.bloc().z() >> 4);
+            return monde.getPlayersSeeingChunk(bloc.x() >> 4, bloc.z() >> 4);
         } catch (RuntimeException e) {
             return List.of();
+        }
+    }
+
+    // ------------------------------------------------------------------ Coffres boutique pas encore réglés
+
+    /** Un Coffre boutique vient d'être posé : son étiquette (jauge, « Coffre boutique », quoi faire) apparaît. */
+    public void afficherAttente(Attente attente) {
+        if (this.paquets == null) {
+            return;
+        }
+        Vue vue = construireAttente(attente);
+        if (vue != null) {
+            for (Player joueur : spectateurs(attente.bloc())) {
+                envoyer(joueur, vue.apparition);
+            }
+        }
+    }
+
+    /** Le Coffre boutique est réglé (son étiquette de shop la remplace) ou cassé : son étiquette disparaît. */
+    public void retirerAttente(CleBloc bloc) {
+        Vue vue = this.vuesAttente.remove(bloc);
+        if (vue != null && this.paquets != null) {
+            for (Player joueur : spectateurs(bloc)) {
+                envoyer(joueur, vue.retrait);
+            }
+        }
+    }
+
+    private Vue construireAttente(Attente attente) {
+        try {
+            Settings settings = this.plugin.settings();
+            Component texte = Composition.attente(settings.niveau(attente.niveau()), settings.niveauMaximum(),
+                    this.plugin.textesEtiquettes());
+            Placement placement = Placement.de(attente.bloc(), null, attente.face());
+            World monde = this.plugin.getServer().getWorld(attente.bloc().monde());
+            if (monde == null) {
+                return null;
+            }
+            Vue ancienne = this.vuesAttente.get(attente.bloc());
+            float echelle = (float) settings.echelle();
+            TextDisplay entite = entite(monde, placement, texte, echelle, LARGEUR_SIMPLE + 4);
+            Vue vue = ancienne != null ? ancienne : new Vue(entite.getEntityId(), entite.getUniqueId());
+            vue.apparition = this.paquets.apparition(entite, vue.id, vue.uuid, placement.x(), placement.y(), placement.z(),
+                    placement.yaw(), 0f);
+            vue.donnees = this.paquets.donnees(entite, vue.id);
+            vue.retrait = this.paquets.retrait(vue.id);
+            vue.texte = texte;
+            vue.placement = placement;
+            vue.echelle = echelle;
+            vue.largeurLigne = LARGEUR_SIMPLE + 4;
+            this.vuesAttente.put(attente.bloc(), vue);
+            return vue;
+        } catch (RuntimeException e) {
+            this.plugin.getLogger().log(Level.WARNING, "Étiquette du Coffre boutique en " + attente.bloc() + " impossible à construire", e);
+            return null;
         }
     }
 

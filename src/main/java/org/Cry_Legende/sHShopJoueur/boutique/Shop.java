@@ -33,6 +33,8 @@ public final class Shop {
     private boolean pause;
     private boolean filtreEntree;
     private boolean sortieBas;
+    /** Objets que le shop rachète encore (-1 : sans limite), réglé par le propriétaire ; chaque rachat le fait baisser. */
+    private int limiteRachat = -1;
     private long modifieLe;
     private int stockConnu;
     private int placeConnue;
@@ -118,6 +120,29 @@ public final class Shop {
     public synchronized void mettreEnPause(boolean enPause) { this.pause = enPause; marquer(); }
     public synchronized void filtreEntree(boolean actif) { this.filtreEntree = actif; marquer(); }
     public synchronized void sortieBas(boolean active) { this.sortieBas = active; marquer(); }
+
+    /** Objets que le shop rachète encore, ou -1 sans limite. */
+    public synchronized int limiteRachat() { return this.limiteRachat; }
+
+    /** Nouvelle limite de rachat (-1 : sans limite). */
+    public synchronized void limiteRachat(int objets) {
+        int nouvelle = objets < 0 ? -1 : objets;
+        if (nouvelle != this.limiteRachat) {
+            this.limiteRachat = nouvelle;
+            marquer();
+        }
+    }
+
+    /** Un rachat de « objets » vient de passer : la limite baisse d'autant (rien sans limite). */
+    public synchronized void consommerRachat(int objets) {
+        if (this.limiteRachat >= 0 && objets > 0) {
+            this.limiteRachat = Math.max(0, this.limiteRachat - objets);
+            marquer();
+        }
+    }
+
+    /** Limite lue en base au chargement (sans marquer le shop à réécrire). */
+    public synchronized void limiteRachatChargee(int objets) { this.limiteRachat = objets < 0 ? -1 : objets; }
 
     /** Stock et place vus au dernier passage (liste des shops quand l'île n'est pas chargée). */
     public synchronized void connus(int stock, int place) {

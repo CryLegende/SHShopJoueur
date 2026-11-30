@@ -36,7 +36,11 @@ public final class ConfigMenu {
         Map<String, Map<String, Material>> objets = new HashMap<>();
         for (String bouton : boutons) {
             String cle = "boutons." + bouton;
-            ConfigurationSection section = c.getConfigurationSection(cle);
+            // un bouton ajouté depuis que le fichier du serveur a été écrit vient de la copie livrée (valeurs par défaut) :
+            // la section que Bukkit rend pour une clé seulement par défaut est vide, la copie est lue directement
+            ConfigurationSection section = c.isConfigurationSection(cle) && c.getConfigurationSection(cle).getKeys(false).size() > 0
+                    ? c.getConfigurationSection(cle)
+                    : c.getDefaultSection() != null ? c.getDefaultSection().getConfigurationSection(cle) : null;
             if (section == null) {
                 throw new IllegalArgumentException(cle + " : bouton absent");
             }

@@ -69,6 +69,20 @@ class ConfigMenuTest {
         assertTrue(e.getMessage().startsWith("boutons.fermer"), e.getMessage());
     }
 
+    /**
+     * Un fichier du serveur écrit avant l'ajout d'un bouton (« Limite de rachat ») : le bouton vient de la copie livrée
+     * avec le plugin, le menu s'ouvre et le plugin ne s'arrête pas.
+     */
+    @Test
+    void unBoutonAjouteDepuisVientDeLaCopieLivree() throws Exception {
+        YamlConfiguration ancien = livre();
+        ancien.set("boutons.limite-rachat", null);
+        ancien.setDefaults(livre());
+        ConfigMenu c = ConfigMenu.lire(ancien, MenuMonShop.BOUTONS);
+        assertEquals(13, c.caseDe("limite-rachat"));
+        assertEquals(Material.HOPPER, c.objet("limite-rachat", "objet"));
+    }
+
     @Test
     void deuxBoutonsSurLaMemeCaseSontRefuses() throws Exception {
         YamlConfiguration y = livre();
