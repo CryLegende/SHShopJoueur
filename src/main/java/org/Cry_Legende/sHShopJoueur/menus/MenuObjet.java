@@ -149,7 +149,7 @@ public final class MenuObjet extends Menu {
             description.add(m.texte("menus.objet.shop-clic-ile", Map.of()));
         }
         ItemStack icone = ServiceEchanges.modele(shop);
-        icone.setAmount(Math.max(1, Math.min(shop.lot(), icone.getMaxStackSize())));
+        icone.setAmount(1);
         org.bukkit.inventory.meta.ItemMeta meta = icone.getItemMeta();
         nommer(meta, m.texte("menus.objet.shop-nom", Map.of("proprietaire", this.plugin.noms().nom(shop.proprietaire()))));
         meta.lore(description);
@@ -174,19 +174,13 @@ public final class MenuObjet extends Menu {
             pause = shop.enPause();
         }
         if (vente >= 0) {
-            lignes.add(m.texte("menus.objet.shop-vend", Map.of("lot", String.valueOf(lot), "prix", Prix.ecrire(vente))));
-            if (lot > 1) {
-                lignes.add(m.texte("menus.objet.shop-unitaire", Map.of("unitaire", Prix.ecrire(Lots.prixAchat(vente, lot, 1)))));
-            }
+            lignes.add(m.texte("menus.objet.shop-vend", Map.of("prix", Prix.ecrire(Lots.prixAchat(vente, lot, 1)))));
             if (!pause && c != null && c.vente().etat() == EtatShop.RUPTURE) {
                 lignes.add(m.texte("menus.objet.shop-rupture", Map.of()));
             }
         }
         if (rachat >= 0) {
-            lignes.add(m.texte("menus.objet.shop-rachete", Map.of("lot", String.valueOf(lot), "prix", Prix.ecrire(rachat))));
-            if (lot > 1) {
-                lignes.add(m.texte("menus.objet.shop-unitaire", Map.of("unitaire", Prix.ecrire(Lots.prixRachat(rachat, lot, 1)))));
-            }
+            lignes.add(m.texte("menus.objet.shop-rachete", Map.of("prix", Prix.ecrire(Lots.prixRachat(rachat, lot, 1)))));
             if (!pause && c != null && (c.rachat().etat() == EtatShop.PLEIN || c.rachat().etat() == EtatShop.SANS_ARGENT
                     || c.rachat().etat() == EtatShop.LIMITE)) {
                 lignes.add(m.texte("menus.objet.shop-plein", Map.of()));

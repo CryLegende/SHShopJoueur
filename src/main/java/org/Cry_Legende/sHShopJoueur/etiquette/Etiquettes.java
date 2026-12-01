@@ -459,8 +459,7 @@ public final class Etiquettes implements Listener {
             capacite = stock.capacite();
         }
         Composition.Role role = role(joueur, shop);
-        CalculEchange.Rachats possibles = rachat >= 0 ? CalculEchange.rachats(shop, place, solde(shop.proprietaire()),
-                this.plugin.settings().ventesPartielles()) : null;
+        CalculEchange.Rachats possibles = rachat >= 0 ? CalculEchange.rachats(shop, place, solde(shop.proprietaire())) : null;
         int rachats = possibles == null ? -1 : possibles.objets();
         String cause = possibles == null ? null : switch (possibles.cause()) {
             case LIMITE -> "limite";
@@ -469,8 +468,7 @@ public final class Etiquettes implements Listener {
         };
         Composition.Details details = new Composition.Details(this.plugin.noms().nom(shop.proprietaire()),
                 role == Composition.Role.CLIENT && vente < 0 ? -1 : enStock, capacite, rachats, limite,
-                lot > 1 && vente >= 0 ? Lots.prixAchat(vente, lot, 1) : -1, lot > 1 && rachat >= 0 ? Lots.prixRachat(rachat, lot, 1) : -1,
-                role, cause, lot, vente >= 0, rachat >= 0, accroupi);
+                -1, -1, role, cause, 1, vente >= 0, rachat >= 0, accroupi);
         Component texte = Composition.visee(vue.contenu, details, this.plugin.textesEtiquettes(),
                 voitLaJauge(joueur, shop.bloc(), shop.proprietaire()));
         World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
@@ -554,10 +552,11 @@ public final class Etiquettes implements Listener {
         }
         ItemStack modele = ServiceEchanges.modele(shop);
         Stock stock = this.plugin.stocks().stock(shop);
-        boolean partiel = settings.ventesPartielles();
-        Composition.Cote coteVente = new Composition.Cote(EtatShop.vente(shop, stock.compter(shop.identite()), partiel), vente);
+        // les prix à l'unité : tout s'échange à l'unité (un shop repris d'une pancarte garde son prix exact au prorata)
+        Composition.Cote coteVente = new Composition.Cote(EtatShop.vente(shop, stock.compter(shop.identite())),
+                vente >= 0 ? Lots.prixAchat(vente, lot, 1) : vente);
         Composition.Cote coteRachat = rachat >= 0
-                ? new Composition.Cote(EtatShop.rachat(shop, stock.place(), solde(shop.proprietaire()), partiel), rachat)
+                ? new Composition.Cote(EtatShop.rachat(shop, stock.place(), solde(shop.proprietaire())), Lots.prixRachat(rachat, lot, 1))
                 : new Composition.Cote(EtatShop.ABSENT, -1);
         return new Composition.Contenu(settings.niveau(niveau), settings.niveauMaximum(),
                 icone(this.plugin.lecteur().faits(modele), modele), List.of(), coteVente, coteRachat);
@@ -568,10 +567,6 @@ public final class Etiquettes implements Listener {
         FaitsObjet faits = this.plugin.lecteur().faits(modele);
         Identite identite = this.plugin.lecteur().identite(modele);
         List<Segment> nom = new ArrayList<>(NomUtile.de(faits, this.plugin.nomsFrancais(), identite.famille() != null));
-        int lot = shop.lot();
-        if (lot > 1) {
-            nom.add(new Segment(" ×" + lot, "white", false));
-        }
         return nom;
     }
 

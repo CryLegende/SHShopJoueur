@@ -17,10 +17,11 @@ import java.util.Map;
  * Vue figée de config.yml. Reconstruite à chaque rechargement ; une valeur incohérente lève une
  * IllegalArgumentException dont le message dit quelle clé corriger (l'ancienne vue reste alors en place).
  */
-public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, boolean ventesPartielles,
+public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
                        long confirmationCentimes, boolean rachatPlafonne, PrixCoffre prixCoffre, List<Niveau> niveaux,
                        int etiquettesDistance, double echelle, double echelleDouble, double echelleMinimum,
-                       int lignesNom, int fondVisee, int ecritureSecondes, int balayageTicks, Sons sons, java.util.Set<String> standBlocs) {
+                       int lignesNom, int fondVisee, int ecritureSecondes, int balayageTicks, Sons sons, java.util.Set<String> standBlocs,
+                       java.util.Set<String> standPancartes) {
 
     /** Un son de la charte SkyHand ; sans nom, il est coupé. */
     public record Son(Key cle, float volume, float hauteur) {
@@ -83,7 +84,6 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
         }
         return new Settings(texte(c, "serveur"), base,
                 centimes(c, "prix.maximum"),
-                c.getBoolean("prix.ventes-partielles"),
                 centimes(c, "prix.confirmation-au-dela"),
                 c.getBoolean("prix.rachat-plafonne"),
                 prixCoffre(c),
@@ -97,22 +97,22 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes, bo
                 positif(c, "ecriture.secondes"),
                 positif(c, "entonnoirs.balayage-ticks"),
                 new Sons(son(c, "validation"), son(c, "refus"), son(c, "clic"), son(c, "navigation")),
-                standBlocs(c));
+                standBlocs(c, "stand.blocs"), standBlocs(c, "stand.pancartes"));
     }
 
-    /** Blocs du stand : « monde, x, y, z » (espaces facultatives). */
-    private static java.util.Set<String> standBlocs(ConfigurationSection c) {
+    /** Blocs du stand ou ses pancartes : « monde, x, y, z » (espaces facultatives). */
+    private static java.util.Set<String> standBlocs(ConfigurationSection c, String cle) {
         java.util.Set<String> blocs = new java.util.HashSet<>();
-        for (String bloc : c.getStringList("stand.blocs")) {
+        for (String bloc : c.getStringList(cle)) {
             String[] m = bloc.split(",");
             if (m.length != 4) {
-                throw new IllegalArgumentException("stand.blocs : « monde, x, y, z » attendu, « " + bloc + " » lu");
+                throw new IllegalArgumentException(cle + " : « monde, x, y, z » attendu, « " + bloc + " » lu");
             }
             try {
                 blocs.add(m[0].trim() + "," + Integer.parseInt(m[1].trim()) + "," + Integer.parseInt(m[2].trim()) + ","
                         + Integer.parseInt(m[3].trim()));
             } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("stand.blocs : coordonnées entières attendues, « " + bloc + " » lu");
+                throw new IllegalArgumentException(cle + " : coordonnées entières attendues, « " + bloc + " » lu");
             }
         }
         return java.util.Set.copyOf(blocs);

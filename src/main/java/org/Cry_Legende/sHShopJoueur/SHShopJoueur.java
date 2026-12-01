@@ -404,7 +404,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.ecrivain.demarrer(this.settings.ecritureSecondes());
         this.economie = Economie.depuis(getServer());
         this.echanges = new ServiceEchanges(this.economie, this.stocks, this.lecteur, this.journal, this.noms,
-                this.settings.serveur(), () -> this.settings.ventesPartielles(), this::nomObjet, getLogger());
+                this.settings.serveur(), this::nomObjet, getLogger());
         getServer().getPluginManager().registerEvents(this, this);
         this.commandeAdmin = new CommandeAdmin(this);
         getCommand("shshopjoueur").setExecutor(this.commandeAdmin);
@@ -467,6 +467,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.teleportation = new org.Cry_Legende.sHShopJoueur.annuaire.Teleportation(this);
         this.stand = new org.Cry_Legende.sHShopJoueur.annuaire.Stand(this);
         getServer().getPluginManager().registerEvents(this.stand, this);
+        // les pancartes du stand dans les chunks déjà chargés (les autres à leur chargement)
+        getServer().getScheduler().runTask(this, () -> this.stand.ecrirePancartes());
         getCommand("shopsjoueurs").setExecutor((expediteur, commande, etiquette, arguments) -> {
             if (!(expediteur instanceof org.bukkit.entity.Player joueur)) {
                 this.messages.envoyer(expediteur, "erreur.console");
@@ -840,6 +842,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.configReserve = nouvelleReserve;
         this.configAnnuaire = nouvelAnnuaire;
         this.categories = nouvellesCategories;
+        if (this.stand != null) {
+            // textes ou pancartes du stand changés par /shsj reload
+            getServer().getScheduler().runTask(this, () -> this.stand.ecrirePancartes());
+        }
         if (this.annuaire != null) {
             this.annuaire.oublierNoms();
         }

@@ -63,14 +63,13 @@ public final class ServiceEchanges {
     private final Journal journal;
     private final Noms noms;
     private final String serveur;
-    private final BooleanSupplier ventesPartielles;
     private final java.util.function.Function<Shop, String> nomObjet;
     private final Logger logger;
     private final List<Ecouteur> ecouteurs = new CopyOnWriteArrayList<>();
     private volatile boolean pause;
 
     public ServiceEchanges(Economie economie, Stocks stocks, LecteurObjet lecteur, Journal journal, Noms noms,
-                           String serveur, BooleanSupplier ventesPartielles, java.util.function.Function<Shop, String> nomObjet,
+                           String serveur, java.util.function.Function<Shop, String> nomObjet,
                            Logger logger) {
         this.economie = economie;
         this.stocks = stocks;
@@ -78,7 +77,6 @@ public final class ServiceEchanges {
         this.journal = journal;
         this.noms = noms;
         this.serveur = serveur;
-        this.ventesPartielles = ventesPartielles;
         this.nomObjet = nomObjet;
         this.logger = logger;
     }
@@ -98,7 +96,7 @@ public final class ServiceEchanges {
 
     /** Ce qui limite les échanges d'un client avec un shop à cet instant (boutons du menu). */
     public record Entrees(int stock, int placeClient, long soldeClient, int objetsClient, int placeShop,
-                          long soldeProprietaire, boolean partiel) {
+                          long soldeProprietaire) {
     }
 
     /** Raison qui empêche tout échange de ce client avec ce shop, ou null s'il peut essayer. */
@@ -131,12 +129,12 @@ public final class ServiceEchanges {
             return new Entrees(total(objetsDuStock), Piles.combienRentrent(cases(client.getInventory()), objetsDuStock),
                     // la réserve compte à l'unité : tout ce qui tient dans sa place rentre, quelle que soit la variante
                     this.economie.solde(client), total(objetsDuClient), Math.min(total(objetsDuClient), stock.place()),
-                    soldeProprietaire, this.ventesPartielles.getAsBoolean());
+                    soldeProprietaire);
         }
     }
 
-    /** Le client achète « lots » lots au shop. */
-    public Resultat acheter(Player client, Shop shop, int lots, Vu vu) {
+    /** Le client achète « objets » objets au shop (tout s'échange à l'unité). */
+    public Resultat acheter(Player client, Shop shop, int objets, Vu vu) {
         FilPrincipal.verifier("Un achat");
         if (this.pause) {
             return Resultat.refus(Raison.EN_PAUSE);
@@ -163,8 +161,7 @@ public final class ServiceEchanges {
                 // jamais plus que ce que le bouton montrait
                 placeClient = Math.min(placeClient, vu.objetsMax());
             }
-            CalculEchange.Decision d = CalculEchange.achat(shop, lots, stockObjets, placeClient,
-                    this.economie.solde(client), this.ventesPartielles.getAsBoolean());
+            CalculEchange.Decision d = CalculEchange.achatObjets(shop, objets, stockObjets, placeClient, this.economie.solde(client));
             if (!d.ok()) {
                 return Resultat.refus(d.raison());
             }
@@ -195,8 +192,8 @@ public final class ServiceEchanges {
         }
     }
 
-    /** Le client vend « lots » lots au shop. */
-    public Resultat vendre(Player client, Shop shop, int lots, Vu vu) {
+    /** Le client vend « objets » objets au shop (tout s'échange à l'unité). */
+    public Resultat vendre(Player client, Shop shop, int objets, Vu vu) {
         FilPrincipal.verifier("Une vente");
         if (this.pause) {
             return Resultat.refus(Raison.EN_PAUSE);
@@ -224,8 +221,7 @@ public final class ServiceEchanges {
                 objetsClient = Math.min(objetsClient, vu.objetsMax());
             }
             int placeShop = Math.min(total(objetsDuClient), stock.place());
-            CalculEchange.Decision d = CalculEchange.vente(shop, lots, objetsClient, placeShop,
-                    this.economie.solde(proprietaire), this.ventesPartielles.getAsBoolean());
+            CalculEchange.Decision d = CalculEchange.venteObjets(shop, objets, objetsClient, placeShop, this.economie.solde(proprietaire));
             if (!d.ok()) {
                 return Resultat.refus(d.raison());
             }

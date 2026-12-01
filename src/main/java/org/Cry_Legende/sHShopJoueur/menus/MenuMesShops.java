@@ -129,6 +129,6 @@ public final class MenuMesShops extends Menu {
         description.add(Component.empty());
         description.add(m.texte("menus.mes-shops.shop-clic", Map.of()));
         ItemStack modele = ServiceEchanges.modele(shop);
-        return vitrine(modele, this.plugin.annuaire().nom(shop.identite(), modele), description, shop.lot());
+        return vitrine(modele, this.plugin.annuaire().nom(shop.identite(), modele), description, 1);
     }
 }

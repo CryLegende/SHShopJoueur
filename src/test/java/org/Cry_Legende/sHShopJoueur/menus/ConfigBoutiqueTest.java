@@ -28,7 +28,10 @@ class ConfigBoutiqueTest {
         assertEquals(13, c.caseObjet());
         assertEquals(List.of(12, 11, 10, 9), c.acheter().cases());
         assertEquals(List.of(14, 15, 16, 17), c.vendre().cases());
-        assertEquals(List.of(1, 5, 10), c.acheter().lots());
+        // à l'unité : 1, 64, un nombre précis tapé (bouton panneau), puis tout
+        assertEquals(List.of(1, 64), c.acheter().quantites());
+        assertEquals(List.of(1, 64), c.vendre().quantites());
+        assertEquals(Material.OAK_SIGN, c.acheter().objetNombre());
         assertEquals(Material.LIME_CONCRETE, c.acheter().objet());
     }
 

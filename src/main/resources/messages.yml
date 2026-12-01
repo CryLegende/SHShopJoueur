@@ -150,6 +150,7 @@ erreur:
   reserve-vide: "&7La réserve est &cvide&7."
   rien-a-deposer: "&7Vous n'avez pas de &c{objet} &7sur vous."
   reserve-nombre-invalide: "&c« {texte} » &7n'est pas un nombre d'objets (exemple : 64, 500 ou 2k)."
+  boutique-nombre-invalide: "&c« {texte} » &7n'est pas un nombre d'objets (exemple : 1, 64 ou 2k)."
 
 textes:
   console-pret: "SHShopJoueur prêt (base : {base}, économie : {economie}, shops : {shops})"
@@ -193,12 +194,25 @@ menus:
   boutique:
     titre: "&8Shop de {proprietaire}"
     infos-nom: "&fShop de {proprietaire}"
-    infos-vend: "&7Vend &f{lot} {objet} &7pour &a{prix} SHCoins"
-    infos-rachete: "&7Rachète &f{lot} {objet} &7pour &b{prix} SHCoins"
-    infos-unitaire: "&8  soit {unitaire} SHCoins l'unité"
+    # Tout s'échange à l'unité : prix d'un objet, le client choisit sa quantité
+    infos-vend: "&7Vend &f{objet} &7à &a{prix} SHC &7l'unité"
+    infos-rachete: "&7Rachète &f{objet} &7à &b{prix} SHC &7l'unité"
     infos-stock: "&7En stock &f{stock}"
     infos-possedes: "&7Sur vous &f{possedes}"
-    infos-accroupi: "&8Accroupi, clic droit achète un lot et clic gauche en vend un"
+    infos-accroupi: "&8Accroupi, clic droit en achète 1 et clic gauche en vend 1"
+    # Bouton « nombre précis » : le client tape combien d'objets
+    acheter-nombre-nom: "&aAcheter un nombre précis"
+    acheter-nombre-description:
+      - ""
+      - " &8• &7Prix &a{prix} SHC &7l'unité"
+      - ""
+      - "&7&o(( &e&oCliquez pour taper le nombre &7&o))"
+    vendre-nombre-nom: "&bVendre un nombre précis"
+    vendre-nombre-description:
+      - ""
+      - " &8• &7Prix &b{prix} SHC &7l'unité"
+      - ""
+      - "&7&o(( &e&oCliquez pour taper le nombre &7&o))"
     acheter-nom: "&aAcheter {objets}"
     acheter-tout-nom: "&aTout acheter"
     vendre-nom: "&bVendre {objets}"
@@ -271,9 +285,8 @@ menus:
   objet:
     titre: "&8Les shops de cet objet"
     shop-nom: "&fShop de {proprietaire}"
-    shop-vend: "&7Vend &f{lot} &7pour &a{prix} SHCoins"
-    shop-rachete: "&7Rachète &f{lot} &7pour &b{prix} SHCoins"
-    shop-unitaire: "&8  soit {unitaire} SHC l'unité"
+    shop-vend: "&7Vend à &a{prix} SHC &7l'unité"
+    shop-rachete: "&7Rachète à &b{prix} SHC &7l'unité"
     shop-rupture: "&cRupture de stock"
     shop-plein: "&6Ne rachète plus pour l'instant"
     shop-pause: "&7En pause"
@@ -436,6 +449,12 @@ menus:
     gratuit: "gratuit"
     question: "&fObtenir un Coffre boutique pour &e{prix} &f?"
     oui: "&a&lObtenir"
+    # Les 4 lignes écrites sur les pancartes du stand (stand.pancartes de config.yml)
+    pancarte:
+      - "&6Coffre boutique"
+      - "{prix}"
+      - "Clic droit"
+      - "sur ce coffre"
   mon-shop:
     titre: "&8Mon shop"
     infos-nom: "&f{objet}"
@@ -599,9 +618,8 @@ dialogues:
     mode-choisi-rachete: "&7Ce shop &brachète &7aux joueurs."
     mode-choisi-les-deux: "&7Ce shop &avend &7et &brachète&7."
     bouton-changer-mode: "&e&lChanger"
-    champ-lot: "Nombre d'objets par lot"
-    champ-vente: "Prix de vente du lot (SHCoins)"
-    champ-rachat: "Prix de rachat du lot (SHCoins)"
+    champ-vente: "Prix de vente d'un objet (SHC)"
+    champ-rachat: "Prix de rachat d'un objet (SHC)"
     bouton-ouvrir: "&a&lOuvrir mon shop"
     bouton-enregistrer: "&a&lEnregistrer"
     bouton-annuler: "&c&lAnnuler"
@@ -632,6 +650,19 @@ dialogues:
       - "&7Tapez son nom en français ou en anglais, son identifiant ou le nom d'un objet SkyHand, par exemple « diamant », « oak log » ou « coffre collecteur »."
     champ: "Nom de l'objet"
     bouton: "&a&lChercher"
+    annuler: "&c&lAnnuler"
+  # « Nombre précis » du menu d'un shop
+  boutique-nombre:
+    achat:
+      - "&7&l« &6&lSkyHand &8&l»"
+      - "&fAcheter un nombre précis"
+      - "&7Combien de &f{objet} &7voulez-vous acheter ? Par exemple 1, 32, 64 ou 2k."
+    vente:
+      - "&7&l« &6&lSkyHand &8&l»"
+      - "&fVendre un nombre précis"
+      - "&7Combien de &f{objet} &7voulez-vous vendre ? Par exemple 1, 32, 64 ou 2k."
+    champ: "Nombre d'objets"
+    bouton: "&a&lValider"
     annuler: "&c&lAnnuler"
   reserve-nombre:
     lignes:

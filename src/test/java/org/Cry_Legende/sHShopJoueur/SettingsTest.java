@@ -37,6 +37,18 @@ class SettingsTest {
         assertTrue(e.getMessage().startsWith("sons.clic.son"), e.getMessage());
     }
 
+    /** Les pancartes du stand : même format que ses blocs, une valeur fausse nomme sa clé. */
+    @Test
+    void pancartesDuStand() throws Exception {
+        YamlConfiguration c = livre();
+        assertTrue(Settings.lire(c).standPancartes().isEmpty());
+        c.set("stand.pancartes", java.util.List.of("spawn, -52, -13, -6"));
+        assertEquals(java.util.Set.of("spawn,-52,-13,-6"), Settings.lire(c).standPancartes());
+        c.set("stand.pancartes", java.util.List.of("spawn, -52, -13"));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Settings.lire(c));
+        assertTrue(e.getMessage().startsWith("stand.pancartes"), e.getMessage());
+    }
+
     /** Le fond gris de la visée : opacité puis rouge, vert, bleu ; une valeur fausse nomme la clé. */
     @Test
     void fondDeLaViseeEnHexadecimal() throws Exception {
@@ -86,7 +98,6 @@ class SettingsTest {
         assertEquals(32, s.etiquettesDistance());
         assertEquals(100_000_000_000_000L, s.prixMaxCentimes());
         assertEquals(10_000_000L, s.confirmationCentimes());
-        assertTrue(s.ventesPartielles());
         assertTrue(s.rachatPlafonne());
         assertEquals(2, s.ecritureSecondes());
         assertEquals(40, s.balayageTicks());

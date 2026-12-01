@@ -9,8 +9,11 @@ import java.util.List;
 public record ConfigBoutique(int lignes, Material fond, int caseInfos, Material objetInfos, int caseObjet, Cote acheter,
                              Cote vendre, Material impossible, Material impossibleTout) {
 
-    /** Un côté du menu : 3 boutons de lots puis le bouton « tout ». */
-    public record Cote(List<Integer> cases, List<Integer> lots, Material objet, Material objetTout) {
+    /**
+     * Un côté du menu, de la case la plus proche de l'objet à la plus loin : deux quantités fixes (objets), un nombre
+     * précis tapé dans une fenêtre, puis tout.
+     */
+    public record Cote(List<Integer> cases, List<Integer> quantites, Material objet, Material objetNombre, Material objetTout) {
     }
 
     public static ConfigBoutique lire(ConfigurationSection c) {
@@ -25,19 +28,20 @@ public record ConfigBoutique(int lignes, Material fond, int caseInfos, Material 
 
     private static Cote cote(ConfigurationSection c, String cle, int lignes) {
         List<Integer> cases = c.getIntegerList(cle + ".cases");
-        List<Integer> lots = c.getIntegerList(cle + ".lots");
+        List<Integer> quantites = c.getIntegerList(cle + ".quantites");
         if (cases.size() != 4) {
-            throw new IllegalArgumentException(cle + ".cases : 4 cases attendues (1 lot, 5 lots, 10 lots, tout)");
+            throw new IllegalArgumentException(cle + ".cases : 4 cases attendues (deux quantités, un nombre précis, tout)");
         }
-        if (lots.size() != 3 || lots.stream().anyMatch(n -> n <= 0)) {
-            throw new IllegalArgumentException(cle + ".lots : 3 nombres de lots plus grands que 0 attendus");
+        if (quantites.size() != 2 || quantites.stream().anyMatch(n -> n <= 0)) {
+            throw new IllegalArgumentException(cle + ".quantites : 2 nombres d'objets plus grands que 0 attendus");
         }
         for (int caseMenu : cases) {
             if (caseMenu < 0 || caseMenu >= lignes * 9) {
                 throw new IllegalArgumentException(cle + ".cases : la case " + caseMenu + " sort du menu");
             }
         }
-        return new Cote(List.copyOf(cases), List.copyOf(lots), materiau(c, cle + ".objet"), materiau(c, cle + ".objet-tout"));
+        return new Cote(List.copyOf(cases), List.copyOf(quantites), materiau(c, cle + ".objet"), materiau(c, cle + ".objet-nombre"),
+                materiau(c, cle + ".objet-tout"));
     }
 
     private static int caseMenu(ConfigurationSection c, String cle, int lignes) {

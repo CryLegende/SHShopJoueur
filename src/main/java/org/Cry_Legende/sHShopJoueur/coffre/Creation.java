@@ -9,6 +9,7 @@ import org.Cry_Legende.sHShopJoueur.dialogues.DialogueCreation;
 import org.Cry_Legende.sHShopJoueur.menus.MenuChoixObjet;
 import org.Cry_Legende.sHShopJoueur.objets.Identite;
 import org.Cry_Legende.sHShopJoueur.objets.RegleFamille;
+import org.Cry_Legende.sHShopJoueur.prix.Lots;
 import org.Cry_Legende.sHShopJoueur.prix.Prix;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -133,9 +134,12 @@ public final class Creation {
         }
         SaisieCreation.Mode mode = vente >= 0 && rachat >= 0 ? SaisieCreation.Mode.LES_DEUX
                 : vente >= 0 ? SaisieCreation.Mode.VEND : SaisieCreation.Mode.RACHETE;
+        // tout s'échange à l'unité : le prix montré est celui d'un objet (un shop repris d'une pancarte « 64 pour 1 000 »
+        // montre 15,63 et passe à l'unité s'il l'enregistre)
         DialogueCreation.Valeurs valeurs = memeObjet
-                ? new DialogueCreation.Valeurs(mode, String.valueOf(lot), vente >= 0 ? Prix.ecrire(vente) : "", rachat >= 0 ? Prix.ecrire(rachat) : "")
-                : new DialogueCreation.Valeurs(mode, String.valueOf(Math.min(lot, lotMaximum(shop.niveau(), modele))), "", "");
+                ? new DialogueCreation.Valeurs(mode, "1", vente >= 0 ? Prix.ecrire(Lots.prixAchat(vente, lot, 1)) : "",
+                        rachat >= 0 ? Prix.ecrire(Lots.prixRachat(rachat, lot, 1)) : "")
+                : new DialogueCreation.Valeurs(mode, "1", "", "");
         this.dialogue.ouvrir(joueur, () -> {
             List<Component> lignes = new ArrayList<>(corps(modele, identite));
             if (!memeObjet && stock > 0) {
@@ -276,8 +280,8 @@ public final class Creation {
         }
         SaisieCreation.Mode mode = vente >= 0 && rachat >= 0 ? SaisieCreation.Mode.LES_DEUX
                 : vente >= 0 ? SaisieCreation.Mode.VEND : SaisieCreation.Mode.RACHETE;
-        DialogueCreation.Valeurs valeurs = new DialogueCreation.Valeurs(mode, String.valueOf(lot),
-                vente >= 0 ? Prix.ecrire(vente) : "", rachat >= 0 ? Prix.ecrire(rachat) : "");
+        DialogueCreation.Valeurs valeurs = new DialogueCreation.Valeurs(mode, "1",
+                vente >= 0 ? Prix.ecrire(Lots.prixAchat(vente, lot, 1)) : "", rachat >= 0 ? Prix.ecrire(Lots.prixRachat(rachat, lot, 1)) : "");
         this.dialogue.ouvrir(joueur, () -> corps(modele, identite), valeurs, true, (qui, m, l, v, r) -> {
             SaisieCreation.Resultat resultat = SaisieCreation.valider(m, l, v, r, lotMaximum(shop.niveau(), modele),
                     this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne());

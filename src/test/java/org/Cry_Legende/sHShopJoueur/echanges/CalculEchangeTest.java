@@ -22,6 +22,54 @@ class CalculEchangeTest {
                 64, 100_000, 50_000, 3, false, false, false, Shop.Type.JOUEUR, 0, 0);
     }
 
+    /**
+     * Tout s'échange à l'unité : le client demande un nombre d'objets, le prix suit le prix du shop au prorata (un shop
+     * repris d'une pancarte « 64 pour 1 000 » garde son prix exact : 64 objets coûtent 1 000, 1 objet 15,63).
+     */
+    @Test
+    void achatALUnite() {
+        CalculEchange.Decision un = CalculEchange.achatObjets(terre(), 1, 1000, 1000, ILLIMITE);
+        assertTrue(un.ok());
+        assertEquals(1, un.objets());
+        assertEquals(1_563, un.prix());
+        CalculEchange.Decision pile = CalculEchange.achatObjets(terre(), 64, 1000, 1000, ILLIMITE);
+        assertEquals(64, pile.objets());
+        assertEquals(100_000, pile.prix());
+        CalculEchange.Decision sept = CalculEchange.achatObjets(terre(), 7, 1000, 1000, ILLIMITE);
+        assertEquals(7, sept.objets());
+        assertEquals(10_938, sept.prix());
+    }
+
+    @Test
+    void achatALUniteLimiteParLeStockLaPlaceEtLArgent() {
+        assertEquals(10, CalculEchange.achatObjets(terre(), 64, 10, 1000, ILLIMITE).objets());
+        assertEquals(32, CalculEchange.achatObjets(terre(), 64, 1000, 32, ILLIMITE).objets());
+        assertEquals(6, CalculEchange.achatObjets(terre(), 64, 1000, 1000, 10_000).objets());
+        assertEquals(Raison.RUPTURE, CalculEchange.achatObjets(terre(), 1, 0, 1000, ILLIMITE).raison());
+        assertEquals(Raison.ARGENT_CLIENT, CalculEchange.achatObjets(terre(), 1, 1000, 1000, 1_000).raison());
+        assertEquals(Raison.QUANTITE_INVALIDE, CalculEchange.achatObjets(terre(), 0, 1000, 1000, ILLIMITE).raison());
+    }
+
+    @Test
+    void venteALUnite() {
+        CalculEchange.Decision un = CalculEchange.venteObjets(terre(), 1, 200, 1000, ILLIMITE);
+        assertTrue(un.ok());
+        assertEquals(1, un.objets());
+        assertEquals(781, un.prix());
+        CalculEchange.Decision pile = CalculEchange.venteObjets(terre(), 64, 200, 1000, ILLIMITE);
+        assertEquals(64, pile.objets());
+        assertEquals(50_000, pile.prix());
+        assertEquals(20, CalculEchange.venteObjets(terre(), 64, 200, 20, ILLIMITE).objets());
+        assertEquals(Raison.OBJETS_MANQUANTS, CalculEchange.venteObjets(terre(), 1, 0, 1000, ILLIMITE).raison());
+    }
+
+    /** Ce que le shop rachète encore se compte à l'unité, quel que soit le lot repris de la pancarte. */
+    @Test
+    void rachatsPossiblesALUnite() {
+        assertEquals(20, CalculEchange.rachatsPossibles(terre(), 20, ILLIMITE));
+        assertEquals(12, CalculEchange.rachatsPossibles(terre(), 1000, 10_000));
+    }
+
     @Test
     void achatDUnLotComplet() {
         CalculEchange.Decision d = CalculEchange.achat(terre(), 1, 1000, 1000, ILLIMITE, true);
@@ -230,17 +278,17 @@ class CalculEchangeTest {
     @Test
     void cequiResteARacheter() {
         Shop shop = terre();
-        assertEquals(1000, CalculEchange.rachatsPossibles(shop, 1000, ILLIMITE, true));
+        assertEquals(1000, CalculEchange.rachatsPossibles(shop, 1000, ILLIMITE));
         shop.limiteRachat(100);
-        assertEquals(100, CalculEchange.rachatsPossibles(shop, 1000, ILLIMITE, true));
-        assertEquals(40, CalculEchange.rachatsPossibles(shop, 40, ILLIMITE, true));
+        assertEquals(100, CalculEchange.rachatsPossibles(shop, 1000, ILLIMITE));
+        assertEquals(40, CalculEchange.rachatsPossibles(shop, 40, ILLIMITE));
         // 500 SHCoins le lot de 64 : 2 000 SHCoins paient 256 objets
         shop.limiteRachat(-1);
-        assertEquals(256, CalculEchange.rachatsPossibles(shop, 1000, 200_000, true));
-        assertEquals(0, CalculEchange.rachatsPossibles(shop, 0, ILLIMITE, true));
+        assertEquals(256, CalculEchange.rachatsPossibles(shop, 1000, 200_000));
+        assertEquals(0, CalculEchange.rachatsPossibles(shop, 0, ILLIMITE));
         Shop vendSeulement = new Shop(2, UUID.randomUUID(), new CleBloc("w", 1, 64, 0), null, BlockFace.NORTH, new byte[]{1},
                 "terre", 64, 100_000, -1, 3, false, false, false, Shop.Type.JOUEUR, 0, 0);
-        assertEquals(-1, CalculEchange.rachatsPossibles(vendSeulement, 1000, ILLIMITE, true));
+        assertEquals(-1, CalculEchange.rachatsPossibles(vendSeulement, 1000, ILLIMITE));
     }
 
     /**
@@ -251,11 +299,11 @@ class CalculEchangeTest {
     void laRaisonDeCeQuIlRacheteEncore() {
         Shop shop = terre();
         // 500 SHCoins le lot de 64 : 265,63 SHCoins paient 34 objets
-        assertEquals(new CalculEchange.Rachats(34, Raison.ARGENT_PROPRIETAIRE), CalculEchange.rachats(shop, 3456, 26_563, true));
-        assertEquals(new CalculEchange.Rachats(34, Raison.PLEIN), CalculEchange.rachats(shop, 34, ILLIMITE, true));
+        assertEquals(new CalculEchange.Rachats(34, Raison.ARGENT_PROPRIETAIRE), CalculEchange.rachats(shop, 3456, 26_563));
+        assertEquals(new CalculEchange.Rachats(34, Raison.PLEIN), CalculEchange.rachats(shop, 34, ILLIMITE));
         shop.limiteRachat(34);
-        assertEquals(new CalculEchange.Rachats(34, Raison.LIMITE), CalculEchange.rachats(shop, 3456, ILLIMITE, true));
+        assertEquals(new CalculEchange.Rachats(34, Raison.LIMITE), CalculEchange.rachats(shop, 3456, ILLIMITE));
         shop.limiteRachat(-1);
-        assertEquals(new CalculEchange.Rachats(0, Raison.ARGENT_PROPRIETAIRE), CalculEchange.rachats(shop, 3456, 0, true));
+        assertEquals(new CalculEchange.Rachats(0, Raison.ARGENT_PROPRIETAIRE), CalculEchange.rachats(shop, 3456, 0));
     }
 }

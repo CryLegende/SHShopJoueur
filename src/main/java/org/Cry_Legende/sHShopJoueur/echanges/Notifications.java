@@ -92,12 +92,11 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
     /** Clé du message d'alerte si ce shop vient de tomber dans un état à signaler, sinon null. */
     private String alerte(Shop shop, boolean achat) {
         Stock stock = this.plugin.stocks().stock(shop);
-        boolean partiel = this.plugin.settings().ventesPartielles();
         if (achat) {
-            return EtatShop.vente(shop, stock.compter(shop.identite()), partiel) == EtatShop.RUPTURE ? "alerte.rupture" : null;
+            return EtatShop.vente(shop, stock.compter(shop.identite())) == EtatShop.RUPTURE ? "alerte.rupture" : null;
         }
         long solde = this.plugin.economie().solde(this.plugin.getServer().getOfflinePlayer(shop.proprietaire()));
-        return switch (EtatShop.rachat(shop, stock.place(), solde, partiel)) {
+        return switch (EtatShop.rachat(shop, stock.place(), solde)) {
             case PLEIN -> "alerte.plein";
             case SANS_ARGENT -> "alerte.sans-argent";
             default -> null;

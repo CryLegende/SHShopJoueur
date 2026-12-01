@@ -3,16 +3,16 @@ package org.Cry_Legende.sHShopJoueur.boutique;
 import org.Cry_Legende.sHShopJoueur.prix.Lots;
 
 /**
- * État d'un côté du shop (vente aux joueurs ou rachat aux joueurs), pour l'étiquette, les menus et la liste. Avec les
- * ventes partielles, un côté reste ouvert tant qu'une partie de lot peut passer.
+ * État d'un côté du shop (vente aux joueurs ou rachat aux joueurs), pour l'étiquette, les menus et la liste. Tout
+ * s'échange à l'unité : un côté reste ouvert tant qu'un seul objet peut passer.
  */
 public enum EtatShop {
     OUVERT, RUPTURE, PLEIN, SANS_ARGENT, PAUSE, ABSENT,
     /** Côté rachat : la limite fixée par le propriétaire est atteinte. */
     LIMITE;
 
-    /** Côté vente : ABSENT si le shop ne vend pas, RUPTURE s'il ne reste pas de quoi vendre (un lot sans partiel). */
-    public static EtatShop vente(Shop shop, int stockObjets, boolean partiel) {
+    /** Côté vente : ABSENT si le shop ne vend pas, RUPTURE s'il ne reste plus un seul objet. */
+    public static EtatShop vente(Shop shop, int stockObjets) {
         synchronized (shop) {
             if (!shop.vend()) {
                 return ABSENT;
@@ -20,7 +20,7 @@ public enum EtatShop {
             if (shop.enPause()) {
                 return PAUSE;
             }
-            return stockObjets >= (partiel ? 1 : shop.lot()) ? OUVERT : RUPTURE;
+            return stockObjets >= 1 ? OUVERT : RUPTURE;
         }
     }
 
@@ -28,7 +28,7 @@ public enum EtatShop {
      * Côté rachat : PLEIN s'il manque la place du plus petit échange possible, SANS_ARGENT si le propriétaire ne peut
      * pas le payer.
      */
-    public static EtatShop rachat(Shop shop, int placeObjets, long argentProprietaire, boolean partiel) {
+    public static EtatShop rachat(Shop shop, int placeObjets, long argentProprietaire) {
         synchronized (shop) {
             if (!shop.rachete()) {
                 return ABSENT;
@@ -36,7 +36,7 @@ public enum EtatShop {
             if (shop.enPause()) {
                 return PAUSE;
             }
-            int minimum = partiel ? Lots.minimumPaye(shop.prixRachat(), shop.lot()) : shop.lot();
+            int minimum = Lots.minimumPaye(shop.prixRachat(), shop.lot());
             if (shop.limiteRachat() >= 0 && shop.limiteRachat() < minimum) {
                 return LIMITE;
             }

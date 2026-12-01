@@ -21,8 +21,9 @@ import java.util.Map;
 
 /**
  * Menu d'un shop vu par un visiteur : la fiche du shop, l'objet avec toute sa description, des boutons pour acheter
- * (1, 5, 10 lots, tout le stock) et pour vendre (1, 5, 10 lots, tout ce qu'on a). Chaque bouton dit exactement ce qui
- * passera (quantité, prix) ou pourquoi c'est impossible. Après un échange, le menu se met à jour sans se fermer.
+ * (1, 64, un nombre précis, tout le stock) et pour vendre (1, 64, un nombre précis, tout ce qu'on a). Tout s'échange à
+ * l'unité : le client choisit sa quantité, le prix suit. Chaque bouton dit exactement ce qui passera (quantité, prix)
+ * ou pourquoi c'est impossible. Après un échange, le menu se met à jour sans se fermer.
  */
 public final class MenuBoutique extends Menu {
 
@@ -64,11 +65,17 @@ public final class MenuBoutique extends Menu {
         poser(config.caseInfos(), bouton(config.objetInfos(), 1, m.texte("menus.boutique.infos-nom", proprietaire()),
                 infos(m, nomObjet, lot, prixVente, prixRachat, e)), null);
         ItemStack vitrine = modele.clone();
-        vitrine.setAmount(Math.max(1, Math.min(lot, modele.getMaxStackSize())));
+        vitrine.setAmount(1);
         poser(config.caseObjet(), vitrine, null);
 
         cote(config, config.acheter(), true, prixVente >= 0, refus, e, lot, nomObjet, prixVente);
         cote(config, config.vendre(), false, prixRachat >= 0, refus, e, lot, nomObjet, prixRachat);
+    }
+
+    /** Ce qui passerait pour « objets » objets demandés, avec les limites du moment (null : refus général). */
+    private CalculEchange.Decision decision(boolean achat, int objets, ServiceEchanges.Entrees e) {
+        return achat ? CalculEchange.achatObjets(this.shop, objets, e.stock(), e.placeClient(), e.soldeClient())
+                : CalculEchange.venteObjets(this.shop, objets, e.objetsClient(), e.placeShop(), e.soldeProprietaire());
     }
 
     private void cote(ConfigBoutique config, ConfigBoutique.Cote cote, boolean achat, boolean ouvert, CalculEchange.Raison refus,
@@ -82,20 +89,22 @@ public final class MenuBoutique extends Menu {
             return;
         }
         for (int i = 0; i < 4; i++) {
-            boolean tout = i == 3;
-            int lots = tout ? Math.max(1, ((achat ? e.stock() : e.objetsClient()) + lot - 1) / lot) : cote.lots().get(i);
-            CalculEchange.Decision d = refus != null ? null : achat
-                    ? CalculEchange.achat(this.shop, lots, e.stock(), e.placeClient(), e.soldeClient(), e.partiel())
-                    : CalculEchange.vente(this.shop, lots, e.objetsClient(), e.placeShop(), e.soldeProprietaire(), e.partiel());
             int caseMenu = cote.cases().get(i);
+            if (i == 2) {
+                nombre(config, cote, achat, refus, nomObjet, achat ? Lots.prixAchat(prixLot, lot, 1) : Lots.prixRachat(prixLot, lot, 1));
+                continue;
+            }
+            boolean tout = i == 3;
+            int demandes = tout ? Math.max(1, achat ? e.stock() : e.objetsClient()) : cote.quantites().get(i);
+            CalculEchange.Decision d = refus != null ? null : decision(achat, demandes, e);
             if (d == null || !d.ok()) {
                 CalculEchange.Raison raison = d == null ? refus : d.raison();
                 String nom = tout ? (achat ? "menus.boutique.acheter-tout-nom" : "menus.boutique.vendre-tout-nom")
                         : (achat ? "menus.boutique.acheter-nom" : "menus.boutique.vendre-nom");
-                Component titre = Messages.gris(m.texte(nom, Map.of("objets", String.valueOf((long) lots * lot))));
+                Component titre = Messages.gris(m.texte(nom, Map.of("objets", String.valueOf(demandes))));
                 List<Component> description = m.lignes("menus.boutique.impossible-description",
                         Map.of("raison", m.brut(Retours.cleRaison(raison), Map.of("objet", nomObjet))));
-                poser(caseMenu, bouton(tout ? config.impossibleTout() : config.impossible(), tout ? 1 : lots, titre, description),
+                poser(caseMenu, bouton(tout ? config.impossibleTout() : config.impossible(), tout ? 1 : demandes, titre, description),
                         clic -> this.plugin.settings().sonRefus().jouer(this.client));
                 continue;
             }
@@ -103,15 +112,73 @@ public final class MenuBoutique extends Menu {
             String nom = tout ? (achat ? "menus.boutique.acheter-tout-nom" : "menus.boutique.vendre-tout-nom")
                     : (achat ? "menus.boutique.acheter-nom" : "menus.boutique.vendre-nom");
             List<Component> description = m.lignes(achat ? "menus.boutique.acheter-description" : "menus.boutique.vendre-description", v);
-            int lotsChoisis = lots;
             ServiceEchanges.Vu vu = new ServiceEchanges.Vu(lot, prixLot, d.objets());
-            poser(caseMenu, bouton(tout ? cote.objetTout() : cote.objet(), tout ? 1 : lots, m.texte(nom, v), description),
-                    clic -> echanger(achat, lotsChoisis, d, nomObjet, vu));
+            poser(caseMenu, bouton(tout ? cote.objetTout() : cote.objet(), tout ? 1 : d.objets(), m.texte(nom, v), description),
+                    clic -> echanger(achat, d.objets(), d, nomObjet, vu, false));
         }
     }
 
-    private void echanger(boolean achat, int lots, CalculEchange.Decision apercu, String nomObjet, ServiceEchanges.Vu vu) {
-        if (apercu.prix() > this.plugin.settings().confirmationCentimes()) {
+    /** Le bouton « nombre précis » : le client tape combien d'objets, le prix à l'unité est sous ses yeux. */
+    private void nombre(ConfigBoutique config, ConfigBoutique.Cote cote, boolean achat, CalculEchange.Raison refus, String nomObjet,
+                        long prixUnite) {
+        Messages m = this.plugin.messages();
+        String cle = achat ? "menus.boutique.acheter-nombre" : "menus.boutique.vendre-nombre";
+        Map<String, String> v = Map.of("objet", nomObjet, "prix", Prix.ecrire(prixUnite));
+        int caseMenu = cote.cases().get(2);
+        if (refus != null) {
+            poser(caseMenu, bouton(config.impossible(), 1, Messages.gris(m.texte(cle + "-nom", v)), m.lignes("menus.boutique.impossible-description",
+                    Map.of("raison", m.brut(Retours.cleRaison(refus), Map.of("objet", nomObjet))))), clic -> this.plugin.settings().sonRefus().jouer(this.client));
+            return;
+        }
+        poser(caseMenu, bouton(cote.objetNombre(), 1, m.texte(cle + "-nom", v), m.lignes(cle + "-description", v)), clic -> {
+            this.plugin.settings().sonClic().jouer(this.client);
+            demanderNombre(achat, nomObjet);
+        });
+    }
+
+    /** Fenêtre « combien ? » ; le nombre tapé passe comme un bouton, avec confirmation s'il en passe moins que demandé. */
+    private void demanderNombre(boolean achat, String nomObjet) {
+        Messages m = this.plugin.messages();
+        String cle = achat ? "dialogues.boutique-nombre.achat" : "dialogues.boutique-nombre.vente";
+        this.client.closeInventory();
+        this.plugin.dialogueTexte().ouvrir(this.client, m.lignes(cle, Map.of("objet", nomObjet)),
+                m.texte("dialogues.boutique-nombre.champ", Map.of()), m.texte("dialogues.boutique-nombre.bouton", Map.of()),
+                m.texte("dialogues.boutique-nombre.annuler", Map.of()), (qui, texte) -> this.plugin.surLeFilDuServeur(() -> {
+                    if (!qui.isOnline() || this.shop.retire() || this.shop.enFermeture()) {
+                        return;
+                    }
+                    Integer n = LimiteRachat.lire(texte);
+                    if (n == null || n <= 0) {
+                        this.plugin.settings().sonRefus().jouer(qui);
+                        this.plugin.messages().envoyer(qui, "erreur.boutique-nombre-invalide", Map.of("texte", texte));
+                        rouvrir();
+                        return;
+                    }
+                    CalculEchange.Raison refus = this.plugin.echanges().refusGeneral(qui, this.shop);
+                    ServiceEchanges.Entrees e = this.plugin.echanges().entrees(qui, this.shop);
+                    CalculEchange.Decision d = refus != null ? null : decision(achat, n, e);
+                    if (d == null || !d.ok()) {
+                        this.plugin.settings().sonRefus().jouer(qui);
+                        this.plugin.messages().envoyer(qui, Retours.cleRaison(d == null ? refus : d.raison()), Map.of("objet", nomObjet));
+                        rouvrir();
+                        return;
+                    }
+                    int lot;
+                    long prixLot;
+                    synchronized (this.shop) {
+                        lot = this.shop.lot();
+                        prixLot = achat ? this.shop.prixVente() : this.shop.prixRachat();
+                    }
+                    echanger(achat, d.objets(), d, nomObjet, new ServiceEchanges.Vu(lot, prixLot, d.objets()), d.objets() < n);
+                }));
+    }
+
+    /**
+     * « confirmer » : demande la fenêtre de confirmation même sous le seuil de prix (nombre tapé dont une partie
+     * seulement passe : le client voit ce qui passera vraiment).
+     */
+    private void echanger(boolean achat, int objets, CalculEchange.Decision apercu, String nomObjet, ServiceEchanges.Vu vu, boolean confirmer) {
+        if (confirmer || apercu.prix() > this.plugin.settings().confirmationCentimes()) {
             Messages m = this.plugin.messages();
             Map<String, String> v = Map.of("objets", String.valueOf(apercu.objets()), "objet", nomObjet, "prix", Prix.ecrire(apercu.prix()));
             this.client.closeInventory();
@@ -120,19 +187,23 @@ public final class MenuBoutique extends Menu {
                             m.texte(achat ? "dialogues.confirmation.achat" : "dialogues.confirmation.vente", v)),
                     m.texte("dialogues.confirmation.oui", Map.of()), m.texte("dialogues.confirmation.non", Map.of()),
                     qui -> {
-                        faire(achat, lots, nomObjet, vu);
+                        faire(achat, objets, nomObjet, vu);
                         rouvrir();
                     },
                     qui -> rouvrir());
             return;
         }
-        faire(achat, lots, nomObjet, vu);
-        construire();
+        faire(achat, objets, nomObjet, vu);
+        if (this.client.getOpenInventory().getTopInventory().getHolder(false) == this) {
+            construire();
+        } else {
+            rouvrir();
+        }
     }
 
-    private void faire(boolean achat, int lots, String nomObjet, ServiceEchanges.Vu vu) {
-        ServiceEchanges.Resultat r = achat ? this.plugin.echanges().acheter(this.client, this.shop, lots, vu)
-                : this.plugin.echanges().vendre(this.client, this.shop, lots, vu);
+    private void faire(boolean achat, int objets, String nomObjet, ServiceEchanges.Vu vu) {
+        ServiceEchanges.Resultat r = achat ? this.plugin.echanges().acheter(this.client, this.shop, objets, vu)
+                : this.plugin.echanges().vendre(this.client, this.shop, objets, vu);
         Retours.annoncer(this.client, this.shop, achat, r, nomObjet, false, this.plugin.messages(), this.plugin.settings(),
                 this.plugin.noms());
     }
@@ -146,19 +217,12 @@ public final class MenuBoutique extends Menu {
 
     private List<Component> infos(Messages m, String nomObjet, int lot, long prixVente, long prixRachat, ServiceEchanges.Entrees e) {
         List<Component> lignes = new ArrayList<>();
+        // à l'unité : le client choisit sa quantité dans le menu
         if (prixVente >= 0) {
-            lignes.add(m.texte("menus.boutique.infos-vend", Map.of("lot", String.valueOf(lot), "objet", nomObjet,
-                    "prix", Prix.ecrire(prixVente))));
-            if (lot > 1) {
-                lignes.add(m.texte("menus.boutique.infos-unitaire", Map.of("unitaire", Prix.ecrire(Lots.prixAchat(prixVente, lot, 1)))));
-            }
+            lignes.add(m.texte("menus.boutique.infos-vend", Map.of("objet", nomObjet, "prix", Prix.ecrire(Lots.prixAchat(prixVente, lot, 1)))));
         }
         if (prixRachat >= 0) {
-            lignes.add(m.texte("menus.boutique.infos-rachete", Map.of("lot", String.valueOf(lot), "objet", nomObjet,
-                    "prix", Prix.ecrire(prixRachat))));
-            if (lot > 1) {
-                lignes.add(m.texte("menus.boutique.infos-unitaire", Map.of("unitaire", Prix.ecrire(Lots.prixRachat(prixRachat, lot, 1)))));
-            }
+            lignes.add(m.texte("menus.boutique.infos-rachete", Map.of("objet", nomObjet, "prix", Prix.ecrire(Lots.prixRachat(prixRachat, lot, 1)))));
         }
         lignes.add(Component.empty());
         lignes.add(m.texte("menus.boutique.infos-stock", Map.of("stock", Prix.ecrireEntier(e.stock()))));

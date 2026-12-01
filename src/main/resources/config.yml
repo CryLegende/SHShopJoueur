@@ -49,9 +49,6 @@ base-de-donnees:
 prix:
   # Prix maximum d'un lot, en SHCoins.
   maximum: 1000000000000
-  # Vendre ou racheter une partie d'un lot quand il manque des objets, de la place ou de l'argent
-  # (le prix suit la quantité).
-  ventes-partielles: true
   # Au-delà de ce total, en SHCoins, le menu demande une confirmation.
   confirmation-au-dela: 100000
   # Le prix de rachat ne peut pas dépasser le prix de vente.
@@ -68,6 +65,9 @@ coffre:
 # Stand du spawn : blocs (monde, x, y, z) qui proposent d'obtenir un Coffre boutique au prix ci-dessus.
 stand:
   blocs: []
+  # Pancartes du stand (même format) : le plugin y écrit menus.stand.pancarte de messages.yml (comment obtenir un
+  # Coffre boutique), à chaque démarrage et quand leur chunk se charge.
+  pancartes: []
 
 # Niveaux du Coffre boutique : objets que sa réserve contient (comptés à l'unité, quelle que soit la taille des piles),
 # coût pour y passer (en SHCoins) et couleur de la jauge. 192 = 3 piles de 64, 576 = une ligne, 1 728 = un coffre,

@@ -121,6 +121,56 @@ public final class Stand implements Listener {
                 m.texte("menus.stand.oui", Map.of()), m.texte("dialogues.confirmation.non", Map.of()), this::acheter, qui -> { });
     }
 
+    /**
+     * Les pancartes du stand (stand.pancartes) reçoivent les 4 lignes de menus.stand.pancarte, cirées : au démarrage pour
+     * les chunks déjà chargés, puis quand leur chunk se charge. Une pancarte déjà à jour n'est pas réécrite.
+     */
+    public void ecrirePancartes() {
+        for (String cle : this.plugin.settings().standPancartes()) {
+            String[] m = cle.split(",");
+            org.bukkit.World monde = this.plugin.getServer().getWorld(m[0]);
+            if (monde != null && monde.isChunkLoaded(Integer.parseInt(m[1]) >> 4, Integer.parseInt(m[3]) >> 4)) {
+                ecrire(monde.getBlockAt(Integer.parseInt(m[1]), Integer.parseInt(m[2]), Integer.parseInt(m[3])));
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void chunk(org.bukkit.event.world.ChunkLoadEvent evenement) {
+        if (this.plugin.settings().standPancartes().isEmpty()) {
+            return;
+        }
+        org.bukkit.Chunk chunk = evenement.getChunk();
+        String monde = chunk.getWorld().getName();
+        for (String cle : this.plugin.settings().standPancartes()) {
+            String[] m = cle.split(",");
+            if (m[0].equals(monde) && Integer.parseInt(m[1]) >> 4 == chunk.getX() && Integer.parseInt(m[3]) >> 4 == chunk.getZ()) {
+                this.plugin.surLeFilDuServeur(this::ecrirePancartes);
+                return;
+            }
+        }
+    }
+
+    private void ecrire(Block bloc) {
+        if (!(bloc.getState() instanceof org.bukkit.block.Sign pancarte)) {
+            return;
+        }
+        List<Component> lignes = this.plugin.messages().lignes("menus.stand.pancarte", Map.of("prix", prix()));
+        org.bukkit.block.sign.SignSide face = pancarte.getSide(org.bukkit.block.sign.Side.FRONT);
+        boolean change = !pancarte.isWaxed();
+        for (int i = 0; i < 4; i++) {
+            Component ligne = i < lignes.size() ? lignes.get(i) : Component.empty();
+            if (!ligne.equals(face.line(i))) {
+                face.line(i, ligne);
+                change = true;
+            }
+        }
+        if (change) {
+            pancarte.setWaxed(true);
+            pancarte.update(true, false);
+        }
+    }
+
     /** Un bloc du stand ouvre la confirmation d'achat. */
     @EventHandler(priority = EventPriority.LOWEST)
     public void clic(PlayerInteractEvent evenement) {

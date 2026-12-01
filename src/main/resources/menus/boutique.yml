@@ -15,32 +15,33 @@ infos:
 # L'objet du shop, avec toute sa description
 objet: 13
 
-# Boutons d'achat, du plus proche de l'objet au plus loin : 1 lot, 5 lots, 10 lots, puis tout le stock
+# Tout s'échange à l'unité : le client choisit sa quantité. Boutons d'achat, de la case la plus proche de l'objet à la
+# plus loin : deux quantités (en objets), un nombre précis tapé dans une fenêtre, puis tout le stock.
 acheter:
   cases:
     - 12
     - 11
     - 10
     - 9
-  lots:
+  quantites:
     - 1
-    - 5
-    - 10
+    - 64
   objet: LIME_CONCRETE
+  objet-nombre: OAK_SIGN
   objet-tout: LIME_SHULKER_BOX
 
-# Boutons de vente au shop : 1 lot, 5 lots, 10 lots, puis tout ce que le joueur a sur lui
+# Boutons de vente au shop : deux quantités, un nombre précis, puis tout ce que le joueur a sur lui
 vendre:
   cases:
     - 14
     - 15
     - 16
     - 17
-  lots:
+  quantites:
     - 1
-    - 5
-    - 10
+    - 64
   objet: LIGHT_BLUE_CONCRETE
+  objet-nombre: OAK_SIGN
   objet-tout: LIGHT_BLUE_SHULKER_BOX
 
 # Bouton impossible pour l'instant (la raison est dans sa description)

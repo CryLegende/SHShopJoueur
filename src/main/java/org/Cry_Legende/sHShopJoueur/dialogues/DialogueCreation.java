@@ -120,8 +120,6 @@ public final class DialogueCreation implements Listener {
         // seconde étape : seulement les champs du mode choisi
         corps.add(DialogBody.plainMessage(m.texte("dialogues.creation.mode-choisi-" + cleMode(v.mode()), Map.of()), LARGEUR));
         List<DialogInput> champs = new ArrayList<>();
-        champs.add(DialogInput.text("lot", m.texte("dialogues.creation.champ-lot", Map.of())).width(LARGEUR).maxLength(5)
-                .initial(v.lot()).build());
         if (v.mode() != SaisieCreation.Mode.RACHETE) {
             champs.add(DialogInput.text("vente", m.texte("dialogues.creation.champ-vente", Map.of())).width(LARGEUR).maxLength(24)
                     .initial(v.prixVente()).build());
@@ -179,7 +177,8 @@ public final class DialogueCreation implements Listener {
             this.aveuglement.show(joueur, construire(suivante, null));
             return;
         }
-        String lot = lireOu(vue, "lot", v.lot());
+        // plus de champ « lot » : tout s'échange à l'unité
+        String lot = "1";
         String vente = lireOu(vue, "vente", v.prixVente());
         String rachat = lireOu(vue, "rachat", v.prixRachat());
         Valeurs saisies = new Valeurs(v.mode(), lot, vente, rachat);

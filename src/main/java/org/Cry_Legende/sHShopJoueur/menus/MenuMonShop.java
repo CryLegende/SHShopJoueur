@@ -90,10 +90,12 @@ public final class MenuMonShop extends Menu {
 
         List<Component> infos = new ArrayList<>();
         if (vente >= 0) {
-            infos.add(m.texte("menus.boutique.infos-vend", Map.of("lot", String.valueOf(lot), "objet", nomObjet, "prix", Prix.ecrire(vente))));
+            infos.add(m.texte("menus.boutique.infos-vend", Map.of("objet", nomObjet, "prix", Prix.ecrire(
+                    org.Cry_Legende.sHShopJoueur.prix.Lots.prixAchat(vente, lot, 1)))));
         }
         if (rachat >= 0) {
-            infos.add(m.texte("menus.boutique.infos-rachete", Map.of("lot", String.valueOf(lot), "objet", nomObjet, "prix", Prix.ecrire(rachat))));
+            infos.add(m.texte("menus.boutique.infos-rachete", Map.of("objet", nomObjet, "prix", Prix.ecrire(
+                    org.Cry_Legende.sHShopJoueur.prix.Lots.prixRachat(rachat, lot, 1)))));
         }
         infos.add(Component.empty());
         infos.add(m.texte("menus.mon-shop.infos-reserve", Map.of("stock", Prix.ecrireEntier(stock),
@@ -103,7 +105,7 @@ public final class MenuMonShop extends Menu {
         infos.add(MenuMesShops.ligneVisites(this.plugin, this.shop));
         // l'objet lui-même (nom donné, description, enchantements), la fiche du shop sous sa description
         ItemStack vitrine = modele.clone();
-        vitrine.setAmount(Math.max(1, Math.min(lot, modele.getMaxStackSize())));
+        vitrine.setAmount(1);
         org.bukkit.inventory.meta.ItemMeta meta = vitrine.getItemMeta();
         List<Component> description = new ArrayList<>();
         if (meta.hasLore() && meta.lore() != null) {

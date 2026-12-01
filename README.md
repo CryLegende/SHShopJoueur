@@ -17,7 +17,8 @@
 Shops joueurs : Coffre boutique, réserve comptée à l'unité par niveau, étiquette sur le coffre, annuaire « Shops joueurs ».
 
 Un joueur pose un **Coffre boutique** sur son île (500 XP au stand du spawn, ou par le bouton « Obtenir un Coffre
-boutique » des menus), choisit l'objet, le lot et ses prix dans une fenêtre, et le coffre devient un shop.
+boutique » des menus), choisit l'objet et son prix à l'unité dans une fenêtre, et le coffre devient un shop. Tout
+s'échange à l'unité : le client choisit sa quantité, jamais un lot imposé par le shop.
 
 Prévu pour : **Opale** (pas encore installé).
 
@@ -25,12 +26,13 @@ Prévu pour : **Opale** (pas encore installé).
 
 - Une étiquette collée sur la face du coffre montre l'objet, le prix de vente, le prix de rachat et une jauge du niveau
   (I à VI). En visant le coffre, l'étiquette s'agrandit sur un fond gris (`etiquettes.fond-visee`) et donne le
-  propriétaire, le stock et les clics ; accroupi, elle dit ce que fait chaque clic (clic droit : acheter un lot, clic
+  propriétaire, le stock et les clics ; accroupi, elle dit ce que fait chaque clic (clic droit : en acheter 1, clic
   gauche : en vendre un, selon ce que fait le shop ; réglages pour qui gère le shop).
 - Le stock d'un shop est une réserve comptée à l'unité, quelle que soit la taille des piles : 192 objets au niveau I,
   576 au II, 1 728 au III, 3 456 au IV, 6 912 au V, 17 280 au VI (`niveaux` de config.yml).
-- Clic droit : le menu du shop (1, 5, 10 lots ou tout). Accroupi + clic droit : un lot acheté tout de suite ;
-  accroupi + clic gauche : un lot vendu tout de suite.
+- Clic droit : le menu du shop (1, 64, un nombre précis tapé dans une fenêtre, ou tout). Accroupi + clic droit : 1 objet
+  acheté tout de suite ; accroupi + clic gauche : 1 objet vendu tout de suite. Un shop repris d'une pancarte « 64 pour
+  1 000 » garde son prix exact au prorata (64 objets coûtent 1 000, 1 objet 15,63).
 - Le propriétaire (et les membres de l'île qui ont accès aux coffres) ouvre la réserve par un clic droit : son contenu
   sur sa capacité, « Tout déposer », « Retirer une pile », « Retirer ce qui rentre », « Retirer un nombre précis », un
   clic sur un objet de son inventaire le dépose. « Mon shop » accroupi : prix, changer l'objet (la réserve revient au
@@ -156,7 +158,8 @@ plugins/SHShopJoueur/
 `config.yml`, `messages.yml`, `objets.yml`, `categories.yml` et `menus/*.yml` se relisent avec `/shsj reload`, sauf la section `base-de-donnees` de `config.yml` qui demande un redémarrage.
 
 - `config.yml` : base de données, prix et limites, prix du Coffre boutique, niveaux et coûts d'amélioration,
-  étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs`), reprise ChestShop (`migration`).
+  étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs` : un clic droit donne un Coffre boutique ;
+  `stand.pancartes` : le plugin y écrit `menus.stand.pancarte`), reprise ChestShop (`migration`).
 - `messages.yml` : tous les textes (une clé `…-un` donne le singulier quand un nombre vaut 1).
 - `objets.yml` : familles d'objets spéciaux (clés, lucky blocks, spawners, chèques…) et ce qui fait leur identité, et
   les lignes de description qui ne comptent pas (`ignorer-lignes`, par défaut la ligne « 1000 Niv. d'île » que

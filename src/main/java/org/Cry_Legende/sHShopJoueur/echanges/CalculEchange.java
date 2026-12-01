@@ -31,6 +31,66 @@ public final class CalculEchange {
     private CalculEchange() {
     }
 
+    /**
+     * Le client achète « objetsDemandes » objets : tout s'échange à l'unité, le prix suit celui du shop au prorata (le
+     * centime entamé à la charge du client, voir {@link Lots}). Le lot d'un shop repris d'une pancarte ne sert plus qu'à
+     * garder son prix exact.
+     */
+    public static Decision achatObjets(Shop shop, int objetsDemandes, int stockObjets, int placeClient, long argentClient) {
+        if (objetsDemandes <= 0) {
+            return Decision.refus(Raison.QUANTITE_INVALIDE);
+        }
+        int lot;
+        long prixLot;
+        synchronized (shop) {
+            if (!shop.vend()) {
+                return Decision.refus(Raison.NE_VEND_PAS);
+            }
+            if (shop.enPause()) {
+                return Decision.refus(Raison.EN_PAUSE);
+            }
+            lot = shop.lot();
+            prixLot = shop.prixVente();
+        }
+        return decider(1, objetsDemandes, 1, true, new int[]{stockObjets, placeClient}, new Raison[]{Raison.RUPTURE, Raison.INVENTAIRE_PLEIN},
+                argentClient, Raison.ARGENT_CLIENT, n -> Lots.prixAchat(prixLot, lot, n));
+    }
+
+    /** Le client vend au shop « objetsDemandes » objets, à l'unité ; une vente doit rapporter au moins un centime. */
+    public static Decision venteObjets(Shop shop, int objetsDemandes, int objetsClient, int placeShop, long argentProprietaire) {
+        if (objetsDemandes <= 0) {
+            return Decision.refus(Raison.QUANTITE_INVALIDE);
+        }
+        int lot;
+        long prixLot;
+        int limite;
+        synchronized (shop) {
+            if (!shop.rachete()) {
+                return Decision.refus(Raison.NE_RACHETE_PAS);
+            }
+            if (shop.enPause()) {
+                return Decision.refus(Raison.EN_PAUSE);
+            }
+            lot = shop.lot();
+            prixLot = shop.prixRachat();
+            limite = shop.limiteRachat() < 0 ? Integer.MAX_VALUE : shop.limiteRachat();
+        }
+        return decider(1, objetsDemandes, Lots.minimumPaye(prixLot, lot), true, new int[]{objetsClient, limite, placeShop},
+                new Raison[]{Raison.OBJETS_MANQUANTS, Raison.LIMITE, Raison.PLEIN}, argentProprietaire, Raison.ARGENT_PROPRIETAIRE,
+                n -> Lots.prixRachat(prixLot, lot, n));
+    }
+
+    /** Objets que le shop peut encore racheter à l'unité (0 si rien ne passe, -1 s'il ne rachète pas). */
+    public static int rachatsPossibles(Shop shop, int placeShop, long argentProprietaire) {
+        synchronized (shop) {
+            if (!shop.rachete()) {
+                return -1;
+            }
+        }
+        Decision d = venteObjets(shop, Integer.MAX_VALUE, Integer.MAX_VALUE, placeShop, argentProprietaire);
+        return d.ok() ? d.objets() : 0;
+    }
+
     /** Le client achète au shop « lotsDemandes » lots. */
     public static Decision achat(Shop shop, int lotsDemandes, int stockObjets, int placeClient, long argentClient,
                                  boolean partiel) {
@@ -79,22 +139,6 @@ public final class CalculEchange {
                 argentProprietaire, Raison.ARGENT_PROPRIETAIRE, n -> Lots.prixRachat(prixLot, lot, n));
     }
 
-    /**
-     * Objets que le shop peut encore racheter, quel que soit le client : le plus petit de sa limite, de la place de son
-     * stock et de ce que l'argent du propriétaire paie (0 si rien ne passe, -1 si le shop ne rachète pas).
-     */
-    public static int rachatsPossibles(Shop shop, int placeShop, long argentProprietaire, boolean partiel) {
-        int lot;
-        synchronized (shop) {
-            if (!shop.rachete()) {
-                return -1;
-            }
-            lot = shop.lot();
-        }
-        Decision d = vente(shop, Integer.MAX_VALUE / lot, Integer.MAX_VALUE, placeShop, argentProprietaire, partiel);
-        return d.ok() ? d.objets() : 0;
-    }
-
     /** Ce que le shop rachète encore, et ce qui l'arrête là : LIMITE, PLEIN (place de la réserve) ou ARGENT_PROPRIETAIRE. */
     public record Rachats(int objets, Raison cause) {
     }
@@ -103,7 +147,7 @@ public final class CalculEchange {
      * Comme {@link #rachatsPossibles}, avec la limite qui décide : la limite fixée, la place de la réserve ou les SHCoins
      * du propriétaire (à égalité, dans cet ordre). Objets -1 si le shop ne rachète pas.
      */
-    public static Rachats rachats(Shop shop, int placeShop, long argentProprietaire, boolean partiel) {
+    public static Rachats rachats(Shop shop, int placeShop, long argentProprietaire) {
         int lot;
         long prixLot;
         int limite;
@@ -115,7 +159,7 @@ public final class CalculEchange {
             prixLot = shop.prixRachat();
             limite = shop.limiteRachat() < 0 ? Integer.MAX_VALUE : shop.limiteRachat();
         }
-        int objets = rachatsPossibles(shop, placeShop, argentProprietaire, partiel);
+        int objets = rachatsPossibles(shop, placeShop, argentProprietaire);
         long parArgent = abordables(n -> Lots.prixRachat(prixLot, lot, n), argentProprietaire, Integer.MAX_VALUE);
         Raison cause;
         if (limite <= placeShop && limite <= parArgent) {
