@@ -109,7 +109,7 @@ etiquettes:
   lignes-nom: 2
   # Fond derrière l'étiquette du shop visé : 8 chiffres hexadécimaux, opacité puis rouge, vert, bleu
   # (00000000 : pas de fond ; 40000000 : le fond sombre des noms au-dessus des joueurs).
-  fond-visee: "80303030"
+  fond-visee: "80000000"
 
 # Aveugler le joueur pendant qu'une fenêtre est affichée (le texte se lit sur fond noir).
 aveugler-pendant-dialogues: true

@@ -221,8 +221,8 @@ menus:
     titre: "&8Shops joueurs"
     titre-categorie: "&8Shops joueurs, {categorie}"
     titre-recherche: "&8Recherche « {texte} »"
-    ligne-vente: "&7Vend dès &a{prix} &7l'unité &8({shops})"
-    ligne-rachat: "&7Rachète jusqu'à &b{prix} &7l'unité &8({shops})"
+    ligne-vente: "&7Vend dès &a{prix} SHC &7l'unité &8({shops})"
+    ligne-rachat: "&7Rachète jusqu'à &b{prix} SHC &7l'unité &8({shops})"
     shops: "{n} shops"
     shops-un: "1 shop"
     ligne-aucun: "&8Aucun shop ouvert pour l'instant"
@@ -273,7 +273,7 @@ menus:
     shop-nom: "&fShop de {proprietaire}"
     shop-vend: "&7Vend &f{lot} &7pour &a{prix} SHCoins"
     shop-rachete: "&7Rachète &f{lot} &7pour &b{prix} SHCoins"
-    shop-unitaire: "&8  soit {unitaire} l'unité"
+    shop-unitaire: "&8  soit {unitaire} SHC l'unité"
     shop-rupture: "&cRupture de stock"
     shop-plein: "&6Ne rachète plus pour l'instant"
     shop-pause: "&7En pause"
@@ -680,15 +680,16 @@ protections:
 
 # Étiquette d'un shop (collée sur le coffre). Le prix suit le mot, la visée ajoute ses lignes au-dessus.
 etiquettes:
-  vend: "&aVend"
-  rachete: "&bRachète"
+  # Lignes de prix de l'étiquette ({prix} : le prix d'un lot)
+  vend: "&aVend {prix} SHC"
+  rachete: "&bRachète {prix} SHC"
   rupture: "&cRupture"
   plein: "&6Plein"
   sans-argent: "&6Plus de SHCoins"
   pause: "&7En pause"
   # Le propriétaire a fixé une limite de rachat et elle est atteinte
   limite: "&6Rachat terminé"
-  unitaire: "&7{unitaire} l'unité"
+  unitaire: "&7{unitaire} SHC l'unité"
   # Visée d'un client : le stock seulement si le shop vend, ce qu'il rachète encore s'il rachète
   visee-client:
     titre: "&fShop de {proprietaire}"

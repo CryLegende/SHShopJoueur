@@ -230,9 +230,13 @@ public final class Composition {
         return texte.build();
     }
 
-    /** « Vend 1 000 » : le mot, une espace insécable et le prix aux milliers insécables. */
+    /**
+     * « Vend 1 000 SHC » : le texte de messages.yml, {prix} remplacé par le prix aux milliers insécables, toutes ses espaces
+     * insécables (une ligne de prix ne se coupe jamais). Un texte sans {prix} (« Vend ») reçoit le prix à la fin.
+     */
     private static Component prix(String mot, long centimes) {
-        return LEGACY.deserialize(mot + INSECABLE + Prix.ecrireInsecable(centimes));
+        String modele = mot.contains("{prix}") ? mot : mot + " {prix}";
+        return LEGACY.deserialize(modele.replace(' ', INSECABLE).replace("{prix}", Prix.ecrireInsecable(centimes)));
     }
 
     /** Les points du niveau, la moitié de chaque côté du loquet. */

@@ -107,6 +107,23 @@ class CompositionTest {
         assertEquals("Rachète 500", lignes[5]);
     }
 
+    /**
+     * « Vend {prix} SHC » : la monnaie après le prix, d'un seul tenant (espaces insécables : la ligne ne se coupe pas), et
+     * comptée dans la largeur. Un ancien texte sans {prix} (« Vend ») garde le prix à la fin.
+     */
+    @Test
+    void laMonnaieSuitLePrix() {
+        Composition.Textes t = new Composition.Textes("&aVend {prix} SHC", "&bRachète {prix} SHC", TEXTES.rupture(), TEXTES.plein(),
+                TEXTES.sansArgent(), TEXTES.pause(), TEXTES.limite(), TEXTES.client(), TEXTES.gerant(), TEXTES.titreMembre(),
+                TEXTES.unitaire(), TEXTES.attente());
+        Composition.Contenu c = terre(new Composition.Cote(EtatShop.OUVERT, 100_000), new Composition.Cote(EtatShop.OUVERT, 50_000));
+        String[] lignes = texte(Composition.etiquette(c, t, true)).split("\n", -1);
+        assertEquals("Vend 1 000 SHC", lignes[4].replace(' ', ' ').replace(' ', ' '));
+        assertEquals("Rachète 500 SHC", lignes[5].replace(' ', ' ').replace(' ', ' '));
+        assertTrue(!lignes[4].contains(" ") && !lignes[5].contains(" "), lignes[4] + " / " + lignes[5]);
+        assertTrue(Composition.textesCotes(c, t).get(0).endsWith("SHC"), Composition.textesCotes(c, t).toString());
+    }
+
     /** Hors de l'île, pas de points de niveau : la ligne reste (même hauteur que les étiquettes voisines), vide. */
     @Test
     void sansJaugeLaPremiereLigneEstVide() {

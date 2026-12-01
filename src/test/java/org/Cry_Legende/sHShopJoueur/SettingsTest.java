@@ -41,7 +41,7 @@ class SettingsTest {
     @Test
     void fondDeLaViseeEnHexadecimal() throws Exception {
         YamlConfiguration c = livre();
-        assertEquals(0x80303030, Settings.lire(c).fondVisee());
+        assertEquals(0x80000000, Settings.lire(c).fondVisee());
         c.set("etiquettes.fond-visee", "#00000000");
         assertEquals(0, Settings.lire(c).fondVisee());
         c.set("etiquettes.fond-visee", "C0101010");
