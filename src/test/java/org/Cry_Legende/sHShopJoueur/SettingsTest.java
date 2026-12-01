@@ -172,7 +172,10 @@ class SettingsTest {
         assertTrue(s.rachatInterdit("bons|minecraft:ender_chest|mysteryspawner2"));
         assertTrue(s.rachatInterdit("bons-crazyvouchers|minecraft:ominous_trial_key|lot_mystere"));
         assertEquals(false, s.rachatInterdit("bons|minecraft:paper|autre"));
-        assertEquals(false, s.rachatInterdit("spawners|minecraft:spawner|minecraft:pig"));
+        assertTrue(s.rachatInterdit("spawners|minecraft:spawner|minecraft:pig"));
+        assertTrue(s.rachatInterdit("exact|minecraft:redstone|22e49a941cfb64ea8710eeef77415f0340fa64ad"));
+        assertTrue(s.rachatInterdit("exact|minecraft:resin_brick|bd4f0d9f647e362a890bce63dc429901d63a00d5"));
+        assertEquals(false, s.rachatInterdit("exact|minecraft:redstone_block|0"));
         assertEquals(false, s.rachatInterdit("clesx|minecraft:tripwire_hook|a"));
         assertEquals(false, s.rachatInterdit("exact|minecraft:dirt|0"));
         assertEquals(false, s.rachatInterdit(null));

@@ -68,6 +68,9 @@ rachat-interdit:
     - "bons|minecraft:ender_chest|mysteryspawner1"
     - "bons|minecraft:ender_chest|mysteryspawner2"
     - "bons-crazyvouchers|minecraft:ominous_trial_key|lot_mystere"
+    - "spawners"
+    - "exact|minecraft:redstone|*"
+    - "exact|minecraft:resin_brick|*"
 
 coffre:
   # Prix d'un Coffre boutique : des objets à donner, des points d'expérience (xp) et/ou des SHCoins. Si ce fichier
