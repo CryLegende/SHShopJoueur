@@ -81,7 +81,7 @@ public final class MenuMesShops extends Menu {
         poser(this.config.caseDe("retours"), objetSimple(this.config.objet("retours", "objet"),
                 m.texte("menus.mes-shops.retours-nom", Map.of()), m.lignes("menus.mes-shops.retours-description", Map.of())), clic -> {
             this.plugin.settings().sonClic().jouer(this.joueur);
-            this.plugin.restitution().rendre(this.joueur, true);
+            this.plugin.restitution().rendre(this.joueur, true, true);
         });
         poser(this.config.caseDe("messages"), objetSimple(this.config.objet("messages", "objet"),
                 m.texte("menus.mes-shops.messages-nom", Map.of()), m.lignes("menus.mes-shops.messages-description", Map.of())), clic -> {

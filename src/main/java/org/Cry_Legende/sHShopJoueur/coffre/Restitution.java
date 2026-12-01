@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.coffre;
 
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
+import org.Cry_Legende.sHShopJoueur.donnees.DepotMigration;
 import org.Cry_Legende.sHShopJoueur.donnees.DepotRetours;
 import org.Cry_Legende.sHShopJoueur.stock.Pile;
 import org.Cry_Legende.sHShopJoueur.stock.Piles;
@@ -23,7 +24,8 @@ import java.util.logging.Level;
  * Rend aux joueurs ce qui les attend (stock d'un shop fermé, Coffre boutique ramassé) : à la connexion, juste après une
  * fermeture, puis chaque minute tant qu'il reste quelque chose. Ce qui rentre dans l'inventaire est calculé d'abord,
  * la base est mise à jour ensuite, et seuls les objets retirés de la base sont donnés : un refus de la base ne donne
- * rien (réessayé plus tard), jamais deux fois. Ce qui ne rentre finalement pas retourne en base.
+ * rien (réessayé plus tard), jamais deux fois. Ce qui ne rentre finalement pas retourne en base. Ce que la reprise ChestShop
+ * a mis de côté n'est rendu qu'au clic sur « Objets à récupérer » (Mes shops) : compté, et rappelé une fois par connexion.
  */
 public final class Restitution implements Listener {
 
@@ -34,6 +36,14 @@ public final class Restitution implements Listener {
     private record Plan(long id, List<ItemStack> donnes, List<ItemStack> reste) {
     }
 
+    /** Les retours d'un passage : ceux qu'on donne maintenant, ceux qui attendent le clic du joueur. */
+    record Tri(List<DepotRetours.Retour> aRendre, List<DepotRetours.Retour> misDeCote) {
+    }
+
+    /** Raisons rendues seulement au clic sur « Objets à récupérer » : ce que la reprise ChestShop a mis de côté. */
+    private static final Set<String> AU_CLIC = Set.of(DepotMigration.RAISON_RETOURS, DepotMigration.RAISON_RETOURS_FORME,
+            DepotMigration.RAISON_RETOURS_EN_ATTENTE);
+
     private interface Ecriture {
         void faire() throws Exception;
     }
@@ -42,6 +52,8 @@ public final class Restitution implements Listener {
     private final DepotRetours depot;
     private final Set<UUID> enCours = ConcurrentHashMap.newKeySet();
     private final Set<UUID> enAttente = ConcurrentHashMap.newKeySet();
+    /** Joueurs à qui le rappel de « Objets à récupérer » a été fait pendant cette connexion. */
+    private final Set<UUID> rappeles = ConcurrentHashMap.newKeySet();
     /** Objets qui attendent encore chaque joueur connecté, mis à jour à chaque passage. */
     private final Map<UUID, Integer> objetsRestants = new ConcurrentHashMap<>();
 
@@ -80,10 +92,34 @@ public final class Restitution implements Listener {
     public void depart(PlayerQuitEvent evenement) {
         this.enAttente.remove(evenement.getPlayer().getUniqueId());
         this.objetsRestants.remove(evenement.getPlayer().getUniqueId());
+        this.rappeles.remove(evenement.getPlayer().getUniqueId());
+    }
+
+    /** Rendu seul (connexion, chaque minute, après une fermeture) ou seulement au clic du joueur. */
+    static boolean renduSeul(String raison) {
+        return raison == null || !AU_CLIC.contains(raison);
+    }
+
+    /** « demande » : le joueur a cliqué sur « Objets à récupérer », tout lui est rendu. */
+    static Tri trier(List<DepotRetours.Retour> retours, boolean demande) {
+        if (demande) {
+            return new Tri(retours, List.of());
+        }
+        List<DepotRetours.Retour> aRendre = new ArrayList<>();
+        List<DepotRetours.Retour> misDeCote = new ArrayList<>();
+        for (DepotRetours.Retour retour : retours) {
+            (renduSeul(retour.raison()) ? aRendre : misDeCote).add(retour);
+        }
+        return new Tri(aRendre, misDeCote);
     }
 
     /** Rend à ce joueur ce qui l'attend, autant que son inventaire en prend ; « annoncer » : dire ce qui reste. */
     public void rendre(Player joueur, boolean annoncer) {
+        rendre(joueur, annoncer, false);
+    }
+
+    /** Comme {@link #rendre(Player, boolean)} ; « demande » : clic sur « Objets à récupérer », la reprise ChestShop comprise. */
+    public void rendre(Player joueur, boolean annoncer, boolean demande) {
         UUID id = joueur.getUniqueId();
         if (!this.enCours.add(id)) {
             // un rendu est déjà en route : celui-ci passera au prochain tour
@@ -99,18 +135,19 @@ public final class Restitution implements Listener {
                 this.enCours.remove(id);
                 return;
             }
-            if (retours.isEmpty()) {
+            Tri tri = trier(retours, demande);
+            if (tri.aRendre().isEmpty() && tri.misDeCote().isEmpty()) {
                 this.enAttente.remove(id);
                 this.objetsRestants.remove(id);
                 this.enCours.remove(id);
                 return;
             }
-            this.plugin.getServer().getScheduler().runTask(this.plugin, () -> planifier(joueur, retours, annoncer));
+            this.plugin.getServer().getScheduler().runTask(this.plugin, () -> planifier(joueur, tri, annoncer, demande));
         });
     }
 
     /** Sur le fil du serveur : ce qui rentre dans l'inventaire tel qu'il est maintenant. */
-    private void planifier(Player joueur, List<DepotRetours.Retour> retours, boolean annoncer) {
+    private void planifier(Player joueur, Tri tri, boolean annoncer, boolean demande) {
         UUID id = joueur.getUniqueId();
         if (!joueur.isOnline()) {
             this.enCours.remove(id);
@@ -119,7 +156,7 @@ public final class Restitution implements Listener {
         Pile[] cases = cases(joueur);
         List<Plan> plans = new ArrayList<>();
         int restants = 0;
-        for (DepotRetours.Retour retour : retours) {
+        for (DepotRetours.Retour retour : tri.aRendre()) {
             ItemStack[] contenu;
             try {
                 contenu = ItemStack.deserializeItemsFromBytes(retour.contenu());
@@ -149,12 +186,25 @@ public final class Restitution implements Listener {
                 plans.add(new Plan(retour.id(), donnes, reste));
             }
         }
+        int misDeCote = 0;
+        for (DepotRetours.Retour retour : tri.misDeCote()) {
+            try {
+                for (ItemStack objet : ItemStack.deserializeItemsFromBytes(retour.contenu())) {
+                    if (objet != null && !objet.isEmpty()) {
+                        misDeCote += objet.getAmount();
+                    }
+                }
+            } catch (RuntimeException e) {
+                // illisible : il reste en base, signalé quand le joueur clique sur « Objets à récupérer »
+            }
+        }
         int enBase = restants;
-        this.plugin.arrierePlan().execute(() -> ecrireEtDonner(joueur, plans, enBase, annoncer));
+        int gardes = misDeCote;
+        this.plugin.arrierePlan().execute(() -> ecrireEtDonner(joueur, plans, enBase, gardes, annoncer, demande));
     }
 
     /** En arrière-plan : la base d'abord ; puis, sur le fil du serveur, les objets retirés de la base. */
-    private void ecrireEtDonner(Player joueur, List<Plan> plans, int restants, boolean annoncer) {
+    private void ecrireEtDonner(Player joueur, List<Plan> plans, int restants, int misDeCote, boolean annoncer, boolean demande) {
         UUID id = joueur.getUniqueId();
         List<Plan> ecrits = new ArrayList<>();
         for (Plan plan : plans) {
@@ -168,10 +218,12 @@ public final class Restitution implements Listener {
             }
         }
         boolean toutEcrit = ecrits.size() == plans.size();
-        this.plugin.getServer().getScheduler().runTask(this.plugin, () -> donner(joueur, ecrits, restants, annoncer, toutEcrit));
+        this.plugin.getServer().getScheduler().runTask(this.plugin,
+                () -> donner(joueur, ecrits, restants, misDeCote, annoncer, demande, toutEcrit));
     }
 
-    private void donner(Player joueur, List<Plan> ecrits, int restants, boolean annoncer, boolean toutEcrit) {
+    private void donner(Player joueur, List<Plan> ecrits, int restants, int misDeCote, boolean annoncer, boolean demande,
+                        boolean toutEcrit) {
         UUID id = joueur.getUniqueId();
         int rendus = 0;
         int coffres = 0;
@@ -212,12 +264,19 @@ public final class Restitution implements Listener {
                 this.plugin.messages().envoyer(joueur, cle, Map.of("objets", String.valueOf(rendus), "coffres", String.valueOf(coffres)));
             }
             if (encore > 0 && (annoncer || rendus + coffres > 0)) {
-                this.plugin.messages().envoyer(joueur, this.plugin.messages().accord("info.objets-en-attente", encore),
+                // au clic, ce qui n'a pas la place attend le prochain clic ; sinon il arrive seul dès qu'il y a la place
+                String attente = demande ? "info.objets-a-recuperer" : "info.objets-en-attente";
+                this.plugin.messages().envoyer(joueur, this.plugin.messages().accord(attente, encore),
                         Map.of("objets", String.valueOf(encore)));
             }
+            if (misDeCote > 0 && annoncer && this.rappeles.add(id)) {
+                this.plugin.messages().envoyer(joueur, this.plugin.messages().accord("info.objets-a-recuperer", misDeCote),
+                        Map.of("objets", String.valueOf(misDeCote)));
+            }
         }
-        if (encore > 0 && joueur.isOnline()) {
-            this.objetsRestants.put(id, encore);
+        int enTout = encore + misDeCote;
+        if (enTout > 0 && joueur.isOnline()) {
+            this.objetsRestants.put(id, enTout);
         } else {
             this.objetsRestants.remove(id);
         }
