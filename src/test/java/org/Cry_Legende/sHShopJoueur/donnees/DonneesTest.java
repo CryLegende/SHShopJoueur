@@ -23,6 +23,18 @@ class DonneesTest {
         assertTrue(schema.getFirst().contains("test_shops"));
     }
 
+    /**
+     * Toutes les tables avec le même jeu de caractères écrit : une table « nue » prend la collation par défaut de la base
+     * (utf8mb4_unicode_ci pour Opale), les autres celle du jeu de caractères (general_ci), et une jointure entre deux
+     * colonnes de texte des deux finit en « Illegal mix of collations » (incident SHCoffres du 30/11).
+     */
+    @Test
+    void toutesLesTablesOntLeMemeJeuDeCaracteres() {
+        for (String requete : BaseDeDonnees.schema("p_")) {
+            assertTrue(requete.endsWith(" CHARACTER SET utf8mb4"), requete);
+        }
+    }
+
     /** Une requête bloquée (disque plein…) finit en erreur au lieu de retenir l'arrêt du serveur pour toujours. */
     @Test
     void lesRequetesOntUneLimiteDeTemps() {

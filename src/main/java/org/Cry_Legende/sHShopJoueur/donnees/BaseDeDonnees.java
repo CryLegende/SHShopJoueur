@@ -95,7 +95,7 @@ public final class BaseDeDonnees implements AutoCloseable {
                         + "UNIQUE KEY bloc (serveur, monde, x, y, z), KEY proprietaire (proprietaire), KEY identite (identite)) "
                         + "CHARACTER SET utf8mb4",
                 "CREATE TABLE IF NOT EXISTS " + p + "stock (shop_id BIGINT PRIMARY KEY, contenu MEDIUMBLOB NOT NULL, "
-                        + "modifie_le DATETIME NOT NULL)",
+                        + "modifie_le DATETIME NOT NULL) CHARACTER SET utf8mb4",
                 "CREATE TABLE IF NOT EXISTS " + p + "echanges (id BIGINT AUTO_INCREMENT PRIMARY KEY, ts DATETIME(3) NOT NULL, "
                         + "serveur VARCHAR(32) NOT NULL, shop_id BIGINT NOT NULL, client CHAR(36) NOT NULL, proprietaire CHAR(36) NOT NULL, "
                         + "sens VARCHAR(8) NOT NULL, objets INT NOT NULL, prix BIGINT NOT NULL, identite VARCHAR(190) NOT NULL, "
