@@ -66,6 +66,9 @@ familles:
       "components/minecraft:custom_data/bCashNote": "*"
     identite:
       - "components/minecraft:custom_data/bCashNote"
+      # La description dit qui a fait le chèque (« Fait par ») : un chèque du même montant fait par un autre joueur
+      # n’est pas le même objet (sinon /cheque 102 imite un jeton de 96,90 vendu cher par son auteur).
+      - "components/minecraft:lore"
 
   coffres-ameliores:
     nom: "Coffre amélioré"
