@@ -48,11 +48,17 @@ public final class DialogueCreation implements Listener {
 
     /** choixMode : la fenêtre demande d'abord ce que fait le shop, puis montre seulement les champs utiles. */
     private record Attente(String jeton, Supplier<List<Component>> corps, Valeurs valeurs, boolean edition,
-                           Validation validation, Runnable apresSucces, boolean choixMode) {
+                           Validation validation, Runnable apresSucces, boolean choixMode, boolean rachatInterdit) {
 
         Attente avec(Valeurs nouvelles, boolean choix) {
-            return new Attente(this.jeton, this.corps, nouvelles, this.edition, this.validation, this.apresSucces, choix);
+            // objet que les shops ne rachètent pas : jamais d'autre mode que la vente
+            return new Attente(this.jeton, this.corps, this.rachatInterdit ? versVente(nouvelles) : nouvelles, this.edition,
+                    this.validation, this.apresSucces, choix && !this.rachatInterdit, this.rachatInterdit);
         }
+    }
+
+    private static Valeurs versVente(Valeurs v) {
+        return new Valeurs(SaisieCreation.Mode.VEND, v.lot(), v.prixVente(), "");
     }
 
     private final DialogBlindness aveuglement;
@@ -71,9 +77,19 @@ public final class DialogueCreation implements Listener {
      */
     public void ouvrir(Player joueur, Supplier<List<Component>> corps, Valeurs valeurs, boolean edition,
                        Validation validation) {
+        ouvrir(joueur, corps, valeurs, edition, validation, false);
+    }
+
+    /**
+     * rachatInterdit : l'objet est dans la section rachat-interdit de config.yml ; la fenêtre ne propose que la vente et
+     * dit pourquoi.
+     */
+    public void ouvrir(Player joueur, Supplier<List<Component>> corps, Valeurs valeurs, boolean edition,
+                       Validation validation, boolean rachatInterdit) {
         String jeton = Long.toHexString(ThreadLocalRandom.current().nextLong());
         // création : d'abord ce que fait le shop ; réglage d'un shop : ses champs tout de suite (le mode se change)
-        Attente attente = new Attente(jeton, corps, valeurs, edition, validation, null, !edition);
+        Attente attente = new Attente(jeton, corps, rachatInterdit ? versVente(valeurs) : valeurs, edition, validation, null,
+                !edition && !rachatInterdit, rachatInterdit);
         this.attentes.put(joueur.getUniqueId(), attente);
         this.aveuglement.show(joueur, construire(attente, null));
     }
@@ -119,6 +135,9 @@ public final class DialogueCreation implements Listener {
         }
         // seconde étape : seulement les champs du mode choisi
         corps.add(DialogBody.plainMessage(m.texte("dialogues.creation.mode-choisi-" + cleMode(v.mode()), Map.of()), LARGEUR));
+        if (attente.rachatInterdit()) {
+            corps.add(DialogBody.plainMessage(m.texte("dialogues.creation.rachat-interdit", Map.of()), LARGEUR));
+        }
         List<DialogInput> champs = new ArrayList<>();
         if (v.mode() != SaisieCreation.Mode.RACHETE) {
             champs.add(DialogInput.text("vente", m.texte("dialogues.creation.champ-vente", Map.of())).width(LARGEUR).maxLength(24)
@@ -138,7 +157,8 @@ public final class DialogueCreation implements Listener {
                 .body(corps)
                 .inputs(champs)
                 .build();
-        return Dialog.create(fabrique -> fabrique.empty().base(base).type(DialogType.multiAction(List.of(valider, changer), annuler, 2)));
+        List<ActionButton> boutons = attente.rachatInterdit() ? List.of(valider) : List.of(valider, changer);
+        return Dialog.create(fabrique -> fabrique.empty().base(base).type(DialogType.multiAction(boutons, annuler, boutons.size())));
     }
 
     private static String cleMode(SaisieCreation.Mode mode) {
@@ -173,6 +193,9 @@ public final class DialogueCreation implements Listener {
                 return;
             }
             Attente suivante = attente.avec(new Valeurs(choisi, v.lot(), v.prixVente(), v.prixRachat()), false);
+            if (attente.rachatInterdit()) {
+                suivante = attente.avec(v, false);
+            }
             this.attentes.put(joueur.getUniqueId(), suivante);
             this.aveuglement.show(joueur, construire(suivante, null));
             return;

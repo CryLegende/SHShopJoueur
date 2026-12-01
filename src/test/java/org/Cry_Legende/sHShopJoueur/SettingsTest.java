@@ -161,4 +161,27 @@ class SettingsTest {
         c.set("coffre.prix.objets.PAS_UN_OBJET", 1);
         assertThrows(IllegalArgumentException.class, () -> Settings.lire(c));
     }
+
+    /** rachat-interdit : famille entière, identité exacte, début avec *, et la liste livrée. */
+    @Test
+    void rachatInterdit() throws Exception {
+        YamlConfiguration c = livre();
+        Settings s = Settings.lire(c);
+        assertTrue(s.rachatInterdit("cles|minecraft:tripwire_hook|14660341-49c1-4ad0-a53f-c2e943292d4a"));
+        assertTrue(s.rachatInterdit("lucky-blocks|minecraft:player_head|yellow"));
+        assertTrue(s.rachatInterdit("bons|minecraft:ender_chest|mysteryspawner2"));
+        assertTrue(s.rachatInterdit("bons-crazyvouchers|minecraft:ominous_trial_key|lot_mystere"));
+        assertEquals(false, s.rachatInterdit("bons|minecraft:paper|autre"));
+        assertEquals(false, s.rachatInterdit("spawners|minecraft:spawner|minecraft:pig"));
+        assertEquals(false, s.rachatInterdit("clesx|minecraft:tripwire_hook|a"));
+        assertEquals(false, s.rachatInterdit("exact|minecraft:dirt|0"));
+        assertEquals(false, s.rachatInterdit(null));
+        c.set("rachat-interdit.objets", java.util.List.of("spawners|minecraft:spawner|*"));
+        Settings t = Settings.lire(c);
+        assertTrue(t.rachatInterdit("spawners|minecraft:spawner|minecraft:pig"));
+        assertEquals(false, t.rachatInterdit("cles|minecraft:tripwire_hook|a"));
+        c.set("rachat-interdit.objets", java.util.List.of(" * "));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Settings.lire(c));
+        assertTrue(e.getMessage().startsWith("rachat-interdit.objets"), e.getMessage());
+    }
 }

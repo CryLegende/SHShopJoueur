@@ -159,7 +159,11 @@ plugins/SHShopJoueur/
 
 - `config.yml` : base de données, prix et limites, prix du Coffre boutique, niveaux et coûts d'amélioration,
   étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs` : un clic droit donne un Coffre boutique ;
-  `stand.pancartes` : le plugin y écrit `menus.stand.pancarte`), reprise ChestShop (`migration`).
+  `stand.pancartes` : le plugin y écrit `menus.stand.pancarte`), reprise ChestShop (`migration`), objets qu'aucun
+  shop ne peut racheter (`rachat-interdit.objets` : une famille de `objets.yml`, une identité exacte telle que
+  `/iteminfo` la montre au staff, ou un début suivi de `*` ; la vente reste possible, la fenêtre de création ne propose
+  que la vente, et au démarrage comme à chaque `/shsj reload` les shops qui les rachetaient arrêtent tout seuls, leurs
+  propriétaires prévenus à leur connexion).
 - `messages.yml` : tous les textes (une clé `…-un` donne le singulier quand un nombre vaut 1).
 - `objets.yml` : familles d'objets spéciaux (clés, lucky blocks, spawners, chèques…) et ce qui fait leur identité, et
   les lignes de description qui ne comptent pas (`ignorer-lignes`, par défaut la ligne « 1000 Niv. d'île » que

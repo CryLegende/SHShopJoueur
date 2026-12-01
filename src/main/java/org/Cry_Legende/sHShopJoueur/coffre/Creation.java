@@ -58,7 +58,17 @@ public final class Creation {
                 choisirObjet(joueur, CleBloc.de(bloc), niveau);
                 return;
             }
-            enregistrer(joueur, CleBloc.de(bloc), niveau, modele, reglages.lot(), reglages.prixVente(), reglages.prixRachat(),
+            long rachatGarde = reglages.prixRachat();
+            if (rachatGarde >= 0 && interdit(this.plugin.lecteur().identite(modele).cle())) {
+                // le rachat de cet objet a été fermé depuis : le shop revient sans rachat, ou demande un prix de vente
+                rachatGarde = -1;
+                if (reglages.prixVente() < 0) {
+                    this.plugin.messages().envoyer(joueur, "info.rachat-interdit-reglage");
+                    objetChoisi(joueur, CleBloc.de(bloc), niveau, modele);
+                    return;
+                }
+            }
+            enregistrer(joueur, CleBloc.de(bloc), niveau, modele, reglages.lot(), reglages.prixVente(), rachatGarde,
                     "succes.shop-reinstalle");
             return;
         }
@@ -147,14 +157,14 @@ public final class Creation {
             }
             return lignes;
         }, valeurs, memeObjet, (qui, m, l, v, r) -> {
-            SaisieCreation.Resultat resultat = SaisieCreation.valider(m, l, v, r, lotMaximum(shop.niveau(), modele),
-                    this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne());
+            SaisieCreation.Resultat resultat = sansRachatInterdit(SaisieCreation.valider(m, l, v, r, lotMaximum(shop.niveau(), modele),
+                    this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()), identite.cle());
             if (resultat.ok()) {
                 this.dialogue.patienter(qui);
                 appliquerNouvelObjet(qui, shop, modele, identite.cle(), resultat);
             }
             return resultat;
-        });
+        }, interdit(identite.cle()));
     }
 
     /**
@@ -249,14 +259,14 @@ public final class Creation {
         Identite identite = this.plugin.lecteur().identite(modele);
         this.dialogue.ouvrir(joueur, () -> corps(modele, identite), new DialogueCreation.Valeurs(SaisieCreation.Mode.VEND, "1", "", ""),
                 false, (qui, mode, lot, vente, rachat) -> {
-                    SaisieCreation.Resultat r = SaisieCreation.valider(mode, lot, vente, rachat, lotMaximum(niveau, modele),
-                            this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne());
+                    SaisieCreation.Resultat r = sansRachatInterdit(SaisieCreation.valider(mode, lot, vente, rachat, lotMaximum(niveau, modele),
+                            this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()), identite.cle());
                     if (r.ok()) {
                         this.dialogue.patienter(qui);
                         enregistrer(qui, bloc, niveau, modele, r.lot(), r.prixVente(), r.prixRachat(), "succes.shop-ouvert");
                     }
                     return r;
-                });
+                }, interdit(identite.cle()));
     }
 
     /**
@@ -283,8 +293,8 @@ public final class Creation {
         DialogueCreation.Valeurs valeurs = new DialogueCreation.Valeurs(mode, "1",
                 vente >= 0 ? Prix.ecrire(Lots.prixAchat(vente, lot, 1)) : "", rachat >= 0 ? Prix.ecrire(Lots.prixRachat(rachat, lot, 1)) : "");
         this.dialogue.ouvrir(joueur, () -> corps(modele, identite), valeurs, true, (qui, m, l, v, r) -> {
-            SaisieCreation.Resultat resultat = SaisieCreation.valider(m, l, v, r, lotMaximum(shop.niveau(), modele),
-                    this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne());
+            SaisieCreation.Resultat resultat = sansRachatInterdit(SaisieCreation.valider(m, l, v, r, lotMaximum(shop.niveau(), modele),
+                    this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()), shop.identite());
             if (resultat.ok()) {
                 if (shop.retire()) {
                     this.dialogue.fermer(qui);
@@ -297,7 +307,20 @@ public final class Creation {
                 this.plugin.messages().envoyer(qui, "succes.prix-changes", Map.of("objet", this.plugin.nomObjet(modele)));
             }
             return resultat;
-        });
+        }, interdit(shop.identite()));
+    }
+
+    /** Vrai si aucun shop ne peut racheter cet objet (rachat-interdit de config.yml). */
+    private boolean interdit(String identite) {
+        return this.plugin.settings().rachatInterdit(identite);
+    }
+
+    /** Refuse un prix de rachat pour un objet que les shops ne rachètent pas (la fenêtre ne le propose déjà plus). */
+    private SaisieCreation.Resultat sansRachatInterdit(SaisieCreation.Resultat r, String identite) {
+        if (r.ok() && r.prixRachat() >= 0 && interdit(identite)) {
+            return new SaisieCreation.Resultat(false, 0, -1, -1, "erreur.rachat-interdit", Map.of());
+        }
+        return r;
     }
 
     /** Plafond du lot : ce que la réserve de ce niveau contient, au plus 3 456. */

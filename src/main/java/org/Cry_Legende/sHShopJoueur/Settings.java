@@ -21,7 +21,7 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
                        long confirmationCentimes, boolean rachatPlafonne, PrixCoffre prixCoffre, List<Niveau> niveaux,
                        int etiquettesDistance, double echelle, double echelleDouble, double echelleMinimum,
                        int lignesNom, int fondVisee, int ecritureSecondes, int balayageTicks, Sons sons, java.util.Set<String> standBlocs,
-                       java.util.Set<String> standPancartes) {
+                       java.util.Set<String> standPancartes, List<String> rachatInterdit) {
 
     /** Un son de la charte SkyHand ; sans nom, il est coupé. */
     public record Son(Key cle, float volume, float hauteur) {
@@ -97,7 +97,37 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
                 positif(c, "ecriture.secondes"),
                 positif(c, "entonnoirs.balayage-ticks"),
                 new Sons(son(c, "validation"), son(c, "refus"), son(c, "clic"), son(c, "navigation")),
-                standBlocs(c, "stand.blocs"), standBlocs(c, "stand.pancartes"));
+                standBlocs(c, "stand.blocs"), standBlocs(c, "stand.pancartes"), rachatInterdit(c, "rachat-interdit.objets"));
+    }
+
+    /**
+     * Vrai si aucun shop ne peut racheter cet objet (section rachat-interdit) : une ligne sans « | » nomme une famille
+     * entière, une ligne finie par « * » un début d'identité, toute autre ligne une identité exacte.
+     */
+    public boolean rachatInterdit(String identite) {
+        if (identite == null) {
+            return false;
+        }
+        for (String regle : this.rachatInterdit) {
+            boolean correspond = regle.endsWith("*") ? identite.startsWith(regle.substring(0, regle.length() - 1))
+                    : regle.indexOf('|') >= 0 ? identite.equals(regle) : identite.startsWith(regle + "|");
+            if (correspond) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<String> rachatInterdit(ConfigurationSection c, String cle) {
+        List<String> regles = new ArrayList<>();
+        for (String ligne : c.getStringList(cle)) {
+            String regle = ligne == null ? "" : ligne.trim();
+            if (regle.isEmpty() || regle.equals("*")) {
+                throw new IllegalArgumentException(cle + " : ligne vide ou « * » seul (cela interdirait tout rachat)");
+            }
+            regles.add(regle);
+        }
+        return List.copyOf(regles);
     }
 
     /** Blocs du stand ou ses pancartes : « monde, x, y, z » (espaces facultatives). */

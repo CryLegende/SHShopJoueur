@@ -76,6 +76,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile org.Cry_Legende.sHShopJoueur.objets.Icones icones;
     private volatile org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes textesEtiquettes;
     private org.Cry_Legende.sHShopJoueur.etiquette.Etiquettes etiquettes;
+    private org.Cry_Legende.sHShopJoueur.coffre.RachatsInterdits rachatsInterdits;
     private Fermeture fermeture;
     private Restitution restitution;
     private DepotRetours retours;
@@ -461,6 +462,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.depotStats = new org.Cry_Legende.sHShopJoueur.donnees.DepotStats(this.base, this.settings.serveur());
         this.annuaire = new org.Cry_Legende.sHShopJoueur.annuaire.Annuaire(this, this.depotStats);
         this.annuaire.demarrer();
+        // rachat-interdit de config.yml : les shops déjà ouverts arrêtent de racheter ces objets, propriétaires prévenus
+        this.rachatsInterdits = new org.Cry_Legende.sHShopJoueur.coffre.RachatsInterdits(this);
+        getServer().getPluginManager().registerEvents(this.rachatsInterdits, this);
+        this.rachatsInterdits.couper();
         this.visites = new org.Cry_Legende.sHShopJoueur.annuaire.Visites(this,
                 new org.Cry_Legende.sHShopJoueur.donnees.DepotVisites(this.base, this.settings.serveur()));
         this.visites.demarrer();
@@ -857,6 +862,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             if (this.stocks != null) {
                 this.stocks.reidentifier();
             }
+        }
+        if (this.rachatsInterdits != null) {
+            this.rachatsInterdits.couper();
         }
     }
 }
