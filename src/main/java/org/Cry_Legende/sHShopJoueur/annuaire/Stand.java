@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.annuaire;
 
 import net.kyori.adventure.text.Component;
+import org.Cry_Legende.sHShopJoueur.Dons;
 import org.Cry_Legende.sHShopJoueur.Messages;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.Settings;
@@ -141,9 +142,7 @@ public final class Stand implements Listener {
     }
 
     private void rendre(Player joueur, List<ItemStack> objets) {
-        for (ItemStack reste : joueur.getInventory().addItem(objets.toArray(ItemStack[]::new)).values()) {
-            joueur.getWorld().dropItemNaturally(joueur.getLocation(), reste);
-        }
+        Dons.donner(joueur, objets);
     }
 
     /** La confirmation, la même depuis le stand et depuis les menus ; elle dit si le coffre est offert, ou quand il le sera. */

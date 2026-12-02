@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.echanges;
 
+import org.Cry_Legende.sHShopJoueur.Dons;
 import org.Cry_Legende.sHShopJoueur.FilPrincipal;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.donnees.Journal;
@@ -234,7 +235,7 @@ public final class ServiceEchanges {
                 int reste = stock.ajouter(objet);
                 ranges += objet.getAmount() - reste;
                 if (reste > 0) {
-                    client.getInventory().addItem(objet.asQuantity(reste));
+                    Dons.donner(client, objet.asQuantity(reste));
                 }
             }
             long prix = ranges == d.objets() ? d.prix() : Lots.prixRachat(shop.prixRachat(), shop.lot(), ranges);

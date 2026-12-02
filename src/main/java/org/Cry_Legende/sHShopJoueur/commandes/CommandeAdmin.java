@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.commandes;
 
+import org.Cry_Legende.sHShopJoueur.Dons;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
@@ -251,9 +252,7 @@ public final class CommandeAdmin implements TabExecutor {
             }
         }
         ItemStack coffre = CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null);
-        for (ItemStack reste : cible.getInventory().addItem(coffre).values()) {
-            cible.getWorld().dropItemNaturally(cible.getLocation(), reste);
-        }
+        Dons.donner(cible, coffre);
         this.plugin.messages().envoyer(expediteur, "succes.coffre-donne",
                 Map.of("niveau", Niveaux.romain(niveau), "joueur", cible.getName()));
     }
