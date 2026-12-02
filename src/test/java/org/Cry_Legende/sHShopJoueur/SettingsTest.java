@@ -80,6 +80,13 @@ class SettingsTest {
         assertEquals(0, s.prixCoffre().centimes());
     }
 
+    /** Le premier Coffre boutique est offert à 4 h de jeu, la permission des collections (Cry, 2026-12-02). */
+    @Test
+    void premierCoffreOffertApresQuatreHeures() throws Exception {
+        Settings s = Settings.lire(livre());
+        assertEquals(new Settings.PremierOffert(true, "thesearch.search.*"), s.premierOffert());
+    }
+
     /** Un prix écrit par le serveur remplace tout le prix du jar : pas d'XP ajoutée à des objets demandés. */
     @Test
     void unPrixDuServeurNeSeMelangePasAuPrixLivre() throws Exception {

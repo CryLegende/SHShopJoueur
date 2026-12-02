@@ -18,7 +18,8 @@ import java.util.Map;
  * IllegalArgumentException dont le message dit quelle clé corriger (l'ancienne vue reste alors en place).
  */
 public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
-                       long confirmationCentimes, boolean rachatPlafonne, PrixCoffre prixCoffre, List<Niveau> niveaux,
+                       long confirmationCentimes, boolean rachatPlafonne, PrixCoffre prixCoffre, PremierOffert premierOffert,
+                       List<Niveau> niveaux,
                        int etiquettesDistance, double echelle, double echelleDouble, double echelleMinimum,
                        int lignesNom, int fondVisee, int ecritureSecondes, int balayageTicks, Sons sons, java.util.Set<String> standBlocs,
                        java.util.Set<String> standPancartes, List<String> rachatInterdit) {
@@ -64,6 +65,13 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
     public record PrixCoffre(Map<Material, Integer> objets, int xp, long centimes) {
     }
 
+    /**
+     * Le premier Coffre boutique d'un joueur est offert (actif) une fois qu'il a la permission (vide = tout de suite) :
+     * celle donnée à 4 h de jeu, comme pour les collections, pour que les doubles comptes n'en tirent rien.
+     */
+    public record PremierOffert(boolean actif, String permission) {
+    }
+
     public record BaseConfig(String hote, int port, String nom, String utilisateur, String motDePasse, String prefixe) {
     }
 
@@ -87,6 +95,7 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
                 centimes(c, "prix.confirmation-au-dela"),
                 c.getBoolean("prix.rachat-plafonne"),
                 prixCoffre(c),
+                new PremierOffert(c.getBoolean("coffre.premier-offert.actif"), texte(c, "coffre.premier-offert.permission").trim()),
                 niveaux(c),
                 positif(c, "etiquettes.distance"),
                 c.getDouble("etiquettes.echelle"),

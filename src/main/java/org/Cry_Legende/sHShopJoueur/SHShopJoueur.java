@@ -82,6 +82,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private DepotRetours retours;
     private AccesIle acces;
     private org.Cry_Legende.sHShopJoueur.coffre.CoffresEnAttente coffresEnAttente;
+    private org.Cry_Legende.sHShopJoueur.annuaire.PremierCoffre premierCoffre;
     private org.Cry_Legende.sHShopJoueur.echanges.Notifications notifications;
     private final Registre registre = new Registre();
     private LecteurObjet lecteur;
@@ -331,6 +332,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.coffresEnAttente;
     }
 
+    public org.Cry_Legende.sHShopJoueur.annuaire.PremierCoffre premierCoffre() {
+        return this.premierCoffre;
+    }
+
     public AccesIle acces() {
         return this.acces;
     }
@@ -390,6 +395,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             this.coffresEnAttente = new org.Cry_Legende.sHShopJoueur.coffre.CoffresEnAttente(this,
                     new org.Cry_Legende.sHShopJoueur.donnees.DepotAttentes(this.base, this.settings.serveur()));
             this.coffresEnAttente.charger();
+            this.premierCoffre = new org.Cry_Legende.sHShopJoueur.annuaire.PremierCoffre(this,
+                    new org.Cry_Legende.sHShopJoueur.donnees.DepotPremiersCoffres(this.base, this.settings.serveur()));
+            this.premierCoffre.charger();
         } catch (Exception e) {
             getLogger().log(Level.SEVERE, "Base de données injoignable, le plugin s'arrête : " + e.getMessage(), e);
             getServer().getPluginManager().disablePlugin(this);

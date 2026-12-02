@@ -79,6 +79,13 @@ coffre:
     objets: {}
     xp: 500
     shcoins: 0
+  # Premier Coffre boutique offert : un joueur qui n'a jamais eu de shop reçoit son premier coffre sans payer, une fois
+  # qu'il a la permission ci-dessous (vide = tout de suite). « thesearch.search.* » est donnée à 4 h de jeu, comme pour
+  # les collections : un double compte tout neuf n'a rien à gagner. Avant, le prix reste payable et le menu dit quand
+  # le coffre devient offert ; un joueur qui paie son premier coffre ne reçoit pas de coffre offert ensuite.
+  premier-offert:
+    actif: true
+    permission: "thesearch.search.*"
 
 # Stand du spawn : blocs (monde, x, y, z) qui proposent d'obtenir un Coffre boutique au prix ci-dessus.
 stand:

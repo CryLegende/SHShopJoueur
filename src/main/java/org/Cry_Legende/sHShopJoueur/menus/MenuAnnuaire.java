@@ -123,7 +123,7 @@ public final class MenuAnnuaire extends Menu {
         menu.poser(config.caseDe("chercher"), objetSimple(config.objet("chercher", "objet"), m.texte("menus.annuaire.chercher-nom", Map.of()),
                 m.lignes("menus.annuaire.chercher-description", Map.of())), clic -> chercher(plugin, joueur));
         menu.poser(config.caseDe("coffre"), objetSimple(config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
-                plugin.stand().description()), clic -> plugin.stand().demander(joueur));
+                plugin.stand().description(joueur)), clic -> plugin.stand().demander(joueur));
         menu.poser(config.caseDe("mes-shops"), objetSimple(config.objet("mes-shops", "objet"), m.texte("menus.annuaire.mes-shops-nom", Map.of()),
                 m.lignes("menus.annuaire.mes-shops-description", Map.of())), clic -> {
             plugin.settings().sonNavigation().jouer(joueur);

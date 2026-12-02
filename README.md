@@ -17,7 +17,7 @@
 Shops joueurs : Coffre boutique, réserve comptée à l'unité par niveau, étiquette sur le coffre, annuaire « Shops joueurs ».
 
 Un joueur pose un **Coffre boutique** sur son île (500 XP au stand du spawn, ou par le bouton « Obtenir un Coffre
-boutique » des menus), choisit l'objet et son prix à l'unité dans une fenêtre, et le coffre devient un shop. Tout
+boutique » des menus ; le premier est offert après 4 h de jeu), choisit l'objet et son prix à l'unité dans une fenêtre, et le coffre devient un shop. Tout
 s'échange à l'unité : le client choisit sa quantité, jamais un lot imposé par le shop.
 
 Prévu pour : **Opale** (pas encore installé).
@@ -157,7 +157,11 @@ plugins/SHShopJoueur/
 
 `config.yml`, `messages.yml`, `objets.yml`, `categories.yml` et `menus/*.yml` se relisent avec `/shsj reload`, sauf la section `base-de-donnees` de `config.yml` qui demande un redémarrage.
 
-- `config.yml` : base de données, prix et limites, prix du Coffre boutique, niveaux et coûts d'amélioration,
+- `config.yml` : base de données, prix et limites, prix du Coffre boutique et premier coffre offert
+  (`coffre.premier-offert` : un joueur qui n'a jamais eu de coffre ni de shop reçoit le premier sans payer une fois
+  qu'il a `permission`, par défaut `thesearch.search.*` donnée à 4 h de jeu ; avant, le prix reste payable et le menu
+  dit quand il devient offert ; un coffre payé, posé ou offert est noté en base et le suivant est payant), niveaux et
+  coûts d'amélioration,
   étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs` : un clic droit donne un Coffre boutique ;
   `stand.pancartes` : le plugin y écrit `menus.stand.pancarte`), reprise ChestShop (`migration`), objets qu'aucun
   shop ne peut racheter (`rachat-interdit.objets` : une famille de `objets.yml`, une identité exacte telle que

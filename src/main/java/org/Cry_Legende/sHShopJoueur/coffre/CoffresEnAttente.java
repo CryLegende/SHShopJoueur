@@ -60,6 +60,8 @@ public final class CoffresEnAttente implements Listener {
         Attente attente = new Attente(CleBloc.de(bloc), proprietaire, niveau, face);
         this.attentes.ajouter(attente);
         this.plugin.etiquettes().afficherAttente(attente);
+        // un coffre posé compte comme eu : le premier coffre offert n'est plus pour ce joueur
+        this.plugin.premierCoffre().noter(proprietaire, false);
         this.plugin.arrierePlan().execute(() -> {
             try {
                 this.depot.ajouter(attente);

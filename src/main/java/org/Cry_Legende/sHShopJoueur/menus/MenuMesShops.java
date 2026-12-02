@@ -91,7 +91,7 @@ public final class MenuMesShops extends Menu {
         poser(this.config.caseDe("aide"), objetSimple(this.config.objet("aide", "objet"), m.texte("menus.mes-shops.aide-nom", Map.of()),
                 m.lignes("menus.mes-shops.aide-description", Map.of())), null);
         poser(this.config.caseDe("coffre"), objetSimple(this.config.objet("coffre", "objet"), m.texte("menus.annuaire.coffre-nom", Map.of()),
-                this.plugin.stand().description()), clic -> this.plugin.stand().demander(this.joueur));
+                this.plugin.stand().description(this.joueur)), clic -> this.plugin.stand().demander(this.joueur));
         poser(this.config.caseDe("retour"), objetSimple(this.config.objet("retour", "objet"),
                 m.texte("menus.mes-shops.annuaire-nom", Map.of()), List.of()), clic -> {
             this.plugin.settings().sonNavigation().jouer(this.joueur);

@@ -116,6 +116,10 @@ public final class BaseDeDonnees implements AutoCloseable {
                 "CREATE TABLE IF NOT EXISTS " + p + "visites (id BIGINT AUTO_INCREMENT PRIMARY KEY, serveur VARCHAR(32) NOT NULL, "
                         + "shop_id BIGINT NOT NULL, joueur CHAR(36) NOT NULL, ts DATETIME(3) NOT NULL, KEY shop_ts (shop_id, ts)) "
                         + "CHARACTER SET utf8mb4",
+                // joueurs qui ont déjà eu un Coffre boutique : leur premier n'est plus offert (coffre.premier-offert)
+                "CREATE TABLE IF NOT EXISTS " + p + "premiers_coffres (serveur VARCHAR(32) NOT NULL, joueur CHAR(36) NOT NULL, "
+                        + "offert TINYINT NOT NULL DEFAULT 0, le DATETIME NOT NULL, PRIMARY KEY (serveur, joueur)) "
+                        + "CHARACTER SET utf8mb4",
                 // Coffres boutique posés pas encore réglés (leur étiquette revient après un redémarrage)
                 "CREATE TABLE IF NOT EXISTS " + p + "attente (serveur VARCHAR(32) NOT NULL, monde VARCHAR(64) NOT NULL, "
                         + "x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, proprietaire CHAR(36) NOT NULL, niveau TINYINT NOT NULL, "

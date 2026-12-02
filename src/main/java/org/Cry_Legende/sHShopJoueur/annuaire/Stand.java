@@ -23,9 +23,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Obtenir un Coffre boutique (500 points d'expérience pour tout le monde, réglable dans coffre.prix) : depuis « Shops
- * joueurs », « Mes shops », ou un bloc du stand du spawn (stand.blocs). Le prix est pris seulement si le coffre trouve
- * sa place dans l'inventaire.
+ * Obtenir un Coffre boutique (500 points d'expérience, réglable dans coffre.prix) : depuis « Shops joueurs », « Mes
+ * shops », ou un bloc du stand du spawn (stand.blocs). Le prix est pris seulement si le coffre trouve sa place dans
+ * l'inventaire. Le premier coffre d'un joueur est offert après 4 h de jeu (coffre.premier-offert, {@link PremierCoffre}).
  */
 public final class Stand implements Listener {
 
@@ -52,13 +52,32 @@ public final class Stand implements Listener {
         return morceaux.isEmpty() ? this.plugin.messages().brut("menus.stand.gratuit", Map.of()) : String.join(" et ", morceaux);
     }
 
-    public List<Component> description() {
-        return this.plugin.messages().lignes("menus.stand.description", Map.of("prix", prix()));
+    /** Le bouton des menus : le prix, « offert » pour son premier coffre, ou quand le premier devient offert. */
+    public List<Component> description(Player joueur) {
+        String cle = switch (this.plugin.premierCoffre().etat(joueur)) {
+            case OFFERT -> "menus.stand.description-offert";
+            case PLUS_TARD -> "menus.stand.description-plus-tard";
+            case PAYANT -> "menus.stand.description";
+        };
+        return this.plugin.messages().lignes(cle, Map.of("prix", prix()));
     }
 
-    /** Paie et donne un Coffre boutique niveau I ; un refus donne sa raison. */
-    public void acheter(Player joueur) {
+    /**
+     * Donne un Coffre boutique niveau I : offert si c'est le premier du joueur (relu ici), sinon payé ; un refus donne sa
+     * raison. « annonceOffert » : la fenêtre a dit « offert » ; si entre-temps il ne l'est plus (un coffre posé, un shop),
+     * rien n'est payé sans une nouvelle fenêtre qui dit le prix.
+     */
+    private void acheter(Player joueur, boolean annonceOffert) {
         Messages m = this.plugin.messages();
+        if (this.plugin.premierCoffre().etat(joueur) == PremierCoffre.Etat.OFFERT) {
+            offrir(joueur);
+            return;
+        }
+        if (annonceOffert) {
+            m.envoyer(joueur, "erreur.coffre-plus-offert", Map.of("prix", prix()));
+            this.plugin.settings().sonRefus().jouer(joueur);
+            return;
+        }
         Settings.PrixCoffre prix = this.plugin.settings().prixCoffre();
         for (Map.Entry<Material, Integer> e : prix.objets().entrySet()) {
             if (!joueur.getInventory().containsAtLeast(ItemStack.of(e.getKey()), e.getValue())) {
@@ -103,7 +122,21 @@ public final class Stand implements Listener {
             // tout le reste est payé : l'XP part en dernier (rien ne peut plus échouer après)
             joueur.setExperienceLevelAndProgress(Math.max(0, joueur.calculateTotalExperiencePoints() - prix.xp()));
         }
+        this.plugin.premierCoffre().noter(joueur.getUniqueId(), false);
         m.envoyer(joueur, "succes.coffre-obtenu", Map.of("prix", prix()));
+        this.plugin.settings().sonValidation().jouer(joueur);
+    }
+
+    private void offrir(Player joueur) {
+        Messages m = this.plugin.messages();
+        ItemStack coffre = CoffreBoutique.creer(m, this.plugin.settings(), 1, null, null);
+        if (!joueur.getInventory().addItem(coffre.clone()).isEmpty()) {
+            m.envoyer(joueur, "erreur.inventaire-plein");
+            this.plugin.settings().sonRefus().jouer(joueur);
+            return;
+        }
+        this.plugin.premierCoffre().noter(joueur.getUniqueId(), true);
+        m.envoyer(joueur, "succes.coffre-offert");
         this.plugin.settings().sonValidation().jouer(joueur);
     }
 
@@ -113,12 +146,22 @@ public final class Stand implements Listener {
         }
     }
 
-    /** La confirmation d'achat, la même depuis le stand et depuis les menus. */
+    /** La confirmation, la même depuis le stand et depuis les menus ; elle dit si le coffre est offert, ou quand il le sera. */
     public void demander(Player joueur) {
         Messages m = this.plugin.messages();
-        this.plugin.dialogueConfirmation().demander(joueur,
-                List.of(m.texte("dialogues.confirmation.titre", Map.of()), m.texte("menus.stand.question", Map.of("prix", prix()))),
-                m.texte("menus.stand.oui", Map.of()), m.texte("dialogues.confirmation.non", Map.of()), this::acheter, qui -> { });
+        List<Component> lignes = new ArrayList<>();
+        lignes.add(m.texte("dialogues.confirmation.titre", Map.of()));
+        PremierCoffre.Etat etat = this.plugin.premierCoffre().etat(joueur);
+        if (etat == PremierCoffre.Etat.OFFERT) {
+            lignes.add(m.texte("menus.stand.question-offert", Map.of()));
+        } else {
+            lignes.add(m.texte("menus.stand.question", Map.of("prix", prix())));
+            if (etat == PremierCoffre.Etat.PLUS_TARD) {
+                lignes.add(m.texte("menus.stand.question-plus-tard", Map.of()));
+            }
+        }
+        this.plugin.dialogueConfirmation().demander(joueur, lignes, m.texte("menus.stand.oui", Map.of()),
+                m.texte("dialogues.confirmation.non", Map.of()), qui -> acheter(qui, etat == PremierCoffre.Etat.OFFERT), qui -> { });
     }
 
     /**

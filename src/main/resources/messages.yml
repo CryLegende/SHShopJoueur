@@ -29,6 +29,7 @@ succes:
   shop-retire-chef: "&7Shop de &a{proprietaire} &7retiré de votre île, tout ce qu'il contenait lui revient."
   direct-active: "&7Messages de vente en direct &aACTIVÉS&7."
   coffre-obtenu: "&7Vous avez un &6Coffre boutique &8• &a-{prix}&7. Posez-le sur votre île pour ouvrir un shop."
+  coffre-offert: "&7Votre premier &6Coffre boutique &7est &aoffert&7. Posez-le sur votre île pour ouvrir un shop."
   objets-rendus: "&7Vous récupérez &a{objets} &7objets mis de côté pour vous."
   objets-rendus-un: "&7Vous récupérez &a1 &7objet mis de côté pour vous."
   retour-coffre: "&7Vous récupérez votre &6Coffre boutique&7."
@@ -145,6 +146,7 @@ erreur:
   pas-un-coffre-boutique: "&7Choisissez l'objet à vendre, &cpas un Coffre boutique&7."
   objet-introuvable: "&7Aucun objet ne s'appelle &c{saisie}&7."
   coffre-prix: "&7Un Coffre boutique coûte &c{prix}&7."
+  coffre-plus-offert: "&7Vous avez déjà eu un Coffre boutique : le suivant coûte &c{prix}&7. Rien n'a été pris."
   coffre-xp: "&7Il faut &c{xp} XP &7pour un Coffre boutique, vous en avez &e{vous}&7. L'XP se gagne avec les box, le minage et l'agriculture."
   ile-introuvable: "&c{joueur} &7n'a pas d'île, ou ce joueur n'existe pas."
   main-vide: "&7Prenez en main l'objet dont vous voulez la fiche."
@@ -456,8 +458,30 @@ menus:
       - " &8• &7Prix &f{prix}"
       - ""
       - "&7&o(( &e&oCliquez pour l'obtenir &7&o))"
+    # Pour un joueur qui n'a jamais eu de Coffre boutique et qui a ses 4 h de jeu (coffre.premier-offert de config.yml)
+    description-offert:
+      - ""
+      - "&8&l« &7Posez-le sur votre île pour"
+      - "&7ouvrir un shop joueur. &8&l»"
+      - ""
+      - " &8• &7Prix &aoffert &8(votre 1er coffre)"
+      - ""
+      - "&7&o(( &e&oCliquez pour l'obtenir &7&o))"
+    # Le même avant ses 4 h de jeu : le prix reste payable
+    description-plus-tard:
+      - ""
+      - "&8&l« &7Posez-le sur votre île pour"
+      - "&7ouvrir un shop joueur. &8&l»"
+      - ""
+      - " &8• &7Prix &f{prix}"
+      - " &8• &7Votre 1er est &aoffert &7après &f4 h de jeu"
+      - "   &8(/playtime)"
+      - ""
+      - "&7&o(( &e&oCliquez pour l'obtenir &7&o))"
     gratuit: "gratuit"
     question: "&fObtenir un Coffre boutique pour &e{prix} &f?"
+    question-offert: "&fVotre premier Coffre boutique est &aoffert&f. L'obtenir ?"
+    question-plus-tard: "&7Votre 1er est &aoffert &7après &f4 h de jeu &8(/playtime)&7. En payer un maintenant, c'est renoncer au coffre offert."
     oui: "&a&lObtenir"
     # Les 4 lignes écrites sur les pancartes du stand (stand.pancartes de config.yml)
     pancarte:
