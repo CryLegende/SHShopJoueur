@@ -22,7 +22,7 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
                        List<Niveau> niveaux,
                        int etiquettesDistance, double echelle, double echelleDouble, double echelleMinimum,
                        int lignesNom, int fondVisee, int ecritureSecondes, int balayageTicks, Sons sons, java.util.Set<String> standBlocs,
-                       java.util.Set<String> standPancartes, List<String> rachatInterdit) {
+                       java.util.Set<String> standPancartes, List<String> rachatInterdit, int historiqueRegroupementMinutes) {
 
     /** Un son de la charte SkyHand ; sans nom, il est coupé. */
     public record Son(Key cle, float volume, float hauteur) {
@@ -106,7 +106,8 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
                 positif(c, "ecriture.secondes"),
                 positif(c, "entonnoirs.balayage-ticks"),
                 new Sons(son(c, "validation"), son(c, "refus"), son(c, "clic"), son(c, "navigation")),
-                standBlocs(c, "stand.blocs"), standBlocs(c, "stand.pancartes"), rachatInterdit(c, "rachat-interdit.objets"));
+                standBlocs(c, "stand.blocs"), standBlocs(c, "stand.pancartes"), rachatInterdit(c, "rachat-interdit.objets"),
+                zeroOuPlus(c, "historique.regroupement-minutes"));
     }
 
     /**
@@ -281,6 +282,14 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
         } catch (NumberFormatException | ArithmeticException e) {
             throw new IllegalArgumentException(cle + " : nombre attendu, « " + texte + " » lu");
         }
+    }
+
+    private static int zeroOuPlus(ConfigurationSection c, String cle) {
+        int valeur = c.getInt(cle);
+        if (valeur < 0) {
+            throw new IllegalArgumentException(cle + " ne peut pas être négatif");
+        }
+        return valeur;
     }
 
     private static int positif(ConfigurationSection c, String cle) {

@@ -22,6 +22,16 @@ import java.util.Set;
  */
 public final class MoteurIdentite {
 
+    /** Niveau d'un Coffre boutique, tel que le plugin l'écrit sur l'objet. */
+    public static final String CHEMIN_NIVEAU_COFFRE = "components/minecraft:custom_data/PublicBukkitValues/shshopjoueur:niveau";
+
+    /**
+     * Le Coffre boutique, objet du plugin, toujours reconnu avant les familles d'objets.yml : deux coffres du même
+     * niveau sont le même objet, quels que soient leur description et les réglages qu'ils gardent d'un shop ramassé.
+     */
+    public static final RegleFamille COFFRES_BOUTIQUE = new RegleFamille("coffres-boutique", "Coffre boutique",
+            Set.of("minecraft:chest"), Map.of(CHEMIN_NIVEAU_COFFRE, "*"), List.of(CHEMIN_NIVEAU_COFFRE));
+
     private final List<RegleFamille> familles;
     private final Set<String> ignorerPartout;
     private final List<java.util.regex.Pattern> lignesIgnorees;
@@ -31,7 +41,12 @@ public final class MoteurIdentite {
     }
 
     public MoteurIdentite(List<RegleFamille> familles, Set<String> ignorerPartout, List<java.util.regex.Pattern> lignesIgnorees) {
-        this.familles = List.copyOf(familles);
+        List<RegleFamille> toutes = new ArrayList<>();
+        if (familles.stream().noneMatch(f -> f.id().equals(COFFRES_BOUTIQUE.id()))) {
+            toutes.add(COFFRES_BOUTIQUE);
+        }
+        toutes.addAll(familles);
+        this.familles = List.copyOf(toutes);
         this.ignorerPartout = Set.copyOf(ignorerPartout);
         this.lignesIgnorees = List.copyOf(lignesIgnorees);
     }

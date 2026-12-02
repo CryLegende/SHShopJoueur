@@ -54,7 +54,11 @@ public final class Messages {
         return texte == null ? "" : remplacer(texte, variables);
     }
 
-    /** Message de chat : préfixe dans la couleur du type (premier segment de la clé), puis le texte. Vide = muet. */
+    /**
+     * Message de chat : préfixe dans la couleur du type (premier segment de la clé), puis le texte. Vide = muet. Une
+     * [/commande] écrite dans le texte de messages.yml devient cliquable (le clic la lance, le survol le dit) ; ce
+     * qu'apportent les variables (noms de joueurs, d'objets) ne l'est jamais.
+     */
     public Component chat(String cle, Map<String, String> variables) {
         String texte = brut(cle, variables);
         if (texte.isEmpty()) {
@@ -63,7 +67,44 @@ public final class Messages {
         String type = cle.contains(".") ? cle.substring(0, cle.indexOf('.')) : "info";
         String couleur = this.fichier.getString("couleurs." + type);
         String prefixe = remplacer(this.fichier.getString("prefixe", ""), Map.of("couleur", couleur == null ? "e" : couleur));
-        return LEGACY.deserialize(prefixe + texte);
+        Component message = LEGACY.deserialize(prefixe + texte);
+        // getString(cle) : le texte du serveur, ou celui du jar quand la clé manque (getString(cle, "") ignorerait le jar)
+        for (String commande : commandes(this.fichier.getString(cle))) {
+            message = cliquable(message, commande);
+        }
+        return message;
+    }
+
+    private static final java.util.regex.Pattern COMMANDE = java.util.regex.Pattern.compile("\\[(/[^\\[\\]{}]+)]");
+
+    /** Les [/commandes] écrites telles quelles dans un texte (sans variable dedans). */
+    static List<String> commandes(String modele) {
+        List<String> trouvees = new ArrayList<>();
+        if (modele == null || modele.indexOf("[/") < 0) {
+            return trouvees;
+        }
+        java.util.regex.Matcher m = COMMANDE.matcher(modele);
+        while (m.find()) {
+            String commande = m.group(1).trim();
+            if (!commande.isEmpty() && !trouvees.contains(commande)) {
+                trouvees.add(commande);
+            }
+        }
+        return trouvees;
+    }
+
+    private Component cliquable(Component message, String commande) {
+        String survol = brut("clic-commande", Map.of("commande", commande));
+        return message.replaceText(net.kyori.adventure.text.TextReplacementConfig.builder()
+                .match(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote("[" + commande + "]")))
+                .replacement((trouve, morceau) -> {
+                    morceau.clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(commande));
+                    if (!survol.isEmpty()) {
+                        morceau.hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(LEGACY.deserialize(survol)));
+                    }
+                    return morceau;
+                })
+                .build());
     }
 
     /** Texte sans préfixe (menus, étiquettes, fenêtres), jamais en italique par défaut (noms et descriptions d'objets). */

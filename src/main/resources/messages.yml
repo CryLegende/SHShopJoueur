@@ -13,6 +13,8 @@ couleurs:
   info: e
   alerte: '6'
   erreur: c
+# Survol d'une [/commande] d'un message de chat, rendue cliquable (le clic la lance). {commande} : la commande.
+clic-commande: "&7Clic pour lancer &e{commande}"
 
 succes:
   rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
@@ -94,6 +96,8 @@ info:
     ventes: "&7Pendant votre absence, vos shops ont fait &e{n} &7ventes &8• &a+{prix} SHCoins &7(/money)"
     ventes-un: "&7Pendant votre absence, vos shops ont fait &e1 &7vente &8• &a+{prix} SHCoins &7(/money)"
     rachats: "&7Pendant votre absence, vos shops ont racheté &e{n} &7fois &8• &c-{prix} SHCoins"
+    # Après le résumé : [/commande] devient cliquable (survol : clic-commande)
+    detail: "&7Le détail de vos ventes : &e[/ventes]"
   objets-en-attente: "&e{objets} &7objets mis de côté vous attendent, ils arrivent dès que vous faites de la place."
   objets-en-attente-un: "&e1 &7objet mis de côté vous attend, il arrive dès que vous faites de la place."
   objets-a-recuperer: "&e{objets} &7objets vous attendent dans « Objets à récupérer » &8(/shopsjoueurs, Mes shops)&7."
@@ -143,7 +147,6 @@ erreur:
   reglages-illisibles: "&7Les réglages gardés dans ce coffre sont &cillisibles&7, choisissez l'objet à nouveau."
   coffre-disparu: "&7Ce Coffre boutique &cn'est plus là &7ou a déjà un shop."
   base: "&7L'enregistrement a &céchoué&7, réessayez dans un instant."
-  pas-un-coffre-boutique: "&7Choisissez l'objet à vendre, &cpas un Coffre boutique&7."
   objet-introuvable: "&7Aucun objet ne s'appelle &c{saisie}&7."
   coffre-prix: "&7Un Coffre boutique coûte &c{prix}&7."
   coffre-plus-offert: "&7Vous avez déjà eu un Coffre boutique : le suivant coûte &c{prix}&7. Rien n'a été pris."
@@ -377,7 +380,12 @@ menus:
     historique-nom: "&eHistorique"
     historique-description:
       - ""
-      - "&8&l« &7Vos 45 derniers échanges. &8&l»"
+      - "&8&l« &7Les ventes et les rachats de"
+      - "&7vos shops, et leur bilan. &8&l»"
+      - ""
+      - "&7Ou tapez &e/ventes"
+      - ""
+      - "&7&o(( &e&oCliquez pour l'ouvrir &7&o))"
     retours-nom: "&6Objets à récupérer"
     retours-description:
       - ""
@@ -422,17 +430,53 @@ menus:
     resume-eteint-description:
       - ""
       - "&7&o(( &e&oCliquez pour l'activer &7&o))"
+  # Historique des shops (/ventes) : une ligne par suite d'échanges avec le même client, montrée avec l'objet.
   historique:
     titre: "&8Historique de mes shops"
-    vide: "&7Aucun échange pour l'instant."
+    vide: "&7Aucun échange pour l'instant"
+    vide-ventes: "&7Aucune vente pour l'instant"
+    vide-rachats: "&7Aucun rachat pour l'instant"
+    vide-description:
+      - ""
+      - "&8&l« &7Ce que les clients achètent et"
+      - "&7vendent à vos shops s'affiche ici. &8&l»"
+    # {client}, {objets} (nombre), {objet} (nom de l'objet avec ses couleurs)
     vente-nom: "&a{client} &7a acheté &f{objets} {objet}"
-    vente-description:
-      - "&a+{prix} SHCoins"
-      - "&8{quand}"
     rachat-nom: "&b{client} &7vous a vendu &f{objets} {objet}"
-    rachat-description:
-      - "&c-{prix} SHCoins"
-      - "&8{quand}"
+    gain: " &8• &7Gain &a+{prix} SHCoins"
+    cout: " &8• &7Coût &c-{prix} SHCoins"
+    # Seulement quand plusieurs objets sont passés
+    unite: " &8• &7Prix d'un objet &f{unite} SHCoins"
+    # Seulement quand plusieurs échanges sont réunis
+    fois: " &8• &7En &f{fois} &7fois"
+    lieu: " &8• &7Shop en &f{x}, {y}, {z}"
+    retire: " &8• &7Shop retiré depuis"
+    quand: "&8{quand}"
+    clic: "&7&o(( &e&oCliquez pour y aller &7&o))"
+    temps:
+      instant: "à l'instant"
+      minutes: "il y a {n} min"
+      heures: "il y a {n} h"
+      jours: "il y a {n} j"
+    filtre-nom: "&eAfficher : &f{filtre}"
+    filtre-actif: " &a» &f{filtre}"
+    filtre-autre: " &8» &7{filtre}"
+    filtre-clic: "&7&o(( &e&oCliquez pour changer &7&o))"
+    filtres:
+      tout: "Tout"
+      ventes: "Ventes"
+      rachats: "Rachats"
+    bilan-nom: "&6Bilan de vos shops"
+    bilan-ventes: "&7Ventes"
+    bilan-rachats: "&7Rachats"
+    bilan-gain: " &8• &7{periode} &a+{prix} SHCoins"
+    bilan-cout: " &8• &7{periode} &c-{prix} SHCoins"
+    bilan-aucun: "&8Aucun échange depuis 30 jours."
+    bilan-illisible: "&8Bilan indisponible pour l'instant."
+    periodes:
+      jour: "Aujourd'hui"
+      semaine: "7 jours"
+      mois: "30 jours"
   iteminfo:
     titre: "&8Fiche de l'objet"
     famille: "&7Les shops acceptent toutes les &f{famille}"

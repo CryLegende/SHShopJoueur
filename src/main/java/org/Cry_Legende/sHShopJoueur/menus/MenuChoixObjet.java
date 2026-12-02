@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHShopJoueur.Messages;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
-import org.Cry_Legende.sHShopJoueur.coffre.CoffreBoutique;
 import org.Cry_Legende.sHShopJoueur.coffre.Creation;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -47,11 +46,8 @@ public final class MenuChoixObjet extends Menu {
         if (objet == null || objet.isEmpty() || !(evenement.getWhoClicked() instanceof Player joueur)) {
             return;
         }
-        if (CoffreBoutique.niveau(objet) > 0) {
-            this.plugin.messages().envoyer(joueur, "erreur.pas-un-coffre-boutique");
-            return;
-        }
-        this.choix.choisi(joueur, objet.clone());
+        // un Coffre boutique se vend comme un autre objet : le shop propose un coffre vierge de ce niveau
+        this.choix.choisi(joueur, this.plugin.lecteur().pourReserve(objet.clone()));
     }
 
     private void chercher(Player joueur) {

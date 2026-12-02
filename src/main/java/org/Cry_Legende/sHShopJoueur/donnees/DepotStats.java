@@ -16,8 +16,25 @@ import java.util.UUID;
 /** Lectures du journal des échanges : achats de la semaine par objet, historique d'un propriétaire. */
 public final class DepotStats {
 
-    /** Une ligne d'historique ; « achat » : le client a acheté au shop. Prix en centimes. */
-    public record Echange(long ts, String client, boolean achat, int objets, long prix, String nom) {
+    /**
+     * Une ligne d'historique ; « achat » : le client a acheté au shop. Prix en centimes. Le shop et l'identité de l'objet
+     * retrouvent l'objet échangé (le shop a pu être retiré depuis).
+     */
+    public record Echange(long ts, String client, boolean achat, int objets, long prix, String nom, long shopId, String identite) {
+    }
+
+    /** Ce que les shops d'un propriétaire ont rapporté (ventes) et coûté (rachats) sur une période, en centimes. */
+    public record Periode(int ventes, long gains, int rachats, long couts) {
+
+        public static final Periode VIDE = new Periode(0, 0, 0, 0);
+
+        public boolean vide() {
+            return this.ventes == 0 && this.rachats == 0;
+        }
+    }
+
+    /** Le bilan des shops d'un propriétaire : depuis minuit, sur 7 jours et sur 30 jours. */
+    public record Bilan(Periode jour, Periode semaine, Periode mois) {
     }
 
     private final BaseDeDonnees base;
@@ -72,8 +89,8 @@ public final class DepotStats {
     /** Les derniers échanges des shops d'un propriétaire, du plus récent au plus ancien. */
     public List<Echange> historique(UUID proprietaire, Map<UUID, String> noms, int limite) throws SQLException {
         List<Echange> lignes = new ArrayList<>();
-        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT ts, client, sens, objets, prix, nom FROM "
-                + this.base.table("echanges") + " WHERE proprietaire = ? ORDER BY ts DESC LIMIT ?")) {
+        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT ts, client, sens, objets, prix, nom, "
+                + "shop_id, identite FROM " + this.base.table("echanges") + " WHERE proprietaire = ? ORDER BY ts DESC LIMIT ?")) {
             s.setString(1, proprietaire.toString());
             s.setInt(2, limite);
             try (ResultSet r = s.executeQuery()) {
@@ -86,10 +103,43 @@ public final class DepotStats {
                         // identifiant illisible : gardé tel quel
                     }
                     lignes.add(new Echange(r.getTimestamp(1).getTime(), nomClient, "achat".equals(r.getString(3)), r.getInt(4),
-                            r.getLong(5), r.getString(6)));
+                            r.getLong(5), r.getString(6), r.getLong(7), r.getString(8)));
                 }
             }
         }
         return lignes;
+    }
+
+    /**
+     * Ventes et rachats des shops d'un propriétaire depuis « jour » (minuit), « semaine » et « mois » (instants en
+     * millisecondes, du plus récent au plus ancien), en une lecture.
+     */
+    public Bilan bilan(UUID proprietaire, long jour, long semaine, long mois) throws SQLException {
+        Periode[] periodes = {Periode.VIDE, Periode.VIDE, Periode.VIDE};
+        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT sens, "
+                + "SUM(ts >= ?), SUM(CASE WHEN ts >= ? THEN prix ELSE 0 END), "
+                + "SUM(ts >= ?), SUM(CASE WHEN ts >= ? THEN prix ELSE 0 END), "
+                + "COUNT(*), SUM(prix) FROM " + this.base.table("echanges")
+                + " WHERE proprietaire = ? AND ts >= ? GROUP BY sens")) {
+            s.setTimestamp(1, new Timestamp(jour));
+            s.setTimestamp(2, new Timestamp(jour));
+            s.setTimestamp(3, new Timestamp(semaine));
+            s.setTimestamp(4, new Timestamp(semaine));
+            s.setString(5, proprietaire.toString());
+            s.setTimestamp(6, new Timestamp(mois));
+            try (ResultSet r = s.executeQuery()) {
+                while (r.next()) {
+                    boolean vente = "achat".equals(r.getString(1));
+                    int[] nombres = {r.getInt(2), r.getInt(4), r.getInt(6)};
+                    long[] sommes = {r.getLong(3), r.getLong(5), r.getLong(7)};
+                    for (int i = 0; i < 3; i++) {
+                        Periode p = periodes[i];
+                        periodes[i] = vente ? new Periode(nombres[i], sommes[i], p.rachats(), p.couts())
+                                : new Periode(p.ventes(), p.gains(), nombres[i], sommes[i]);
+                    }
+                }
+            }
+        }
+        return new Bilan(periodes[0], periodes[1], periodes[2]);
     }
 }

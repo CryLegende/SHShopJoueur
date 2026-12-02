@@ -38,6 +38,15 @@ class NomUtileTest {
     }
 
     @Test
+    void unCoffreBoutiqueDitSonNiveau() {
+        List<Segment> segments = nom(fixture("coffre-boutique-3-reglages"), true);
+        assertEquals("Coffre boutique III", texte(segments));
+        assertEquals("gold", segments.getLast().couleur());
+        assertEquals("Coffre boutique V", texte(nom(fixture("coffre-boutique-5"), true)));
+        assertEquals("Coffre", texte(nom(fixture("coffre-ordinaire"), false)));
+    }
+
+    @Test
     void unObjetDuJeuPrendSonNomFrancais() {
         assertEquals("Terre", texte(nom(fixture("terre"), false)));
         assertEquals("white", nom(fixture("terre"), false).getFirst().couleur());

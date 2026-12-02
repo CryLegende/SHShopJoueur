@@ -60,7 +60,12 @@ public final class CoffreBoutique {
         if (objet == null || objet.getType() != Material.CHEST || !objet.hasItemMeta()) {
             return 0;
         }
-        Integer niveau = objet.getItemMeta().getPersistentDataContainer().get(NIVEAU, PersistentDataType.INTEGER);
+        // un niveau écrit sous un autre type (objet forgé à la main) n'en est pas un : get() lèverait une exception
+        PersistentDataContainer donnees = objet.getItemMeta().getPersistentDataContainer();
+        if (!donnees.has(NIVEAU, PersistentDataType.INTEGER)) {
+            return 0;
+        }
+        Integer niveau = donnees.get(NIVEAU, PersistentDataType.INTEGER);
         return niveau == null ? 0 : niveau;
     }
 
@@ -68,7 +73,11 @@ public final class CoffreBoutique {
         if (niveau(objet) == 0) {
             return null;
         }
-        return ReglagesSauves.lire(objet.getItemMeta().getPersistentDataContainer().get(REGLAGES, PersistentDataType.BYTE_ARRAY));
+        PersistentDataContainer donnees = objet.getItemMeta().getPersistentDataContainer();
+        if (!donnees.has(REGLAGES, PersistentDataType.BYTE_ARRAY)) {
+            return null;
+        }
+        return ReglagesSauves.lire(donnees.get(REGLAGES, PersistentDataType.BYTE_ARRAY));
     }
 
     /** Marque le bloc d'un Coffre boutique tout juste posé. */

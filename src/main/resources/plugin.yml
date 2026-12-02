@@ -22,13 +22,14 @@ commands:
   shopsjoueurs:
     description: Ouvre la liste des shops des joueurs, ou les shops de l'île d'un joueur.
     usage: /<command> [joueur]
-    aliases: [shopjoueur, marche]
+    aliases: [shopjoueur, sj, shopj, marche]
   iteminfo:
     description: Fiche de l'objet en main et offres des shops joueurs.
     usage: /<command>
-  csn:
-    description: Historique de vos shops joueurs.
+  ventes:
+    description: Historique de vos shops joueurs (ventes, rachats et bilan).
     usage: /<command>
+    aliases: [csn]
   cstoggle:
     description: Active ou éteint les messages de vente en direct.
     usage: /<command>

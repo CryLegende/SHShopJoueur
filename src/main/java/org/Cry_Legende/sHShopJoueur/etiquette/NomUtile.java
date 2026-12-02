@@ -39,7 +39,12 @@ public final class NomUtile {
             List<Segment> segments = new ArrayList<>();
             aplatir(nomObjet, BLANC, false, segments, noms);
             if (!segments.isEmpty()) {
-                if (nomPerso != null && !reconnu && !italiqueRetire(nomPerso)) {
+                int niveau = niveauCoffre(faits);
+                if (niveau > 0) {
+                    // un Coffre boutique se vend par niveau : le nom le dit (« Coffre boutique III »)
+                    Segment dernier = segments.getLast();
+                    ajouter(segments, " " + Niveaux.romain(niveau), dernier.couleur(), dernier.gras());
+                } else if (nomPerso != null && !reconnu && !italiqueRetire(nomPerso)) {
                     segments.add(new Segment(CRAYON, "gray", false));
                 }
                 return List.copyOf(segments);
@@ -117,6 +122,22 @@ public final class NomUtile {
         }
         String nom = noms.potion(genre, base);
         return nom == null ? null : nom + suffixe;
+    }
+
+    /** Niveau d'un Coffre boutique (0 pour tout autre objet). */
+    static int niveauCoffre(FaitsObjet faits) {
+        if (!"minecraft:chest".equals(faits.materiau())) {
+            return 0;
+        }
+        String valeur = faits.valeur(org.Cry_Legende.sHShopJoueur.objets.MoteurIdentite.CHEMIN_NIVEAU_COFFRE);
+        if (valeur == null) {
+            return 0;
+        }
+        try {
+            return Math.max(0, Integer.parseInt(valeur.trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     /** Texte d'un composant JSON du jeu, morceau par morceau, couleur et gras hérités. */

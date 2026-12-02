@@ -12,7 +12,7 @@ class MessagesTest {
     @Test
     void lesFichiersLivresSontLisibles() throws Exception {
         for (String fichier : java.util.List.of("/messages.yml", "/config.yml", "/objets.yml", "/menus/boutique.yml", "/menus/mon-shop.yml",
-                "/menus/annuaire.yml", "/menus/mes-shops.yml", "/categories.yml")) {
+                "/menus/annuaire.yml", "/menus/mes-shops.yml", "/menus/historique.yml", "/categories.yml")) {
             String texte = new String(MessagesTest.class.getResourceAsStream(fichier).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             new org.bukkit.configuration.file.YamlConfiguration().loadFromString(texte);
         }
@@ -25,6 +25,36 @@ class MessagesTest {
         assertEquals(net.kyori.adventure.text.format.NamedTextColor.GRAY, gris.color());
         assertEquals(net.kyori.adventure.text.format.TextDecoration.State.FALSE,
                 gris.decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC));
+    }
+
+    @Test
+    void seulesLesCommandesEcritesDansLeTexteSontCliquables() {
+        assertEquals(java.util.List.of("/ventes"), Messages.commandes("&7Le détail de vos ventes : &e[/ventes]"));
+        assertEquals(java.util.List.of("/is warp", "/shopsjoueurs"), Messages.commandes("[/is warp] puis [/shopsjoueurs], [/is warp]"));
+        // une variable n'est jamais une commande à cliquer (un nom d'objet ou de joueur viendrait s'y glisser)
+        assertEquals(java.util.List.of(), Messages.commandes("&7Vente de {objet} [/{commande}]"));
+        assertEquals(java.util.List.of(), Messages.commandes("&7Pas de commande ici"));
+    }
+
+    @Test
+    void laCommandeDuResumeSeLanceAuClic() throws Exception {
+        java.io.File fichier = java.io.File.createTempFile("messages", ".yml");
+        fichier.deleteOnExit();
+        java.nio.file.Files.write(fichier.toPath(), MessagesTest.class.getResourceAsStream("/messages.yml").readAllBytes());
+        Messages m = Messages.charger(fichier, null);
+        net.kyori.adventure.text.Component ligne = m.chat("info.absence.detail", Map.of());
+        java.util.List<net.kyori.adventure.text.event.ClickEvent> clics = new java.util.ArrayList<>();
+        java.util.function.Consumer<net.kyori.adventure.text.Component>[] parcourir = new java.util.function.Consumer[1];
+        parcourir[0] = c -> {
+            if (c.clickEvent() != null) {
+                clics.add(c.clickEvent());
+            }
+            c.children().forEach(parcourir[0]);
+        };
+        parcourir[0].accept(ligne);
+        assertEquals(1, clics.size());
+        assertEquals(net.kyori.adventure.text.event.ClickEvent.Action.RUN_COMMAND, clics.getFirst().action());
+        assertEquals("/ventes", ((net.kyori.adventure.text.event.ClickEvent.Payload.Text) clics.getFirst().payload()).value());
     }
 
     @Test

@@ -43,6 +43,29 @@ public final class LecteurObjet {
         return this.moteur;
     }
 
+    private volatile java.util.function.UnaryOperator<ItemStack> pourReserve = java.util.function.UnaryOperator.identity();
+
+    /** Ce que devient un objet qui entre dans la réserve d'un shop (donné par le plugin au démarrage). */
+    public void pourReserve(java.util.function.UnaryOperator<ItemStack> transformation) {
+        this.pourReserve = transformation;
+    }
+
+    /**
+     * L'objet tel qu'il entre dans la réserve d'un shop, à la même quantité : un Coffre boutique y redevient un coffre
+     * neuf de son niveau, sans les réglages de son ancien shop (l'acheteur reçoit un coffre vierge).
+     */
+    public ItemStack pourReserve(ItemStack objet) {
+        if (objet == null || objet.isEmpty()) {
+            return objet;
+        }
+        ItemStack transforme = this.pourReserve.apply(objet);
+        if (transforme == null || transforme == objet) {
+            return objet;
+        }
+        transforme.setAmount(objet.getAmount());
+        return transforme;
+    }
+
     public FaitsObjet faits(ItemStack objet) {
         return FaitsObjet.depuis(Bukkit.getUnsafe().serializeItemAsJson(objet.asOne()));
     }

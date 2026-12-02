@@ -51,7 +51,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
     private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml",
-            "menus/mes-shops.yml", "menus/reserve.yml",
+            "menus/mes-shops.yml", "menus/historique.yml", "menus/reserve.yml",
             "assets/noms.yml", "assets/largeurs.yml", "assets/icones.yml", "categories.yml", "menus/annuaire.yml");
 
     private static SHShopJoueur instance;
@@ -62,6 +62,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile ConfigMenu configMonShop;
     private volatile org.Cry_Legende.sHShopJoueur.menus.ConfigReserve configReserve;
     private volatile ConfigMenu configMesShops;
+    private volatile ConfigMenu configHistorique;
     private volatile ConfigMenu configMessages;
     private org.Cry_Legende.sHShopJoueur.annuaire.Visites visites;
     private volatile org.Cry_Legende.sHShopJoueur.integration.BatonsDeVente batonsDeVente;
@@ -197,6 +198,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.configMesShops;
     }
 
+    public ConfigMenu configHistorique() {
+        return this.configHistorique;
+    }
+
     public org.Cry_Legende.sHShopJoueur.menus.ConfigReserve configReserve() {
         return this.configReserve;
     }
@@ -221,6 +226,18 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }
         return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
                 .serialize(this.annuaire.nomSansCache(objet));
+    }
+
+    /**
+     * Un Coffre boutique qui entre dans la réserve d'un shop (ou devient l'objet d'un shop) redevient un coffre neuf de
+     * son niveau : les réglages gardés d'un ancien shop et une description d'avant ne suivent pas. Tout autre objet passe tel quel.
+     */
+    private org.bukkit.inventory.ItemStack coffreVierge(org.bukkit.inventory.ItemStack objet) {
+        int niveau = org.Cry_Legende.sHShopJoueur.coffre.CoffreBoutique.niveau(objet);
+        if (niveau <= 0 || niveau > this.settings.niveauMaximum()) {
+            return objet;
+        }
+        return org.Cry_Legende.sHShopJoueur.coffre.CoffreBoutique.creer(this.messages, this.settings, niveau, null, null);
     }
 
     /** Nom d'un objet avec ses couleurs, le même que sur son étiquette (fenêtres, menus). */
@@ -539,7 +556,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             new org.Cry_Legende.sHShopJoueur.menus.MenuItemInfo(this, joueur, enMain).ouvrir(joueur);
             return true;
         });
-        getCommand("csn").setExecutor((expediteur, commande, etiquette, arguments) -> {
+        getCommand("ventes").setExecutor((expediteur, commande, etiquette, arguments) -> {
             if (!(expediteur instanceof org.bukkit.entity.Player joueur)) {
                 this.messages.envoyer(expediteur, "erreur.console");
                 return true;
@@ -771,6 +788,17 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("menus/mes-shops.yml : " + e.getMessage(), e);
         }
+        ConfigMenu nouvelHistorique;
+        try (InputStream copie = getResource("menus/historique.yml")) {
+            YamlConfiguration fichier = new YamlConfiguration();
+            fichier.load(new File(getDataFolder(), "menus/historique.yml"));
+            if (copie != null) {
+                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
+            }
+            nouvelHistorique = ConfigMenu.lire(fichier, org.Cry_Legende.sHShopJoueur.menus.MenuHistorique.BOUTONS);
+        } catch (Exception e) {
+            throw new Exception("menus/historique.yml : " + e.getMessage(), e);
+        }
         org.Cry_Legende.sHShopJoueur.menus.ConfigReserve nouvelleReserve;
         try (InputStream copie = getResource("menus/reserve.yml")) {
             YamlConfiguration fichier = new YamlConfiguration();
@@ -851,6 +879,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.configMonShop = nouveauMonShop;
         this.reglagesMigration = nouvelleMigration;
         this.configMesShops = nouveauMesShops;
+        this.configHistorique = nouvelHistorique;
         this.configMessages = nouveauxMessagesMenu;
         this.configReserve = nouvelleReserve;
         this.configAnnuaire = nouvelAnnuaire;
@@ -864,6 +893,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }
         if (this.lecteur == null) {
             this.lecteur = new LecteurObjet(moteur);
+            this.lecteur.pourReserve(this::coffreVierge);
         } else {
             this.lecteur.changerMoteur(moteur);
             recalculerIdentites();

@@ -1,7 +1,7 @@
 # ======================================================================== #
 # Catégories de « Shops joueurs » (bouton « Par catégorie »).
 # Un objet va dans la première catégorie qui le reconnaît, dans l'ordre du fichier :
-#   familles         familles d'objets.yml (objets SkyHand)
+#   familles         familles d'objets.yml (objets SkyHand), et coffres-boutique pour les Coffres boutique
 #   objets           noms d'objets du jeu, * pour « n'importe quoi » (ex. "*_ORE")
 #   tous-les-blocs   tous les blocs qui restent
 #   tout-le-reste    tout ce qui reste (à mettre en dernier)
@@ -27,6 +27,7 @@ categories:
       - etiquettes
       - blocs-decoratifs
       - anciennes-decorations
+      - coffres-boutique
   equipement:
     nom: "&dOutils et armures"
     icone: DIAMOND_SWORD

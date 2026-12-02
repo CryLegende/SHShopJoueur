@@ -1,0 +1,39 @@
+# ======================================================================== #
+# « Historique de mes shops » (/ventes, ou le bouton Historique de « Mes shops ») : les ventes et les rachats des
+# shops du joueur, du plus récent au plus ancien, chacun montré avec l'objet échangé. Les échanges qui se suivent
+# avec le même client ne font qu'une ligne (historique.regroupement-minutes dans config.yml). Un clic sur une ligne
+# emmène à son shop. 4 lignes par page, une ligne de vitre avec le bilan au milieu, puis la ligne des boutons,
+# rangée comme celle de « Mes shops ». Les textes sont dans messages.yml (menus.historique).
+# Rechargé par /shsj reload.
+# ======================================================================== #
+
+lignes: 6
+# Fond de la ligne des boutons
+fond: BLACK_STAINED_GLASS_PANE
+# Ligne de vitre entre les échanges et les boutons
+separateur: GRAY_STAINED_GLASS_PANE
+
+boutons:
+  # Ce qui s'affiche : tout, les ventes seules ou les rachats seuls (un clic passe au suivant)
+  filtre:
+    case: 45
+    objet: HOPPER
+  # Page précédente / suivante
+  precedent:
+    case: 48
+    objet: ARROW
+  suivant:
+    case: 50
+    objet: ARROW
+  # Revenir à « Mes shops »
+  retour:
+    case: 49
+    objet: PAPER
+  # Au milieu de la ligne de vitre : ce que les shops ont rapporté et coûté (aujourd'hui, 7 jours, 30 jours)
+  bilan:
+    case: 40
+    objet: GOLD_INGOT
+  # Au milieu de la page quand il n'y a rien à montrer
+  vide:
+    case: 22
+    objet: WRITABLE_BOOK

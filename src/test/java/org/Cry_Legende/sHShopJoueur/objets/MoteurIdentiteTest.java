@@ -37,6 +37,26 @@ class MoteurIdentiteTest {
     }
 
     @Test
+    void unCoffreBoutiqueSeReconnaitASonNiveau() {
+        Identite trois = id("coffre-boutique-3");
+        assertEquals("coffres-boutique", trois.famille());
+        assertEquals("coffres-boutique|minecraft:chest|3", trois.cle());
+        // les réglages gardés d'un shop ramassé et une description d'avant ne changent rien
+        assertEquals(trois.cle(), id("coffre-boutique-3-reglages").cle());
+        assertEquals(trois.cle(), id("coffre-boutique-3-ancienne-description").cle());
+        assertNotEquals(trois.cle(), id("coffre-boutique-5").cle());
+        // un coffre du jeu n'est pas un Coffre boutique
+        assertNull(id("coffre-ordinaire").famille());
+    }
+
+    @Test
+    void leCoffreBoutiquePasseAvantLesFamillesDuFichier() {
+        MoteurIdentite sansFichier = new MoteurIdentite(java.util.List.of(), java.util.Set.of());
+        assertEquals("coffres-boutique", sansFichier.familles().getFirst().id());
+        assertEquals("coffres-boutique|minecraft:chest|5", sansFichier.identifier(f("coffre-boutique-5")).cle());
+    }
+
+    @Test
     void cleMalgreUneNouvelleDescription() {
         assertEquals(id("cle-legendaire").cle(), id("cle-legendaire-lore-modifiee").cle());
         assertEquals("cles", id("cle-legendaire").famille());

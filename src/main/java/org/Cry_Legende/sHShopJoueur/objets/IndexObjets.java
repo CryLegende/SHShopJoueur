@@ -60,6 +60,15 @@ public final class IndexObjets {
             }
             entrees.add(new Recherche.Entree<>(modele.asOne(), libelle, noms));
         }
+        // le Coffre boutique de chaque niveau, même si aucun shop ne le vend encore
+        for (int niveau = 1; niveau <= plugin.settings().niveauMaximum(); niveau++) {
+            ItemStack coffre = org.Cry_Legende.sHShopJoueur.coffre.CoffreBoutique.creer(plugin.messages(), plugin.settings(), niveau,
+                    null, null);
+            if (vues.add(plugin.lecteur().identite(coffre).cle())) {
+                String libelle = plugin.nomObjet(coffre);
+                entrees.add(new Recherche.Entree<>(coffre, libelle, List.of(libelle)));
+            }
+        }
         return new Recherche<>(entrees);
     }
 

@@ -9,6 +9,8 @@
 #              et mêmes valeurs sont le même objet, même si leur nom ou leur description diffère.
 # La première famille qui reconnaît un objet gagne. Un objet qu'aucune famille ne reconnaît doit être identique
 # (tout compte sauf la quantité et les chemins de « ignorer-partout »).
+# Le Coffre boutique est reconnu avant tout le reste, sans ligne ici (famille coffres-boutique) : son niveau fait
+# son identité, et il entre dans un shop comme un coffre neuf de ce niveau.
 #
 # Un chemin descend dans l'objet tel que le serveur l'écrit (components/…), les données des plugins comprises,
 # par exemple components/minecraft:custom_data/PublicBukkitValues/shcrates:shcrates_keyid. La commande

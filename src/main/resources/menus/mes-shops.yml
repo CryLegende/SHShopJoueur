@@ -3,7 +3,7 @@
 # son historique, ses objets à récupérer, les messages de ses shops (sous-menu ci-dessous) et le Coffre boutique.
 # Comme dans « Shops joueurs » : Retour au milieu, les flèches des pages à côté, le Coffre boutique dans le coin.
 # Au-delà d'une page de shops, les flèches tournent les pages. Les textes sont dans messages.yml (menus.mes-shops).
-# L'historique a la même disposition (ses flèches et son Retour sont ceux d'ici).
+# L'historique (bouton historique, /ventes) a ses propres cases dans menus/historique.yml.
 # Rechargé par /shsj reload.
 # ======================================================================== #
 

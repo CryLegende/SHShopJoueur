@@ -142,6 +142,10 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
             this.plugin.messages().envoyer(joueur, "info.absence.rachats", Map.of("n", String.valueOf(absence.rachats()),
                     "prix", Prix.ecrire(absence.coutRachats())));
         }
+        if (absence != null && (absence.ventes() > 0 || absence.rachats() > 0)) {
+            // où voir le détail : l'historique, cliquable
+            this.plugin.messages().envoyer(joueur, "info.absence.detail");
+        }
         if (siens.alertes()) {
             // états déjà calculés pour les étiquettes : aucun stock relu au moment de la connexion
             int aVoir = 0;

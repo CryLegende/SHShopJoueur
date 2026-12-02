@@ -215,8 +215,9 @@ public final class Stock {
         }
         int ranges = Math.min(objets.getAmount(), place());
         if (ranges > 0) {
-            this.reserve.charger(objets.asOne(), this.lecteur.exacte(objets), this.lecteur.identite(objets).cle(),
-                    objets.getMaxStackSize(), ranges);
+            ItemStack entre = this.lecteur.pourReserve(objets);
+            this.reserve.charger(entre.asOne(), this.lecteur.exacte(entre), this.lecteur.identite(entre).cle(),
+                    entre.getMaxStackSize(), ranges);
         }
         return objets.getAmount() - ranges;
     }
@@ -285,12 +286,15 @@ public final class Stock {
         if (this.entree.isEmpty()) {
             return;
         }
-        for (ItemStack objet : this.entree.getContents()) {
+        ItemStack[] contenu = this.entree.getContents();
+        for (int i = 0; i < contenu.length; i++) {
+            ItemStack objet = contenu[i];
             if (objet != null && !objet.isEmpty()) {
-                charger(this.reserve, this.lecteur, objet, objet.getAmount());
+                charger(this.reserve, this.lecteur, this.lecteur.pourReserve(objet), objet.getAmount());
+                // vidée case par case : un objet illisible plus loin ne fait jamais recompter ce qui est déjà rangé
+                this.entree.setItem(i, null);
             }
         }
-        this.entree.clear();
     }
 
     /** La réserve et la sortie ensemble, sans rien déplacer. */

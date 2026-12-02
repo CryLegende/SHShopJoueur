@@ -33,6 +33,8 @@ public final class MenuResultats extends Menu {
                 description.add(Component.empty());
             }
             description.addAll(m.lignes("menus.resultats.objet-description", Map.of("objet", plugin.nomObjet(objet))));
+            // le nom des étiquettes : le niveau d'un Coffre boutique, l'enchantement d'un livre…
+            nommer(meta, plugin.nomColore(objet));
             meta.lore(description);
             icone.setItemMeta(meta);
             poser(i, icone, clic -> choix.choisi(joueur, objet.clone()));

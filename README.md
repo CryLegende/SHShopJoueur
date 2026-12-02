@@ -20,7 +20,7 @@ Un joueur pose un **Coffre boutique** sur son île (500 XP au stand du spawn, ou
 boutique » des menus ; le premier est offert après 4 h de jeu), choisit l'objet et son prix à l'unité dans une fenêtre, et le coffre devient un shop. Tout
 s'échange à l'unité : le client choisit sa quantité, jamais un lot imposé par le shop.
 
-Prévu pour : **Opale** (pas encore installé).
+Utilisé sur : **Opale**.
 
 ## Pour les joueurs
 
@@ -58,8 +58,14 @@ Prévu pour : **Opale** (pas encore installé).
 - `/shopsjoueurs <pseudo>` : les shops de l'île de ce joueur.
 - Le propriétaire reçoit un message quand un joueur arrive devant un de ses shops par « Shops joueurs » (une fois par
   joueur et par demi-heure), sauf s'il l'a éteint.
-- `/iteminfo` : la fiche de l'objet en main et ses offres. `/csn` : l'historique de ses shops. `/cstoggle` : les
-  ventes en direct dans le chat.
+- `/ventes` (aussi le bouton « Historique » de « Mes shops ») : les ventes et les rachats de ses shops, du plus récent
+  au plus ancien, chacun montré avec l'objet échangé (qui, combien, le prix d'un objet, où, quand) ; les échanges qui se
+  suivent avec le même client ne font qu'une ligne (`historique.regroupement-minutes`), un clic emmène au shop. Au
+  milieu, le bilan d'aujourd'hui, de 7 et de 30 jours ; en bas, un filtre tout / ventes / rachats. À la connexion, le
+  résumé de l'absence finit par « Le détail de vos ventes : [/ventes] », cliquable.
+- Un Coffre boutique se vend et se rachète en shop comme un objet : son niveau fait son identité (« Coffre boutique
+  III »), et il entre dans la réserve comme un coffre neuf de ce niveau, sans les réglages d'un ancien shop.
+- `/iteminfo` : la fiche de l'objet en main et ses offres. `/cstoggle` : les ventes en direct dans le chat.
 
 ## Reprise des shops ChestShop
 
@@ -101,9 +107,9 @@ Les commandes du staff sont des sous-commandes de `/shshopjoueur`, utilisables a
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/shopsjoueurs [joueur]` | `/shopjoueur`, `/marche` | Ouvre la liste des shops des joueurs, ou les shops de l'île d'un joueur. | `shshopjoueur.use` |
+| `/shopsjoueurs [joueur]` | `/shopjoueur`, `/sj`, `/shopj`, `/marche` | Ouvre la liste des shops des joueurs, ou les shops de l'île d'un joueur. | `shshopjoueur.use` |
 | `/iteminfo` | — | Fiche de l'objet en main et offres des shops joueurs. | `shshopjoueur.use` |
-| `/csn` | — | Historique de vos shops joueurs. | `shshopjoueur.use` |
+| `/ventes` | `/csn` | Historique de vos shops joueurs (ventes, rachats et bilan). | `shshopjoueur.use` |
 | `/cstoggle` | — | Active ou éteint les messages de vente en direct. | — |
 | `/shshopjoueur info` | `/shsj info` | Fiche du shop visé. | `shshopjoueur.admin.info` |
 | `/shshopjoueur history <joueur>` | `/shsj history <joueur>` | Historique des shops d'un joueur, en menu. | `shshopjoueur.admin.history` |
@@ -146,6 +152,7 @@ plugins/SHShopJoueur/
 ├── menus/
 │   ├── <a href="src/main/resources/menus/annuaire.yml">annuaire.yml</a>
 │   ├── <a href="src/main/resources/menus/boutique.yml">boutique.yml</a>
+│   ├── <a href="src/main/resources/menus/historique.yml">historique.yml</a>
 │   ├── <a href="src/main/resources/menus/mes-shops.yml">mes-shops.yml</a>
 │   ├── <a href="src/main/resources/menus/mon-shop.yml">mon-shop.yml</a>
 │   └── <a href="src/main/resources/menus/reserve.yml">reserve.yml</a>
@@ -161,7 +168,7 @@ plugins/SHShopJoueur/
   (`coffre.premier-offert` : un joueur qui n'a jamais eu de coffre ni de shop reçoit le premier sans payer une fois
   qu'il a `permission`, par défaut `thesearch.search.*` donnée à 4 h de jeu ; avant, le prix reste payable et le menu
   dit quand il devient offert ; un coffre payé, posé ou offert est noté en base et le suivant est payant), niveaux et
-  coûts d'amélioration,
+  coûts d'amélioration, regroupement des lignes de l'historique (`historique.regroupement-minutes`),
   étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs` : un clic droit donne un Coffre boutique ;
   `stand.pancartes` : le plugin y écrit `menus.stand.pancarte`), reprise ChestShop (`migration`), objets qu'aucun
   shop ne peut racheter (`rachat-interdit.objets` : une famille de `objets.yml`, une identité exacte telle que
@@ -173,7 +180,7 @@ plugins/SHShopJoueur/
   les lignes de description qui ne comptent pas (`ignorer-lignes`, par défaut la ligne « 1000 Niv. d'île » que
   SHLoreValue montre et qu'un passage en créatif a pu garder sur un vrai objet).
 - `categories.yml` : catégories de « Shops joueurs ».
-- `menus/*.yml` : cases et objets des menus (boutique, mon-shop, mes-shops, annuaire).
+- `menus/*.yml` : cases et objets des menus (boutique, mon-shop, mes-shops, historique, réserve, annuaire).
 - `assets/*.yml` : noms français des objets, largeur des lettres et icônes, tirés du client du jeu ; à régénérer
   après une mise à jour du jeu avec `outils/assets.py` (lit le client installé et ses langues).
 

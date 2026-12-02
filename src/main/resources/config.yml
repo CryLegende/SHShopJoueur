@@ -4,15 +4,16 @@
 # Shops des joueurs. Un joueur pose un Coffre boutique sur son île, choisit l'objet et ses prix dans une
 # fenêtre, et le coffre devient un shop : une étiquette collée sur la face avant montre l'objet, le nom,
 # le prix de vente et le prix de rachat, et une jauge donne le niveau du coffre. Le stock est rangé par le
-# plugin (de 1 à 6 lignes selon le niveau), les entonnoirs le remplissent et le vident comme un coffre normal.
-# Les joueurs achètent et vendent par un menu (clic droit) ou directement en étant accroupis (clic droit
-# pour acheter un lot, clic gauche pour en vendre un). La liste « Shops joueurs » réunit toutes les offres.
+# plugin dans une réserve dont la place dépend du niveau, les entonnoirs la remplissent et la vident comme un
+# coffre normal. Tout s'échange à l'unité : par un menu (clic droit, le client choisit la quantité) ou
+# directement en étant accroupi (clic droit pour en acheter un, clic gauche pour en vendre un). La liste
+# « Shops joueurs » réunit toutes les offres. Un Coffre boutique se vend aussi en shop, comme un objet.
 #
 # Commandes joueur :
-#   /shopsjoueurs (alias /shopjoueur, /marche)   Liste des shops des joueurs.
-#   /iteminfo                                    Fiche de l'objet en main et offres des shops.
-#   /csn                                         Historique de vos shops (ancien nom gardé).
-#   /cstoggle                                    Active ou éteint les messages de vente en direct.
+#   /shopsjoueurs (alias /shopjoueur, /sj, /shopj, /marche)   Liste des shops des joueurs.
+#   /ventes (alias /csn)                                       Historique et bilan de vos shops.
+#   /iteminfo                                                  Fiche de l'objet en main et offres des shops.
+#   /cstoggle                                                  Active ou éteint les messages de vente en direct.
 #
 # Administration (/shshopjoueur, alias /shsj, utilisable depuis la console) :
 #   info                    Fiche du shop visé (propriétaire, objet, stock, réglages).
@@ -138,6 +139,11 @@ etiquettes:
 
 # Aveugler le joueur pendant qu'une fenêtre est affichée (le texte se lit sur fond noir).
 aveugler-pendant-dialogues: true
+
+# Historique des shops (/ventes) : les échanges qui se suivent avec le même client, au même shop et dans le même
+# sens ne font qu'une ligne tant que moins de N minutes les séparent (0 : une ligne par échange).
+historique:
+  regroupement-minutes: 10
 
 # Sons (charte SkyHand) : nom du son du jeu, volume et hauteur. Un nom vide coupe le son.
 sons:
