@@ -1,0 +1,23 @@
+# ======================================================================== #
+# Corrections des fichiers du jeu.
+#
+# assets/ contient les noms français et anglais des objets, la largeur des lettres de la police et l'icône
+# de chaque objet. Le plugin les tire lui-même des fichiers du jeu de la version du serveur et les refait
+# tout seul quand le serveur change de version du jeu : on n'y touche pas. Ce qui est écrit ici passe avant
+# eux, garde sa valeur après chaque mise à jour du jeu et se relit avec /shsj reload.
+# ======================================================================== #
+
+# Noms français à remplacer, par table : objets, enchantements, effets, creatures, potions.
+# Une potion s'écrit « genre.type » : potion.swiftness, splash_potion.healing...
+# Exemple :
+#   objets:
+#     cobblestone: "Pierre taillée"
+noms: {}
+
+# Noms anglais à remplacer, mêmes tables (la recherche les connaît).
+noms-anglais: {}
+
+# Icône d'un objet sur les étiquettes : atlas du jeu (minecraft:items ou minecraft:blocks) puis sprite.
+# Exemple :
+#   trial_key: "minecraft:items minecraft:item/trial_key"
+icones: {}

@@ -52,8 +52,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
     private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml",
             "menus/mes-shops.yml", "menus/historique.yml", "menus/reserve.yml",
-            "assets/noms.yml", "assets/noms-anglais.yml", "assets/largeurs.yml", "assets/icones.yml", "categories.yml", "menus/annuaire.yml",
-            "recherche.yml");
+            "categories.yml", "menus/annuaire.yml", "recherche.yml", "corrections.yml");
 
     private static SHShopJoueur instance;
 
@@ -401,6 +400,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             }
         }
         try {
+            org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.preparer(this);
+        } catch (java.io.IOException e) {
+            getLogger().warning("Fichiers du jeu (assets/) non préparés : " + e.getMessage());
+        }
+        try {
             recharger();
         } catch (Exception e) {
             getLogger().log(Level.SEVERE, "Configuration illisible, le plugin s'arrête : " + e.getMessage(), e);
@@ -595,6 +599,79 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
+        mettreAJourFichiersDuJeu();
+    }
+
+    /**
+     * Le serveur a changé de version du jeu : noms, police et icônes de assets/ sont refaits en arrière-plan d'après les
+     * fichiers de la nouvelle version, puis relus ; les étiquettes et la recherche les prennent aussitôt.
+     */
+    private void mettreAJourFichiersDuJeu() {
+        if (!org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.aRefaire(this)) {
+            return;
+        }
+        String version = org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.versionDuServeur();
+        getLogger().info("Fichiers du jeu : passage à la version " + version + ", noms, police et icônes refaits en arrière-plan.");
+        getServer().getScheduler().runTaskAsynchronously(this, () -> {
+            long debut = System.nanoTime();
+            try {
+                org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.refaire(this);
+            } catch (Exception e) {
+                if (e instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                }
+                getLogger().warning("Fichiers du jeu " + version + " non refaits (" + e.getMessage()
+                        + ") : ceux d'avant restent, nouvel essai au prochain démarrage.");
+                return;
+            }
+            long ms = (System.nanoTime() - debut) / 1_000_000;
+            getServer().getScheduler().runTask(this, () -> {
+                try {
+                    appliquer(lireFichiersDuJeu());
+                    getLogger().info("Fichiers du jeu " + version + " en place en " + ms + " ms.");
+                } catch (Exception e) {
+                    getLogger().warning("Fichiers du jeu " + version + " illisibles : " + e.getMessage());
+                }
+            });
+        });
+    }
+
+    /** Ce que le plugin tire des fichiers du jeu (assets/), corrections du staff comprises. */
+    private record FichiersJeu(org.Cry_Legende.sHShopJoueur.objets.NomsObjets francais, org.Cry_Legende.sHShopJoueur.objets.NomsObjets anglais,
+                               org.Cry_Legende.sHShopJoueur.etiquette.Largeurs largeurs, org.Cry_Legende.sHShopJoueur.objets.Icones icones) {
+    }
+
+    private FichiersJeu lireFichiersDuJeu() throws Exception {
+        YamlConfiguration corrections = new YamlConfiguration();
+        corrections.options().pathSeparator('|');
+        try {
+            corrections.load(new File(getDataFolder(), "corrections.yml"));
+        } catch (Exception e) {
+            throw new Exception("corrections.yml : " + e.getMessage(), e);
+        }
+        try (InputStreamReader noms = lecteurAsset("assets/noms.yml"); InputStreamReader nomsAnglais = lecteurAsset("assets/noms-anglais.yml");
+             InputStreamReader largeursFichier = lecteurAsset("assets/largeurs.yml"); InputStreamReader iconesFichier = lecteurAsset("assets/icones.yml")) {
+            return new FichiersJeu(org.Cry_Legende.sHShopJoueur.objets.NomsObjets.charger(noms, corrections.getConfigurationSection("noms")),
+                    org.Cry_Legende.sHShopJoueur.objets.NomsObjets.charger(nomsAnglais, corrections.getConfigurationSection("noms-anglais")),
+                    org.Cry_Legende.sHShopJoueur.etiquette.Largeurs.charger(largeursFichier),
+                    org.Cry_Legende.sHShopJoueur.objets.Icones.charger(iconesFichier, corrections.getConfigurationSection("icones")));
+        } catch (Exception e) {
+            throw new Exception("assets : " + e.getMessage(), e);
+        }
+    }
+
+    /** Sur le fil du serveur : noms, police et icônes mis en place, étiquettes redessinées, noms de la liste oubliés. */
+    private void appliquer(FichiersJeu jeu) {
+        this.nomsFrancais = jeu.francais();
+        this.nomsAnglais = jeu.anglais();
+        this.largeurs = jeu.largeurs();
+        this.icones = jeu.icones();
+        if (this.annuaire != null) {
+            this.annuaire.oublierNoms();
+        }
+        if (this.etiquettes != null) {
+            this.etiquettes.toutRedessiner();
+        }
     }
 
     /**
@@ -690,7 +767,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }
     }
 
-    /** Fichier d'assets du dossier du plugin (copié du jar au premier démarrage, modifiable par le staff). */
+    /** Fichier du dossier du plugin (assets/ : fichiers du jeu tenus à jour par FichiersDuJeu). */
     private InputStreamReader lecteurAsset(String nom) throws java.io.IOException {
         return new InputStreamReader(Files.newInputStream(new File(getDataFolder(), nom).toPath()), StandardCharsets.UTF_8);
     }
@@ -731,7 +808,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     /** Nombre de fichiers relus par /shsj reload : config.yml et ceux copiés dans le dossier du plugin. */
     public static int fichiersRelus() {
-        return FICHIERS.size() + 1;
+        return FICHIERS.size() + 1 + org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.FICHIERS.size();
     }
 
     /**
@@ -822,19 +899,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("menus/reserve.yml : " + e.getMessage(), e);
         }
-        org.Cry_Legende.sHShopJoueur.objets.NomsObjets nouveauxNoms;
-        org.Cry_Legende.sHShopJoueur.objets.NomsObjets nouveauxNomsAnglais;
-        org.Cry_Legende.sHShopJoueur.etiquette.Largeurs nouvellesLargeurs;
-        org.Cry_Legende.sHShopJoueur.objets.Icones nouvellesIcones;
-        try (InputStreamReader noms = lecteurAsset("assets/noms.yml"); InputStreamReader nomsAnglaisFichier = lecteurAsset("assets/noms-anglais.yml");
-             InputStreamReader largeursFichier = lecteurAsset("assets/largeurs.yml"); InputStreamReader iconesFichier = lecteurAsset("assets/icones.yml")) {
-            nouveauxNoms = org.Cry_Legende.sHShopJoueur.objets.NomsObjets.charger(noms);
-            nouveauxNomsAnglais = org.Cry_Legende.sHShopJoueur.objets.NomsObjets.charger(nomsAnglaisFichier);
-            nouvellesLargeurs = org.Cry_Legende.sHShopJoueur.etiquette.Largeurs.charger(largeursFichier);
-            nouvellesIcones = org.Cry_Legende.sHShopJoueur.objets.Icones.charger(iconesFichier);
-        } catch (Exception e) {
-            throw new Exception("assets : " + e.getMessage(), e);
-        }
+        FichiersJeu nouveauJeu = lireFichiersDuJeu();
         ConfigMenu nouvelAnnuaire;
         org.Cry_Legende.sHShopJoueur.annuaire.Categories nouvellesCategories;
         try (InputStream copie = getResource("menus/annuaire.yml")) {
@@ -888,11 +953,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }
         this.messages = nouveauxMessages;
         this.configBoutique = nouveauMenuBoutique;
-        this.nomsFrancais = nouveauxNoms;
-        this.nomsAnglais = nouveauxNomsAnglais;
+        this.nomsFrancais = nouveauJeu.francais();
+        this.nomsAnglais = nouveauJeu.anglais();
         this.rechercheFloue = nouvelleRecherche;
-        this.largeurs = nouvellesLargeurs;
-        this.icones = nouvellesIcones;
+        this.largeurs = nouveauJeu.largeurs();
+        this.icones = nouveauJeu.icones();
         this.textesEtiquettes = new org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes(
                 nouveauxMessages.brut("etiquettes.vend", Map.of()), nouveauxMessages.brut("etiquettes.rachete", Map.of()),
                 nouveauxMessages.brut("etiquettes.rupture", Map.of()), nouveauxMessages.brut("etiquettes.plein", Map.of()),

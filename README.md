@@ -150,6 +150,7 @@ plugins/SHShopJoueur/
 ├── <a href="src/main/resources/objets.yml">objets.yml</a>       familles d'objets spéciaux
 ├── <a href="src/main/resources/categories.yml">categories.yml</a>   catégories de « Shops joueurs »
 ├── <a href="src/main/resources/recherche.yml">recherche.yml</a>    recherche d'objets par leur nom (fautes, petits mots, synonymes)
+├── <a href="src/main/resources/corrections.yml">corrections.yml</a>  noms et icônes du jeu à remplacer
 ├── menus/
 │   ├── <a href="src/main/resources/menus/annuaire.yml">annuaire.yml</a>
 │   ├── <a href="src/main/resources/menus/boutique.yml">boutique.yml</a>
@@ -157,14 +158,15 @@ plugins/SHShopJoueur/
 │   ├── <a href="src/main/resources/menus/mes-shops.yml">mes-shops.yml</a>
 │   ├── <a href="src/main/resources/menus/mon-shop.yml">mon-shop.yml</a>
 │   └── <a href="src/main/resources/menus/reserve.yml">reserve.yml</a>
-└── assets/
+└── assets/              fichiers du jeu, tenus à jour par le plugin
     ├── <a href="src/main/resources/assets/icones.yml">icones.yml</a>
     ├── <a href="src/main/resources/assets/largeurs.yml">largeurs.yml</a>
     ├── <a href="src/main/resources/assets/noms.yml">noms.yml</a>
-    └── <a href="src/main/resources/assets/noms-anglais.yml">noms-anglais.yml</a>
+    ├── <a href="src/main/resources/assets/noms-anglais.yml">noms-anglais.yml</a>
+    └── <a href="src/main/resources/assets/version">version</a>
 </pre>
 
-`config.yml`, `messages.yml`, `objets.yml`, `categories.yml`, `recherche.yml`, `menus/*.yml` et `assets/*.yml` se relisent avec `/shsj reload`, sauf la section `base-de-donnees` de `config.yml` qui demande un redémarrage.
+`config.yml`, `messages.yml`, `objets.yml`, `categories.yml`, `recherche.yml`, `corrections.yml`, `menus/*.yml` et `assets/*.yml` se relisent avec `/shsj reload`, sauf la section `base-de-donnees` de `config.yml` qui demande un redémarrage.
 
 - `config.yml` : base de données, prix et limites, prix du Coffre boutique et premier coffre offert
   (`coffre.premier-offert` : un joueur qui n'a jamais eu de coffre ni de shop reçoit le premier sans payer une fois
@@ -189,9 +191,14 @@ plugins/SHShopJoueur/
   fautes acceptées selon la longueur des mots (`fautes`), les petits mots ignorés (`mots-ignores` : « de la terre »
   = « terre ») et les synonymes des joueurs (`synonymes` : « notch » = Pomme dorée enchantée).
 - `menus/*.yml` : cases et objets des menus (boutique, mon-shop, mes-shops, historique, réserve, annuaire).
-- `assets/*.yml` : noms français et anglais des objets, largeur des lettres et icônes, tirés du client du jeu ; à
-  régénérer après une mise à jour du jeu avec `outils/assets.py` (lit le client installé et ses langues, et copie les
-  deux fichiers de noms dans SHCoffres).
+- `corrections.yml` : noms français ou anglais et icônes qui remplacent ceux du jeu ; ils passent avant `assets/` et
+  restent après chaque mise à jour du jeu.
+- `assets/` : noms français et anglais des objets, largeur des lettres de la police et icône de chaque objet, tirés des
+  fichiers du jeu de la version du serveur (`assets/version`). Rien à faire après une mise à jour du jeu : au démarrage,
+  si la version du serveur a changé, le plugin télécharge chez Mojang le français et le client du jeu (empreintes
+  SHA-1 vérifiées), lit l'anglais dans le serveur, refait les quatre fichiers en arrière-plan puis redessine les
+  étiquettes. Si Mojang ne répond pas, il garde les fichiers d'avant et réessaie au démarrage suivant. Le jar en livre
+  une copie pour le premier démarrage. On ne modifie pas ces fichiers : les corrections vont dans `corrections.yml`.
 
 ## Compilation
 

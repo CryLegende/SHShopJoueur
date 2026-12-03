@@ -1,5 +1,6 @@
 # Avance en pixels de chaque lettre de la police du jeu (26.3), lettre comprise l'espace qui suit.
 # Une lettre absente compte pour « autre » (police unifont). En gras : un pixel de plus.
+# Refait par le plugin quand le serveur change de version du jeu : ne pas modifier ici.
 autre: 9
 largeurs:
   "0": "‌"

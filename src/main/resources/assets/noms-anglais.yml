@@ -1,5 +1,5 @@
-# Noms anglais des objets du jeu (26.3), lus dans les fichiers du client.
-# Le staff peut changer un nom ici ; « python _tools/shopjoueur/assets.py » régénère le fichier.
+# Noms anglais des objets du jeu (26.3), tirés des fichiers du jeu.
+# Refait par le plugin quand le serveur change de version du jeu : ne pas modifier ici, les corrections vont dans corrections.yml.
 objets:
   "abandoned_camp_map": "Abandoned Camp Map"
   "abandoned_campsite_map": "Abandoned Campsite Map"

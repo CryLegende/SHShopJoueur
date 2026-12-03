@@ -1,5 +1,5 @@
 # Icône de chaque objet sur les étiquettes : atlas du jeu (items ou blocks) et sprite (26.3).
-# Un objet absent n'a pas d'icône ; le staff peut en donner une autre ici.
+# Refait par le plugin quand le serveur change de version du jeu : ne pas modifier ici, les corrections vont dans corrections.yml.
 abandoned_camp_map: "minecraft:items minecraft:item/abandoned_camp_map"
 acacia_boat: "minecraft:items minecraft:item/acacia_boat"
 acacia_button: "minecraft:blocks minecraft:block/acacia_planks"

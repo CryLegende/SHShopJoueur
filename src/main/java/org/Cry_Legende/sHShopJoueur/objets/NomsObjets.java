@@ -21,6 +21,11 @@ public final class NomsObjets {
     }
 
     public static NomsObjets charger(Reader lecteur) {
+        return charger(lecteur, null);
+    }
+
+    /** corrections : tables de noms (« objets », « enchantements »…) qui passent avant celles du fichier, ou null. */
+    public static NomsObjets charger(Reader lecteur, ConfigurationSection corrections) {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.options().pathSeparator('|');
         try {
@@ -29,21 +34,29 @@ public final class NomsObjets {
             throw new IllegalArgumentException("noms.yml illisible : " + e.getMessage(), e);
         }
         Map<String, Map<String, String>> tables = new HashMap<>();
-        for (String section : yaml.getKeys(false)) {
-            ConfigurationSection s = yaml.getConfigurationSection(section);
+        lireTables(yaml, tables);
+        if (corrections != null) {
+            lireTables(corrections, tables);
+        }
+        Map<String, Map<String, String>> figees = new HashMap<>();
+        tables.forEach((nom, table) -> figees.put(nom, Map.copyOf(table)));
+        return new NomsObjets(Map.copyOf(figees));
+    }
+
+    private static void lireTables(ConfigurationSection source, Map<String, Map<String, String>> tables) {
+        for (String section : source.getKeys(false)) {
+            ConfigurationSection s = source.getConfigurationSection(section);
             if (s == null) {
                 continue;
             }
-            Map<String, String> table = new HashMap<>();
+            Map<String, String> table = tables.computeIfAbsent(section, k -> new HashMap<>());
             for (String cle : s.getKeys(false)) {
                 String valeur = s.getString(cle);
                 if (valeur != null) {
                     table.put(cle, valeur);
                 }
             }
-            tables.put(section, Map.copyOf(table));
         }
-        return new NomsObjets(Map.copyOf(tables));
     }
 
     private String lire(String table, String cle) {
