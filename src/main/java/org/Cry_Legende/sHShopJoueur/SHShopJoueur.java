@@ -52,7 +52,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
     private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml",
             "menus/mes-shops.yml", "menus/historique.yml", "menus/reserve.yml",
-            "assets/noms.yml", "assets/largeurs.yml", "assets/icones.yml", "categories.yml", "menus/annuaire.yml");
+            "assets/noms.yml", "assets/noms-anglais.yml", "assets/largeurs.yml", "assets/icones.yml", "categories.yml", "menus/annuaire.yml",
+            "recherche.yml");
 
     private static SHShopJoueur instance;
 
@@ -72,9 +73,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private org.Cry_Legende.sHShopJoueur.annuaire.Teleportation teleportation;
     private org.Cry_Legende.sHShopJoueur.annuaire.Stand stand;
     private org.Cry_Legende.sHShopJoueur.donnees.DepotStats depotStats;
-    private volatile org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nomsFrancais;
+    private volatile org.Cry_Legende.sHShopJoueur.objets.NomsObjets nomsFrancais;
     private volatile org.Cry_Legende.sHShopJoueur.etiquette.Largeurs largeurs;
     private volatile org.Cry_Legende.sHShopJoueur.objets.Icones icones;
+    private volatile org.Cry_Legende.sHShopJoueur.objets.NomsObjets nomsAnglais;
+    private volatile org.Cry_Legende.sHShopJoueur.objets.RechercheFloue rechercheFloue;
     private volatile org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes textesEtiquettes;
     private org.Cry_Legende.sHShopJoueur.etiquette.Etiquettes etiquettes;
     private org.Cry_Legende.sHShopJoueur.coffre.RachatsInterdits rachatsInterdits;
@@ -268,8 +271,17 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.depotStats;
     }
 
-    public org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nomsFrancais() {
+    public org.Cry_Legende.sHShopJoueur.objets.NomsObjets nomsFrancais() {
         return this.nomsFrancais;
+    }
+
+    public org.Cry_Legende.sHShopJoueur.objets.NomsObjets nomsAnglais() {
+        return this.nomsAnglais;
+    }
+
+    /** Recherche d'objets par leur nom (recherche.yml). */
+    public org.Cry_Legende.sHShopJoueur.objets.RechercheFloue rechercheFloue() {
+        return this.rechercheFloue;
     }
 
     public org.Cry_Legende.sHShopJoueur.etiquette.Largeurs largeurs() {
@@ -810,12 +822,14 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("menus/reserve.yml : " + e.getMessage(), e);
         }
-        org.Cry_Legende.sHShopJoueur.objets.NomsFrancais nouveauxNoms;
+        org.Cry_Legende.sHShopJoueur.objets.NomsObjets nouveauxNoms;
+        org.Cry_Legende.sHShopJoueur.objets.NomsObjets nouveauxNomsAnglais;
         org.Cry_Legende.sHShopJoueur.etiquette.Largeurs nouvellesLargeurs;
         org.Cry_Legende.sHShopJoueur.objets.Icones nouvellesIcones;
-        try (InputStreamReader noms = lecteurAsset("assets/noms.yml"); InputStreamReader largeursFichier = lecteurAsset("assets/largeurs.yml");
-             InputStreamReader iconesFichier = lecteurAsset("assets/icones.yml")) {
-            nouveauxNoms = org.Cry_Legende.sHShopJoueur.objets.NomsFrancais.charger(noms);
+        try (InputStreamReader noms = lecteurAsset("assets/noms.yml"); InputStreamReader nomsAnglaisFichier = lecteurAsset("assets/noms-anglais.yml");
+             InputStreamReader largeursFichier = lecteurAsset("assets/largeurs.yml"); InputStreamReader iconesFichier = lecteurAsset("assets/icones.yml")) {
+            nouveauxNoms = org.Cry_Legende.sHShopJoueur.objets.NomsObjets.charger(noms);
+            nouveauxNomsAnglais = org.Cry_Legende.sHShopJoueur.objets.NomsObjets.charger(nomsAnglaisFichier);
             nouvellesLargeurs = org.Cry_Legende.sHShopJoueur.etiquette.Largeurs.charger(largeursFichier);
             nouvellesIcones = org.Cry_Legende.sHShopJoueur.objets.Icones.charger(iconesFichier);
         } catch (Exception e) {
@@ -843,6 +857,17 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("categories.yml : " + e.getMessage(), e);
         }
+        org.Cry_Legende.sHShopJoueur.objets.RechercheFloue nouvelleRecherche;
+        try (InputStream copie = getResource("recherche.yml")) {
+            YamlConfiguration fichier = new YamlConfiguration();
+            fichier.load(new File(getDataFolder(), "recherche.yml"));
+            if (copie != null) {
+                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
+            }
+            nouvelleRecherche = org.Cry_Legende.sHShopJoueur.objets.RechercheFloue.lire(fichier);
+        } catch (Exception e) {
+            throw new Exception("recherche.yml : " + e.getMessage(), e);
+        }
         org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration nouvelleMigration;
         try {
             nouvelleMigration = org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration.lire(config.getConfigurationSection("migration"));
@@ -864,6 +889,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.messages = nouveauxMessages;
         this.configBoutique = nouveauMenuBoutique;
         this.nomsFrancais = nouveauxNoms;
+        this.nomsAnglais = nouveauxNomsAnglais;
+        this.rechercheFloue = nouvelleRecherche;
         this.largeurs = nouvellesLargeurs;
         this.icones = nouvellesIcones;
         this.textesEtiquettes = new org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes(

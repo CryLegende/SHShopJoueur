@@ -1,5 +1,5 @@
 """Génère les fichiers d'assets de SHShopJoueur depuis le client 26.3 installé (%APPDATA%/.minecraft) :
-noms.yml (noms français), largeurs.yml (avance de chaque lettre de la police du jeu), icones.yml (objet -> sprite).
+noms.yml et noms-anglais.yml (noms des objets, copiés aussi dans SHCoffres), largeurs.yml (avance de chaque lettre de la police du jeu), icones.yml (objet -> sprite).
 
 usage : python assets.py [dossier de sortie]   (par défaut : src/main/resources/assets du plugin)
 """
@@ -14,6 +14,8 @@ from PIL import Image
 VERSION = '26.3'
 MC = os.path.join(os.environ['APPDATA'], '.minecraft')
 SORTIE = sys.argv[1] if len(sys.argv) > 1 else r'C:\Users\Cry\Desktop\SkyHand\Plugins\SHShopJoueur\src\main\resources\assets'
+# Autres plugins qui cherchent des objets par leur nom : ils reçoivent les mêmes noms.yml et noms-anglais.yml.
+COPIES_NOMS = [] if len(sys.argv) > 1 else [r'C:\Users\Cry\Desktop\SkyHand\Plugins\SHCoffres\src\main\resources\assets']
 
 jar = zipfile.ZipFile(os.path.join(MC, 'versions', VERSION, VERSION + '.jar'))
 index_id = json.load(open(os.path.join(MC, 'versions', VERSION, VERSION + '.json'), encoding='utf-8'))['assetIndex']['id']
@@ -37,41 +39,52 @@ def chaine(s):
     return json.dumps(s, ensure_ascii=False)
 
 
-# ---------------------------------------------------------------- noms français
-fr = json.loads(objet_asset('minecraft/lang/fr_fr.json').decode('utf-8'))
-objets, enchantements, effets, creatures, potions = {}, {}, {}, {}, {}
-for cle, valeur in fr.items():
-    morceaux = cle.split('.')
-    if len(morceaux) == 3 and morceaux[1] == 'minecraft':
-        genre, nom = morceaux[0], morceaux[2]
-        if genre == 'block':
-            objets.setdefault(nom, valeur)
-        elif genre == 'item':
-            objets[nom] = valeur
-        elif genre == 'enchantment':
-            enchantements[nom] = valeur
-        elif genre == 'effect':
-            effets[nom] = valeur
-        elif genre == 'entity':
-            creatures[nom] = valeur
-    elif cle.startswith('item.minecraft.potion.effect.'):
-        potions['potion.' + cle.rsplit('.', 1)[1]] = valeur
-    elif cle.startswith('item.minecraft.splash_potion.effect.'):
-        potions['splash_potion.' + cle.rsplit('.', 1)[1]] = valeur
-    elif cle.startswith('item.minecraft.lingering_potion.effect.'):
-        potions['lingering_potion.' + cle.rsplit('.', 1)[1]] = valeur
-    elif cle.startswith('item.minecraft.tipped_arrow.effect.'):
-        potions['tipped_arrow.' + cle.rsplit('.', 1)[1]] = valeur
+# ---------------------------------------------------------------- noms français et anglais
+def tables(langue):
+    objets, enchantements, effets, creatures, potions = {}, {}, {}, {}, {}
+    for cle, valeur in langue.items():
+        morceaux = cle.split('.')
+        if len(morceaux) == 3 and morceaux[1] == 'minecraft':
+            genre, nom = morceaux[0], morceaux[2]
+            if genre == 'block':
+                objets.setdefault(nom, valeur)
+            elif genre == 'item':
+                objets[nom] = valeur
+            elif genre == 'enchantment':
+                enchantements[nom] = valeur
+            elif genre == 'effect':
+                effets[nom] = valeur
+            elif genre == 'entity':
+                creatures[nom] = valeur
+        elif cle.startswith('item.minecraft.potion.effect.'):
+            potions['potion.' + cle.rsplit('.', 1)[1]] = valeur
+        elif cle.startswith('item.minecraft.splash_potion.effect.'):
+            potions['splash_potion.' + cle.rsplit('.', 1)[1]] = valeur
+        elif cle.startswith('item.minecraft.lingering_potion.effect.'):
+            potions['lingering_potion.' + cle.rsplit('.', 1)[1]] = valeur
+        elif cle.startswith('item.minecraft.tipped_arrow.effect.'):
+            potions['tipped_arrow.' + cle.rsplit('.', 1)[1]] = valeur
+    return (('objets', objets), ('enchantements', enchantements), ('effets', effets), ('creatures', creatures),
+            ('potions', potions))
 
-os.makedirs(SORTIE, exist_ok=True)
-with open(os.path.join(SORTIE, 'noms.yml'), 'w', encoding='utf-8') as f:
-    f.write('# Noms français des objets du jeu (' + VERSION + '), lus dans les fichiers du client.\n')
-    f.write('# Le staff peut changer un nom ici ; « python _tools/shopjoueur/assets.py » régénère le fichier.\n')
-    for titre, table in (('objets', objets), ('enchantements', enchantements), ('effets', effets), ('creatures', creatures),
-                         ('potions', potions)):
-        f.write(titre + ':\n')
-        for k in sorted(table):
-            f.write('  ' + chaine(k) + ': ' + chaine(table[k]) + '\n')
+
+def ecrire_noms(dossier, fichier, entete, langue):
+    os.makedirs(dossier, exist_ok=True)
+    with open(os.path.join(dossier, fichier), 'w', encoding='utf-8') as f:
+        f.write(entete)
+        for titre, table in tables(langue):
+            f.write(titre + ':\n')
+            for k in sorted(table):
+                f.write('  ' + chaine(k) + ': ' + chaine(table[k]) + '\n')
+
+
+fr = json.loads(objet_asset('minecraft/lang/fr_fr.json').decode('utf-8'))
+en = json_jar('assets/minecraft/lang/en_us.json')
+for dossier in [SORTIE] + COPIES_NOMS:
+    ecrire_noms(dossier, 'noms.yml', '# Noms français des objets du jeu (' + VERSION + '), lus dans les fichiers du client.\n'
+                '# Le staff peut changer un nom ici ; « python _tools/shopjoueur/assets.py » régénère le fichier.\n', fr)
+    ecrire_noms(dossier, 'noms-anglais.yml', '# Noms anglais des objets du jeu (' + VERSION + '), lus dans les fichiers du client.\n'
+                '# Le staff peut changer un nom ici ; « python _tools/shopjoueur/assets.py » régénère le fichier.\n', en)
 
 # ---------------------------------------------------------------- largeurs des lettres
 largeurs = {}
@@ -214,10 +227,14 @@ with open(os.path.join(SORTIE, 'icones.yml'), 'w', encoding='utf-8') as f:
         atlas, sprite = icones[objet]
         f.write(objet + ': ' + chaine('minecraft:' + atlas + ' ' + sprite) + '\n')
 
-print('noms', len(objets), 'enchantements', len(enchantements), 'effets', len(effets), 'créatures', len(creatures),
-      'potions', len(potions), '| lettres', len(largeurs), '| icônes', len(icones))
+noms_fr = dict(tables(fr))
+noms_en = dict(tables(en))
+print('noms', len(noms_fr['objets']), 'enchantements', len(noms_fr['enchantements']), 'effets', len(noms_fr['effets']),
+      'créatures', len(noms_fr['creatures']), 'potions', len(noms_fr['potions']), '| anglais', len(noms_en['objets']),
+      '| lettres', len(largeurs), '| icônes', len(icones))
 for car in 'aiW ●○…✎é0':
     print(repr(car), largeurs.get(car))
 print('dirt', icones.get('dirt'), '| diamond', icones.get('diamond'), '| spawner', icones.get('spawner'), '| chest', icones.get('chest'),
       '| player_head', icones.get('player_head'))
-print('Terre ?', objets.get('dirt'), '| Raccommodage ?', enchantements.get('mending'), '| Squelette ?', creatures.get('skeleton'))
+print('Terre ?', noms_fr['objets'].get('dirt'), '| Dirt ?', noms_en['objets'].get('dirt'), '| Raccommodage ?', noms_fr['enchantements'].get('mending'),
+      '| Squelette ?', noms_fr['creatures'].get('skeleton'))

@@ -14,7 +14,6 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -155,12 +154,15 @@ public final class MenuAnnuaire extends Menu {
      * aussi les autres (shops en rupture, pleins ou en pause).
      */
     private List<Marche.Ligne> filtrer(List<Marche.Ligne> toutes) {
+        if (this.mode == Mode.RECHERCHE) {
+            // les plus proches de ce qui est tapé d'abord ; à égalité, l'ordre du marché
+            return this.plugin.rechercheFloue().classer(this.filtre == null ? "" : this.filtre, toutes,
+                    this.plugin.annuaire()::documentRecherche, 0).trouves();
+        }
         List<Marche.Ligne> lignes = new ArrayList<>();
-        String recherche = this.filtre == null ? "" : sansAccents(this.filtre);
         for (Marche.Ligne l : toutes) {
             boolean garde = switch (this.mode) {
                 case CATEGORIE -> l.ouverte() && this.filtre != null && this.filtre.equals(this.plugin.categories().de(l.identite()));
-                case RECHERCHE -> sansAccents(this.plugin.annuaire().nomSimple(l.identite())).contains(recherche);
                 default -> l.ouverte();
             };
             if (garde) {
@@ -216,10 +218,6 @@ public final class MenuAnnuaire extends Menu {
                         new MenuAnnuaire(plugin, qui, Mode.RECHERCHE, texte, 0).ouvrir(qui);
                     }
                 }));
-    }
-
-    static String sansAccents(String texte) {
-        return java.text.Normalizer.normalize(texte.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
 
     /** « 1 shop », « 3 shops ». */

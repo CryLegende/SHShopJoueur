@@ -34,6 +34,7 @@ public final class Annuaire {
     private final DepotStats depot;
     private volatile DepotStats.Activite activite = new DepotStats.Activite(Map.of(), 0);
     private final Map<String, Component> noms = new ConcurrentHashMap<>();
+    private final Map<String, org.Cry_Legende.sHShopJoueur.objets.RechercheFloue.Document> documents = new ConcurrentHashMap<>();
 
     public Annuaire(SHShopJoueur plugin, DepotStats depot) {
         this.plugin = plugin;
@@ -58,6 +59,26 @@ public final class Annuaire {
     /** Noms oubliés (rechargement des noms ou d'objets.yml). */
     public void oublierNoms() {
         this.noms.clear();
+        this.documents.clear();
+    }
+
+    /**
+     * Tous les noms sous lesquels on cherche l'objet d'une ligne : son nom utile, puis ses noms français et anglais du jeu,
+     * son identifiant, son nom donné, ses enchantements… (retenus jusqu'au prochain rechargement).
+     */
+    public org.Cry_Legende.sHShopJoueur.objets.RechercheFloue.Document documentRecherche(Marche.Ligne ligne) {
+        org.Cry_Legende.sHShopJoueur.objets.RechercheFloue.Document deja = this.documents.get(ligne.identite());
+        if (deja != null) {
+            return deja;
+        }
+        ItemStack modele = modele(ligne);
+        String nom = nomSimple(ligne.identite(), () -> modele);
+        List<String> autres = modele == null ? List.of()
+                : org.Cry_Legende.sHShopJoueur.objets.NomsRecherche.de(this.plugin.lecteur().faits(modele), this.plugin.nomsFrancais(),
+                this.plugin.nomsAnglais());
+        org.Cry_Legende.sHShopJoueur.objets.RechercheFloue.Document document = this.plugin.rechercheFloue().document(nom, autres, List.of());
+        this.documents.put(ligne.identite(), document);
+        return document;
     }
 
     /** Toutes les lignes du marché, de la plus échangée à la moins échangée (voir Marche). */

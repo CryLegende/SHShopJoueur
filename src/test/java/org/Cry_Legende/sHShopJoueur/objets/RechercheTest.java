@@ -3,6 +3,7 @@ package org.Cry_Legende.sHShopJoueur.objets;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -14,14 +15,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class RechercheTest {
 
+    static final RechercheFloue MOTEUR = new RechercheFloue(4, 8, 2, 3, List.of("de", "la", "le", "d", "en", "minecraft"), Map.of());
+
     static Recherche<String> recherche() {
-        return new Recherche<>(List.of(
-                new Recherche.Entree<>("diamond", "Diamant", List.of("diamond", "Diamant", "Diamond")),
-                new Recherche.Entree<>("oak_log", "Bûche de chêne", List.of("oak_log", "Bûche de chêne", "Oak Log")),
-                new Recherche.Entree<>("oak_planks", "Planches de chêne", List.of("oak_planks", "Planches de chêne", "Oak Planks")),
-                new Recherche.Entree<>("collecteur", "Coffre collecteur", List.of("Coffre collecteur")),
-                new Recherche.Entree<>("cle-epique", "Clé épique", List.of("Clé")),
-                new Recherche.Entree<>("cle-legendaire", "Clé légendaire", List.of("Clé"))));
+        return new Recherche<>(MOTEUR, List.of(
+                Recherche.entree(MOTEUR, "diamond", "Diamant", List.of("diamond", "Diamond")),
+                Recherche.entree(MOTEUR, "oak_log", "Bûche de chêne", List.of("oak_log", "Oak Log")),
+                Recherche.entree(MOTEUR, "oak_planks", "Planches de chêne", List.of("oak_planks", "Oak Planks")),
+                Recherche.entree(MOTEUR, "collecteur", "Coffre collecteur", List.of()),
+                Recherche.entree(MOTEUR, "cle-epique", "Clé épique", List.of("Clé")),
+                Recherche.entree(MOTEUR, "cle-legendaire", "Clé légendaire", List.of("Clé"))));
     }
 
     @Test
@@ -45,7 +48,7 @@ class RechercheTest {
         assertNull(r.exact());
         assertEquals(List.of("oak_log", "oak_planks"), r.candidats());
         // tous les mots, dans n'importe quel ordre, au début d'un mot ou dedans
-        assertEquals(List.of("oak_planks"), recherche().chercher("planche chene", 45).candidats());
+        assertEquals("oak_planks", recherche().chercher("planche chene", 45).exact());
         assertEquals(List.of("collecteur"), recherche().chercher("collect", 45).candidats());
     }
 
@@ -67,6 +70,6 @@ class RechercheTest {
 
     @Test
     void auPlusLeNombreDemande() {
-        assertEquals(1, recherche().chercher("e", 1).candidats().size());
+        assertEquals(1, recherche().chercher("chene", 1).candidats().size());
     }
 }

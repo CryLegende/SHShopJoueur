@@ -1,92 +1,42 @@
 package org.Cry_Legende.sHShopJoueur.objets;
 
-import java.text.Normalizer;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 
 /**
- * Recherche d'un objet par ce qu'un joueur tape : nom français, nom anglais, identifiant (« minecraft: » accepté) ou nom
- * d'un objet SkyHand, sans accents ni majuscules. Un nom exact d'un seul objet le choisit ; sinon les objets dont un nom
- * contient tous les mots tapés sont proposés (ceux qui commencent par le texte d'abord, puis les noms les plus courts).
+ * Recherche d'un objet par ce qu'un joueur tape (voir {@link RechercheFloue}) : un nom exact d'un seul objet le choisit ;
+ * sinon les objets les plus proches sont proposés, le meilleur d'abord.
  */
 public final class Recherche<T> {
 
-    /** Un objet cherchable : ce qu'il est, son nom montré, et tous ses noms (français, anglais, identifiant, nom donné). */
-    public record Entree<T>(T objet, String libelle, List<String> noms) {
+    /** Un objet cherchable et tous ses noms. */
+    public record Entree<T>(T objet, RechercheFloue.Document document) {
     }
 
     /** exact : l'objet choisi (ou null) ; candidats : ceux qui ressemblent, quand rien n'est exact. */
     public record Resultat<T>(T exact, List<T> candidats) {
     }
 
-    private record Indexee<T>(Entree<T> entree, List<String> noms) {
+    private final RechercheFloue moteur;
+    private final List<Entree<T>> entrees;
+
+    public Recherche(RechercheFloue moteur, List<Entree<T>> entrees) {
+        this.moteur = moteur;
+        this.entrees = entrees;
     }
 
-    private final List<Indexee<T>> entrees;
-
-    public Recherche(List<Entree<T>> entrees) {
-        List<Indexee<T>> indexees = new ArrayList<>(entrees.size());
-        for (Entree<T> e : entrees) {
-            Set<String> noms = new LinkedHashSet<>();
-            for (String nom : e.noms()) {
-                String n = normaliser(nom);
-                if (!n.isEmpty()) {
-                    noms.add(n);
-                }
-            }
-            indexees.add(new Indexee<>(e, List.copyOf(noms)));
-        }
-        this.entrees = indexees;
+    /** Entrée d'un objet : le nom qu'on lui voit et ses autres noms (anglais, identifiant, nom donné…). */
+    public static <T> Entree<T> entree(RechercheFloue moteur, T objet, String libelle, List<String> noms) {
+        return new Entree<>(objet, moteur.document(libelle, noms, List.of()));
     }
 
     public Resultat<T> chercher(String texte, int maximum) {
-        String n = normaliser(texte);
-        if (n.isEmpty()) {
+        RechercheFloue.Resultat<Entree<T>> r = this.moteur.classer(texte, this.entrees, Entree::document, Math.max(0, maximum));
+        if (r.exact() != null) {
+            return new Resultat<>(r.exact().objet(), List.of());
+        }
+        if (maximum <= 0) {
             return new Resultat<>(null, List.of());
         }
-        List<Indexee<T>> exacts = this.entrees.stream().filter(e -> e.noms().contains(n)).toList();
-        if (exacts.size() == 1) {
-            return new Resultat<>(exacts.getFirst().entree().objet(), List.of());
-        }
-        String[] mots = n.split(" ");
-        List<Indexee<T>> proches = new ArrayList<>();
-        for (Indexee<T> e : this.entrees) {
-            for (String nom : e.noms()) {
-                if (contientTous(nom, mots)) {
-                    proches.add(e);
-                    break;
-                }
-            }
-        }
-        proches.sort(Comparator.<Indexee<T>>comparingInt(e -> e.noms().stream().anyMatch(nom -> nom.startsWith(n)) ? 0 : 1)
-                .thenComparingInt(e -> normaliser(e.entree().libelle()).length())
-                .thenComparing(e -> normaliser(e.entree().libelle())));
-        return new Resultat<>(null, proches.stream().limit(Math.max(0, maximum)).map(e -> e.entree().objet()).toList());
-    }
-
-    private static boolean contientTous(String nom, String[] mots) {
-        for (String mot : mots) {
-            if (!nom.contains(mot)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** Minuscules, sans accents, « minecraft: » retiré, tirets et soulignés en espaces, espaces simples. */
-    public static String normaliser(String texte) {
-        if (texte == null) {
-            return "";
-        }
-        String t = Normalizer.normalize(texte, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT).trim();
-        if (t.startsWith("minecraft:")) {
-            t = t.substring("minecraft:".length());
-        }
-        t = t.replace('_', ' ').replace('-', ' ').replace(':', ' ').replace(' ', ' ');
-        return t.replaceAll("\\s+", " ").trim();
+        return new Resultat<>(null, r.trouves().stream().map(Entree::objet).toList());
     }
 }

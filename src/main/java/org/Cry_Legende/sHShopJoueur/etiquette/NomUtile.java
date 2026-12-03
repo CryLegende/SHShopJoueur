@@ -5,7 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.Cry_Legende.sHShopJoueur.coffre.Niveaux;
 import org.Cry_Legende.sHShopJoueur.objets.FaitsObjet;
-import org.Cry_Legende.sHShopJoueur.objets.NomsFrancais;
+import org.Cry_Legende.sHShopJoueur.objets.NomsObjets;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +31,7 @@ public final class NomUtile {
     }
 
     /** « reconnu » : l'objet appartient à une famille d'objets.yml (objet SkyHand). */
-    public static List<Segment> de(FaitsObjet faits, NomsFrancais noms, boolean reconnu) {
+    public static List<Segment> de(FaitsObjet faits, NomsObjets noms, boolean reconnu) {
         String id = identifiant(faits.materiau());
         JsonElement nomPerso = faits.element("components/minecraft:custom_name");
         JsonElement nomObjet = nomPerso != null ? nomPerso : faits.element("components/minecraft:item_name");
@@ -73,7 +73,7 @@ public final class NomUtile {
         return List.of(new Segment(francais != null ? francais : id, BLANC, false));
     }
 
-    private static List<Segment> livre(FaitsObjet faits, NomsFrancais noms) {
+    private static List<Segment> livre(FaitsObjet faits, NomsObjets noms) {
         JsonElement enchantements = faits.element("components/minecraft:stored_enchantments");
         if (enchantements != null && enchantements.isJsonObject() && enchantements.getAsJsonObject().has("levels")) {
             enchantements = enchantements.getAsJsonObject().get("levels");
@@ -100,7 +100,7 @@ public final class NomUtile {
         return List.copyOf(segments);
     }
 
-    private static String potion(FaitsObjet faits, NomsFrancais noms, String genre) {
+    private static String potion(FaitsObjet faits, NomsObjets noms, String genre) {
         JsonElement contenu = faits.element("components/minecraft:potion_contents");
         String type = null;
         if (contenu != null && contenu.isJsonPrimitive()) {
@@ -141,7 +141,7 @@ public final class NomUtile {
     }
 
     /** Texte d'un composant JSON du jeu, morceau par morceau, couleur et gras hérités. */
-    private static void aplatir(JsonElement element, String couleur, boolean gras, List<Segment> sortie, NomsFrancais noms) {
+    private static void aplatir(JsonElement element, String couleur, boolean gras, List<Segment> sortie, NomsObjets noms) {
         if (element.isJsonPrimitive()) {
             ajouter(sortie, element.getAsString(), couleur, gras);
             return;

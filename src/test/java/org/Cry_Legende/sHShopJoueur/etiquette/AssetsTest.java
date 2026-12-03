@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.etiquette;
 
 import org.Cry_Legende.sHShopJoueur.objets.Icones;
-import org.Cry_Legende.sHShopJoueur.objets.NomsFrancais;
+import org.Cry_Legende.sHShopJoueur.objets.NomsObjets;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStreamReader;
@@ -18,7 +18,7 @@ class AssetsTest {
         return new InputStreamReader(AssetsTest.class.getResourceAsStream("/assets/" + nom), StandardCharsets.UTF_8);
     }
 
-    static final NomsFrancais NOMS = NomsFrancais.charger(fichier("noms.yml"));
+    static final NomsObjets NOMS = NomsObjets.charger(fichier("noms.yml"));
     static final Largeurs LARGEURS = Largeurs.charger(fichier("largeurs.yml"));
     static final Icones ICONES = Icones.charger(fichier("icones.yml"));
 

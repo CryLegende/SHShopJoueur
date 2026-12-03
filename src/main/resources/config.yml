@@ -22,7 +22,7 @@
 #   transfer <joueur>       Donne le shop visé à un autre joueur.
 #   pause | resume          Coupe ou rouvre tous les échanges du serveur, d'un coup.
 #   migration               État de la conversion des anciens shops ChestShop.
-#   reload                  Recharge config.yml, messages.yml, objets.yml, categories.yml et menus/*.yml.
+#   reload                  Recharge config.yml, messages.yml, objets.yml, categories.yml, recherche.yml, menus/*.yml et assets/*.yml.
 #                           Un fichier illisible ne change rien et le message donne le fichier et l'erreur.
 #                           La section base-de-donnees demande un redémarrage.
 #   give <joueur> [niveau]  Donne un Coffre boutique (niveau 1 par défaut).

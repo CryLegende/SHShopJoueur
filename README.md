@@ -149,6 +149,7 @@ plugins/SHShopJoueur/
 ├── <a href="src/main/resources/messages.yml">messages.yml</a>     tous les textes
 ├── <a href="src/main/resources/objets.yml">objets.yml</a>       familles d'objets spéciaux
 ├── <a href="src/main/resources/categories.yml">categories.yml</a>   catégories de « Shops joueurs »
+├── <a href="src/main/resources/recherche.yml">recherche.yml</a>    recherche d'objets par leur nom (fautes, petits mots, synonymes)
 ├── menus/
 │   ├── <a href="src/main/resources/menus/annuaire.yml">annuaire.yml</a>
 │   ├── <a href="src/main/resources/menus/boutique.yml">boutique.yml</a>
@@ -159,10 +160,11 @@ plugins/SHShopJoueur/
 └── assets/
     ├── <a href="src/main/resources/assets/icones.yml">icones.yml</a>
     ├── <a href="src/main/resources/assets/largeurs.yml">largeurs.yml</a>
-    └── <a href="src/main/resources/assets/noms.yml">noms.yml</a>
+    ├── <a href="src/main/resources/assets/noms.yml">noms.yml</a>
+    └── <a href="src/main/resources/assets/noms-anglais.yml">noms-anglais.yml</a>
 </pre>
 
-`config.yml`, `messages.yml`, `objets.yml`, `categories.yml` et `menus/*.yml` se relisent avec `/shsj reload`, sauf la section `base-de-donnees` de `config.yml` qui demande un redémarrage.
+`config.yml`, `messages.yml`, `objets.yml`, `categories.yml`, `recherche.yml`, `menus/*.yml` et `assets/*.yml` se relisent avec `/shsj reload`, sauf la section `base-de-donnees` de `config.yml` qui demande un redémarrage.
 
 - `config.yml` : base de données, prix et limites, prix du Coffre boutique et premier coffre offert
   (`coffre.premier-offert` : un joueur qui n'a jamais eu de coffre ni de shop reçoit le premier sans payer une fois
@@ -180,9 +182,16 @@ plugins/SHShopJoueur/
   les lignes de description qui ne comptent pas (`ignorer-lignes`, par défaut la ligne « 1000 Niv. d'île » que
   SHLoreValue montre et qu'un passage en créatif a pu garder sur un vrai objet).
 - `categories.yml` : catégories de « Shops joueurs ».
+- `recherche.yml` : la recherche d'un objet par son nom (« Chercher » de « Shops joueurs », choix de l'objet d'un
+  shop). Le texte tapé est comparé au nom français, au nom anglais, à l'identifiant, au nom donné par un plugin, aux
+  enchantements, à la potion et à la créature d'un spawner ; chaque mot peut être entier, un début (« diam »), un
+  morceau (« stone ») ou mal écrit (« tere », « dert ») et les plus proches passent en premier. Le fichier règle les
+  fautes acceptées selon la longueur des mots (`fautes`), les petits mots ignorés (`mots-ignores` : « de la terre »
+  = « terre ») et les synonymes des joueurs (`synonymes` : « notch » = Pomme dorée enchantée).
 - `menus/*.yml` : cases et objets des menus (boutique, mon-shop, mes-shops, historique, réserve, annuaire).
-- `assets/*.yml` : noms français des objets, largeur des lettres et icônes, tirés du client du jeu ; à régénérer
-  après une mise à jour du jeu avec `outils/assets.py` (lit le client installé et ses langues).
+- `assets/*.yml` : noms français et anglais des objets, largeur des lettres et icônes, tirés du client du jeu ; à
+  régénérer après une mise à jour du jeu avec `outils/assets.py` (lit le client installé et ses langues, et copie les
+  deux fichiers de noms dans SHCoffres).
 
 ## Compilation
 

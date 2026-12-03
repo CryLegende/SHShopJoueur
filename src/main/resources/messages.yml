@@ -268,7 +268,8 @@ menus:
     chercher-nom: "&eChercher"
     chercher-description:
       - ""
-      - "&8&l« &7Un objet par son nom. &8&l»"
+      - "&8&l« &7Un objet par son nom, en français"
+      - "&7ou en anglais, même mal écrit. &8&l»"
     coffre-nom: "&6Obtenir un Coffre boutique"
     mes-shops-nom: "&eMes shops"
     mes-shops-description:
@@ -715,7 +716,7 @@ dialogues:
     lignes:
       - "&7&l« &6&lSkyHand &8&l»"
       - "&fChercher dans les shops"
-      - "&7Tapez le nom d'un objet, par exemple « terre » ou « clé »."
+      - "&7Tapez le nom d'un objet en français ou en anglais, même mal écrit, par exemple « terre », « dirt » ou « clé »."
   confirmation:
     titre: "&7&l« &6&lSkyHand &8&l»"
     achat: "&fAcheter &a{objets} {objet} &fpour &c{prix} SHCoins &f?"
@@ -726,7 +727,7 @@ dialogues:
     lignes:
       - "&7&l« &6&lSkyHand &8&l»"
       - "&fChercher un bloc ou un objet"
-      - "&7Tapez son nom en français ou en anglais, son identifiant ou le nom d'un objet SkyHand, par exemple « diamant », « oak log » ou « coffre collecteur »."
+      - "&7Tapez son nom en français ou en anglais, même mal écrit, son identifiant ou le nom d'un objet SkyHand, par exemple « diamant », « oak log » ou « coffre collecteur »."
     champ: "Nom de l'objet"
     bouton: "&a&lChercher"
     annuler: "&c&lAnnuler"

@@ -1,0 +1,74 @@
+# ======================================================================== #
+# Recherche d'objets par leur nom : « Chercher » de « Shops joueurs » et choix de l'objet d'un shop.
+#
+# Ce que le joueur tape est comparé, sans accents ni majuscules, au nom français de l'objet, à son nom
+# anglais, à son identifiant du jeu (minecraft:...), au nom donné par un plugin (clés, Coffre boutique...),
+# à ses enchantements, à sa potion et à la créature d'un spawner. Chaque mot tapé peut être :
+#   - le mot entier, au singulier ou au pluriel (« terre », « diamants ») ;
+#   - le début d'un mot (« diam ») ;
+#   - un morceau d'un mot (« stone » trouve Cobblestone) ;
+#   - un mot mal écrit (« tere », « dert », « diamnd ») : une lettre en trop, en moins, changée, ou deux
+#     lettres inversées ;
+#   - deux mots collés ou séparés par erreur (« cobble stone », « pommedoree »).
+# Les objets les plus proches passent en premier : tous les mots trouvés, le moins de fautes, des mots
+# entiers, un nom sans mot en plus (« terre » : Terre avant Terre cuite), le nom affiché avant les autres.
+# Si aucun objet n'a tous les mots tapés, ceux qui en ont le plus sont proposés.
+#
+# Les noms du jeu viennent de assets/noms.yml (français) et assets/noms-anglais.yml (anglais).
+# /shsj reload relit ce fichier.
+# ======================================================================== #
+
+fautes:
+  # Longueur d'un mot tapé, en lettres, à partir de laquelle une faute est acceptée.
+  # Une faute sur la première lettre compte pour deux.
+  une-faute: 4
+  # Longueur à partir de laquelle deux fautes sont acceptées.
+  deux-fautes: 8
+
+# Longueur d'un mot tapé à partir de laquelle il trouve les noms qui commencent par lui (« di » : Diamant, Dirt).
+debut-de-mot: 2
+
+# Longueur d'un mot tapé à partir de laquelle il trouve les noms qui le contiennent (« stone » : Cobblestone).
+morceau-de-mot: 3
+
+# Petits mots ignorés, dans ce que le joueur tape comme dans les noms (« de la terre » = « terre »).
+mots-ignores:
+  - le
+  - la
+  - les
+  - l
+  - un
+  - une
+  - de
+  - du
+  - des
+  - d
+  - a
+  - au
+  - aux
+  - en
+  - et
+  - the
+  - of
+  - an
+  - and
+  - o
+  - s
+  - minecraft
+
+# Mots des joueurs qui ne sont dans aucun nom du jeu : à gauche ce qu'ils tapent, à droite le nom de l'objet
+# (français, anglais ou identifiant). Une liste à droite propose chacun de ses objets.
+synonymes:
+  notch: "pomme dorée enchantée"
+  pomme de notch: "pomme dorée enchantée"
+  god apple: "pomme dorée enchantée"
+  cheat apple: "pomme dorée enchantée"
+  gapple: "pomme dorée"
+  xp: "fiole d'expérience"
+  bouteille xp: "fiole d'expérience"
+  epearl: "ender pearl"
+  bouffe:
+    - "steak"
+    - "côtelette de porc cuite"
+    - "carotte dorée"
+    - "pain"

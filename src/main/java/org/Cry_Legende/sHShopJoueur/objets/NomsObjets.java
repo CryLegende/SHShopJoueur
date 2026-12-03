@@ -8,18 +8,19 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Noms français du jeu (assets/noms.yml, généré depuis les fichiers du client) : objets et blocs, enchantements, effets,
- * créatures, potions. Le serveur calcule ainsi lui-même le texte des étiquettes et sait où le couper.
+ * Noms du jeu dans une langue (assets/noms.yml en français, assets/noms-anglais.yml en anglais, générés depuis les
+ * fichiers du client) : objets et blocs, enchantements, effets, créatures, potions. Le serveur calcule ainsi lui-même le
+ * texte des étiquettes et sait où le couper ; la recherche d'objets connaît les deux langues.
  */
-public final class NomsFrancais {
+public final class NomsObjets {
 
     private final Map<String, Map<String, String>> tables;
 
-    private NomsFrancais(Map<String, Map<String, String>> tables) {
+    private NomsObjets(Map<String, Map<String, String>> tables) {
         this.tables = tables;
     }
 
-    public static NomsFrancais charger(Reader lecteur) {
+    public static NomsObjets charger(Reader lecteur) {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.options().pathSeparator('|');
         try {
@@ -42,12 +43,17 @@ public final class NomsFrancais {
             }
             tables.put(section, Map.copyOf(table));
         }
-        return new NomsFrancais(Map.copyOf(tables));
+        return new NomsObjets(Map.copyOf(tables));
     }
 
     private String lire(String table, String cle) {
         Map<String, String> t = this.tables.get(table);
         return t == null ? null : t.get(cle);
+    }
+
+    /** Une table entière (« objets », « enchantements »…), vide si elle manque. */
+    Map<String, String> table(String nom) {
+        return this.tables.getOrDefault(nom, Map.of());
     }
 
     /** Nom d'un objet ou d'un bloc par son identifiant (« dirt »), ou null. */
