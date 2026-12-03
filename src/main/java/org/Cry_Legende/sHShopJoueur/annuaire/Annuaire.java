@@ -29,12 +29,15 @@ import java.util.logging.Level;
 public final class Annuaire {
 
     private static final long RELECTURE_TICKS = 6000;
+    /** Objets lus par tick pour préparer la recherche (≈ 0,1 ms chacun). */
+    private static final int OBJETS_PREPARES_PAR_TICK = 10;
 
     private final SHShopJoueur plugin;
     private final DepotStats depot;
     private volatile DepotStats.Activite activite = new DepotStats.Activite(Map.of(), 0);
     private final Map<String, Component> noms = new ConcurrentHashMap<>();
     private final Map<String, org.Cry_Legende.sHShopJoueur.objets.RechercheFloue.Document> documents = new ConcurrentHashMap<>();
+    private org.bukkit.scheduler.BukkitTask preparation;
 
     public Annuaire(SHShopJoueur plugin, DepotStats depot) {
         this.plugin = plugin;
@@ -56,10 +59,31 @@ public final class Annuaire {
         });
     }
 
-    /** Noms oubliés (rechargement des noms ou d'objets.yml). */
+    /** Noms oubliés (rechargement des noms ou d'objets.yml), puis relus peu à peu pour la recherche. */
     public void oublierNoms() {
         this.noms.clear();
         this.documents.clear();
+        preparerRecherche();
+    }
+
+    /**
+     * Lit en avance, quelques objets par tick, les noms de recherche de toutes les lignes du marché : la première recherche
+     * après un démarrage ou un rechargement ne lit plus tous les objets d'un coup.
+     */
+    public void preparerRecherche() {
+        if (this.preparation != null) {
+            this.preparation.cancel();
+        }
+        java.util.Iterator<Marche.Ligne> reste = lignes().iterator();
+        this.preparation = this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, () -> {
+            for (int i = 0; i < OBJETS_PREPARES_PAR_TICK && reste.hasNext(); i++) {
+                documentRecherche(reste.next());
+            }
+            if (!reste.hasNext() && this.preparation != null) {
+                this.preparation.cancel();
+                this.preparation = null;
+            }
+        }, 1L, 1L);
     }
 
     /**

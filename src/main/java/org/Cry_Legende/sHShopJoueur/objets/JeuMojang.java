@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
@@ -72,16 +73,14 @@ public final class JeuMojang {
     /** Client du jeu de cette version, téléchargé dans ce fichier (à supprimer après usage). */
     public void client(JsonObject version, Path fichier) throws IOException, InterruptedException {
         JsonObject client = version.getAsJsonObject("downloads").getAsJsonObject("client");
-        HttpResponse<Path> r = this.http.send(requete(client.get("url").getAsString()), HttpResponse.BodyHandlers.ofFile(fichier));
-        if (r.statusCode() != 200) {
-            throw new IOException("client du jeu : réponse " + r.statusCode());
-        }
+        HttpResponse<InputStream> r = this.http.send(requete(client.get("url").getAsString()), HttpResponse.BodyHandlers.ofInputStream());
         MessageDigest sha1 = sha1();
-        try (InputStream in = Files.newInputStream(fichier)) {
-            byte[] tampon = new byte[1 << 16];
-            for (int n; (n = in.read(tampon)) > 0; ) {
-                sha1.update(tampon, 0, n);
+        // écrit et vérifié en un seul passage
+        try (InputStream in = new DigestInputStream(r.body(), sha1)) {
+            if (r.statusCode() != 200) {
+                throw new IOException("client du jeu : réponse " + r.statusCode());
             }
+            Files.copy(in, fichier, StandardCopyOption.REPLACE_EXISTING);
         }
         verifier("client du jeu", sha1.digest(), texte(client, "sha1"));
     }

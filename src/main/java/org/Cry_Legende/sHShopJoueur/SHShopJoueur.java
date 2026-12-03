@@ -599,6 +599,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
+        // une fois le serveur lancé : les noms de recherche de la liste « Shops joueurs », peu à peu
+        getServer().getScheduler().runTaskLater(this, this.annuaire::preparerRecherche, 200L);
         mettreAJourFichiersDuJeu();
     }
 
@@ -666,6 +668,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.nomsAnglais = jeu.anglais();
         this.largeurs = jeu.largeurs();
         this.icones = jeu.icones();
+        org.Cry_Legende.sHShopJoueur.objets.IndexObjets.oublier();
         if (this.annuaire != null) {
             this.annuaire.oublierNoms();
         }
@@ -980,6 +983,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             // textes ou pancartes du stand changés par /shsj reload
             getServer().getScheduler().runTask(this, () -> this.stand.ecrirePancartes());
         }
+        org.Cry_Legende.sHShopJoueur.objets.IndexObjets.oublier();
         if (this.annuaire != null) {
             this.annuaire.oublierNoms();
         }
