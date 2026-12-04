@@ -1,0 +1,32 @@
+{
+ "id": "minecraft:respawn_anchor",
+ "count": 1,
+ "components": {
+  "minecraft:custom_name": {
+   "text": "",
+   "extra": [
+    {
+     "text": "Ancre de Téléportation",
+     "color": "dark_purple",
+     "bold": false,
+     "italic": false
+    }
+   ]
+  },
+  "minecraft:enchantments": {
+   "minecraft:unbreaking": 1
+  },
+  "minecraft:lore": [
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "Placez cette ancre et liez-la",
+      "color": "gray",
+      "italic": false
+     }
+    ]
+   }
+  ]
+ }
+}

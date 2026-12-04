@@ -1,0 +1,11 @@
+{
+ "id": "minecraft:snowball",
+ "count": 1,
+ "components": {
+  "minecraft:custom_data": "{PublicBukkitValues:{\"shchristmaspresents:xmas_special_snowball\":1b}}",
+  "minecraft:custom_name": {
+   "text": "Boule de neige magique",
+   "color": "aqua"
+  }
+ }
+}

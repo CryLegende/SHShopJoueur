@@ -106,6 +106,30 @@ class MoteurIdentiteTest {
     }
 
     @Test
+    void bonsAncienMixteEtActuelSontLeMemeObjet() {
+        String spawner = "bons-crazyvouchers|minecraft:ender_chest|mysteryspawner1";
+        assertEquals(spawner, id("bon-mystere-1-actuel").cle());
+        assertEquals(spawner, id("bon-mystere-1").cle());
+        assertEquals(spawner, id("bon-mystere-1-ancien").cle());
+        assertEquals(spawner, id("bon-mystere-1-admin").cle());
+        assertNotEquals(spawner, id("bon-mystere-2").cle());
+    }
+
+    @Test
+    void ancresAncienneEtActuelleSontLeMemeObjet() {
+        assertEquals("ancres|minecraft:respawn_anchor|1", id("ancre").cle());
+        assertEquals(id("ancre").cle(), id("ancre-ancienne").cle());
+        // une ancre du jeu n'est pas une ancre de téléportation
+        assertNull(id("ancre-vanille").famille());
+    }
+
+    @Test
+    void boulesDeNeigeParLaMarqueDuPlugin() {
+        assertEquals("boules-de-neige|minecraft:snowball|1", id("boule-neige").cle());
+        assertEquals(id("boule-neige").cle(), id("boule-neige-autre-texte").cle());
+    }
+
+    @Test
     void usureHeriteeRetireeDonneLaFeveNormale() {
         FaitsObjet normale = f("cacao");
         FaitsObjet usee = f("cacao-usure");

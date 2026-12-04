@@ -93,19 +93,36 @@ familles:
       - "components/minecraft:custom_data/tool-type"
       - "components/minecraft:custom_data/tool-uses"
 
-  bons:
-    nom: "Bon"
-    si:
-      "components/minecraft:custom_data/voucher": "*"
-    identite:
-      - "components/minecraft:custom_data/voucher"
-
   bons-crazyvouchers:
     nom: "Bon"
     si:
       "components/minecraft:custom_data/PublicBukkitValues/crazyvouchers:crazyvouchers_voucher_item": "*"
     identite:
       - "components/minecraft:custom_data/PublicBukkitValues/crazyvouchers:crazyvouchers_voucher_item"
+    # Les bons d'avant la conversion gardent leur identifiant à la racine des données
+    anciens-chemins:
+      "components/minecraft:custom_data/PublicBukkitValues/crazyvouchers:crazyvouchers_voucher_item": "components/minecraft:custom_data/voucher"
+
+  ancres:
+    nom: "Ancre de téléportation"
+    materiaux:
+      - RESPAWN_ANCHOR
+    si:
+      "components/minecraft:custom_data/PublicBukkitValues/shanchors:ancre": "*"
+    identite:
+      - "components/minecraft:custom_data/PublicBukkitValues/shanchors:ancre"
+    # Les ancres d'avant la marque de SHAnchors se reconnaissent à leur Solidité, comme dans SHAnchors
+    anciens-chemins:
+      "components/minecraft:custom_data/PublicBukkitValues/shanchors:ancre": "components/minecraft:enchantments/minecraft:unbreaking"
+
+  boules-de-neige:
+    nom: "Boule de neige magique"
+    materiaux:
+      - SNOWBALL
+    si:
+      "components/minecraft:custom_data/PublicBukkitValues/shchristmaspresents:xmas_special_snowball": "*"
+    identite:
+      - "components/minecraft:custom_data/PublicBukkitValues/shchristmaspresents:xmas_special_snowball"
 
   livres-enchantements:
     nom: "Livre d'enchantement"
