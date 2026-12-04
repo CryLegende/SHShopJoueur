@@ -95,7 +95,14 @@ public final class MoteurIdentite {
                 if (conditions.isEmpty() && materiaux.isEmpty()) {
                     throw new IllegalArgumentException("familles." + id + " : il faut « si » ou « materiaux »");
                 }
-                familles.add(new RegleFamille(id, f.getString("nom", id), materiaux, conditions, identite));
+                Map<String, String> anciens = new LinkedHashMap<>();
+                ConfigurationSection anciensChemins = f.getConfigurationSection("anciens-chemins");
+                if (anciensChemins != null) {
+                    for (Map.Entry<String, Object> entree : anciensChemins.getValues(false).entrySet()) {
+                        anciens.put(entree.getKey(), String.valueOf(entree.getValue()));
+                    }
+                }
+                familles.add(new RegleFamille(id, f.getString("nom", id), materiaux, conditions, identite, Map.copyOf(anciens)));
             }
         }
         List<java.util.regex.Pattern> lignes = new ArrayList<>();
@@ -133,7 +140,7 @@ public final class MoteurIdentite {
             if (famille.reconnait(faits)) {
                 StringBuilder cle = new StringBuilder(famille.id()).append('|').append(faits.materiau());
                 for (String chemin : famille.identite()) {
-                    String valeur = faits.valeur(chemin);
+                    String valeur = famille.valeur(faits, chemin);
                     cle.append('|').append(valeur == null ? "" : valeur);
                 }
                 return new Identite(raccourcir(cle.toString(), famille.id(), faits.materiau()), famille.id());

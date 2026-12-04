@@ -95,6 +95,29 @@ class MoteurIdentiteTest {
     }
 
     @Test
+    void coffreAmelioreAncienEtActuelSontLeMemeObjet() {
+        String petit = "coffres-ameliores|minecraft:chest|petit";
+        assertEquals(petit, id("coffre-ameliore-petit-shcoffres").cle());
+        assertEquals(petit, id("coffre-ameliore-petit").cle());
+        assertEquals(petit, id("coffre-ameliore-petit-mixte").cle());
+        assertEquals("coffres-ameliores|minecraft:chest|grand", id("coffre-ameliore-grand-shcoffres").cle());
+        assertEquals(id("coffre-ameliore-grand").cle(), id("coffre-ameliore-grand-shcoffres").cle());
+        assertNull(id("coffre-ordinaire").famille());
+    }
+
+    @Test
+    void usureHeriteeRetireeDonneLaFeveNormale() {
+        FaitsObjet normale = f("cacao");
+        FaitsObjet usee = f("cacao-usure");
+        assertNotEquals(this.moteur.identifier(normale).cle(), this.moteur.identifier(usee).cle());
+        assertEquals(this.moteur.identifier(normale).cle(), this.moteur.identifier(usee.sansComposant("minecraft:damage")).cle());
+        assertEquals("exact|minecraft:cocoa_beans|07b2f5900d4f9cb1d0991fb2bff126b2a869c775",
+                this.moteur.identifier(usee.sansComposant("minecraft:damage")).cle());
+        // sans le composant, l'objet est rendu tel quel
+        assertTrue(normale.sansComposant("minecraft:damage") == normale);
+    }
+
+    @Test
     void sellsticksParTypeEtUtilisations() {
         assertNotEquals(id("sellstick-box3-75").cle(), id("sellstick-box2-20").cle());
     }

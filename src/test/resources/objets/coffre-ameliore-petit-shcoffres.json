@@ -1,0 +1,91 @@
+{
+ "id": "minecraft:chest",
+ "count": 1,
+ "components": {
+  "minecraft:custom_name": {
+   "text": "",
+   "extra": [
+    {
+     "text": "Coffre amélioré ",
+     "color": "yellow",
+     "bold": false,
+     "italic": false,
+     "underlined": false,
+     "strikethrough": false,
+     "obfuscated": false
+    },
+    {
+     "text": "(",
+     "color": "white",
+     "italic": false
+    },
+    {
+     "text": "Petit",
+     "color": "yellow",
+     "italic": false
+    },
+    {
+     "text": ")",
+     "color": "white",
+     "italic": false
+    }
+   ]
+  },
+  "minecraft:lore": [
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "Ce coffre contient au",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "total ",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     },
+     {
+      "text": "450 ",
+      "color": "yellow",
+      "italic": false
+     },
+     {
+      "text": "slots",
+      "color": "gray",
+      "italic": false
+     }
+    ]
+   },
+   {
+    "text": "",
+    "extra": [
+     {
+      "text": "(10 pages)",
+      "color": "gray",
+      "bold": false,
+      "italic": false,
+      "underlined": false,
+      "strikethrough": false,
+      "obfuscated": false
+     }
+    ]
+   }
+  ],
+  "minecraft:custom_data": "{PublicBukkitValues:{\"shcoffres:type\":\"petit\"}}"
+ },
+ "DataVersion": 5023
+}

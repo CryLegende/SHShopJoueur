@@ -1,0 +1,7 @@
+{
+ "id": "minecraft:cocoa_beans",
+ "count": 1,
+ "components": {
+  "minecraft:damage": 3
+ }
+}

@@ -7,8 +7,11 @@
 #   si         Chemins qui doivent exister (« * ») ou valoir une valeur précise.
 #   identite   Chemins dont les valeurs font l'identité : deux objets de même famille, même identifiant d'objet
 #              et mêmes valeurs sont le même objet, même si leur nom ou leur description diffère.
+#   anciens-chemins  (facultatif) Pour un chemin de « si » ou de « identite », celui où l'ancienne forme du même
+#              objet range la même valeur. Il est lu quand le chemin manque : l'ancien et le nouvel objet sont le même.
 # La première famille qui reconnaît un objet gagne. Un objet qu'aucune famille ne reconnaît doit être identique
-# (tout compte sauf la quantité et les chemins de « ignorer-partout »).
+# (tout compte sauf la quantité et les chemins de « ignorer-partout »). L'usure d'un objet qui ne s'use jamais ne
+# compte pas : une fève de cacao gardant un « dommage » des anciennes versions du jeu est une fève comme les autres.
 # Le Coffre boutique est reconnu avant tout le reste, sans ligne ici (famille coffres-boutique) : son niveau fait
 # son identité, et il entre dans un shop comme un coffre neuf de ce niveau.
 #
@@ -75,9 +78,12 @@ familles:
   coffres-ameliores:
     nom: "Coffre amélioré"
     si:
-      "components/minecraft:custom_data/AdvancedChest": "*"
+      "components/minecraft:custom_data/PublicBukkitValues/shcoffres:type": "*"
     identite:
-      - "components/minecraft:custom_data/AdvancedChest"
+      - "components/minecraft:custom_data/PublicBukkitValues/shcoffres:type"
+    # Les coffres d'avant SHCoffres rangent leur type ailleurs : petit, moyen, grand, collecteur-petit…
+    anciens-chemins:
+      "components/minecraft:custom_data/PublicBukkitValues/shcoffres:type": "components/minecraft:custom_data/AdvancedChest"
 
   sellsticks:
     nom: "SellStick"

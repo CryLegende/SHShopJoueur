@@ -88,6 +88,25 @@ public final class FaitsObjet {
      * Le même objet sans les lignes de description dont le texte correspond à l'une de ces expressions (la ligne
      * entière) ; plus de description du tout si aucune ne reste. Rien ne change si aucune ligne ne correspond.
      */
+    /**
+     * L'objet sans l'un de ses composants (par exemple minecraft:damage), ou lui-même s'il ne l'a pas. Sert aux
+     * restes des anciennes versions du jeu : une fève de cacao venue d'un ancien colorant garde un « dommage 3 »
+     * qui ne change rien en jeu.
+     */
+    public FaitsObjet sansComposant(String composant) {
+        JsonElement composants = this.racine.get("components");
+        if (composants == null || !composants.isJsonObject() || !composants.getAsJsonObject().has(composant)) {
+            return this;
+        }
+        JsonObject copie = this.racine.deepCopy();
+        JsonObject composantsCopie = copie.getAsJsonObject("components");
+        composantsCopie.remove(composant);
+        if (composantsCopie.isEmpty()) {
+            copie.remove("components");
+        }
+        return new FaitsObjet(copie);
+    }
+
     public FaitsObjet sansLignes(java.util.List<java.util.regex.Pattern> lignesIgnorees) {
         if (lignesIgnorees.isEmpty()) {
             return this;

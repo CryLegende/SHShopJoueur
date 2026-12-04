@@ -90,7 +90,10 @@ public final class LecteurObjet {
             }
         }
         FaitsObjet faits = faits(un);
-        Lu calcule = new Lu(actuel.identifier(faits), faits.empreinte(java.util.Set.of()), actuel);
+        // Un objet qui ne s'use jamais n'a pas d'usure qui compte : un reste des anciennes versions du jeu (fève de cacao
+        // venue d'un colorant, « dommage 3 ») est le même objet que les autres pour les shops
+        FaitsObjet pourIdentite = un.getType().getMaxDurability() == 0 ? faits.sansComposant("minecraft:damage") : faits;
+        Lu calcule = new Lu(actuel.identifier(pourIdentite), faits.empreinte(java.util.Set.of()), actuel);
         synchronized (this.memoire) {
             // un rechargement pendant le calcul : l'identité de l'ancien moteur n'est pas gardée
             if (this.moteur == actuel) {
