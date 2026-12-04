@@ -182,7 +182,9 @@ plugins/SHShopJoueur/
 - `messages.yml` : tous les textes (une clé `…-un` donne le singulier quand un nombre vaut 1).
 - `objets.yml` : familles d'objets spéciaux (clés, lucky blocks, spawners, chèques…) et ce qui fait leur identité, et
   les lignes de description qui ne comptent pas (`ignorer-lignes`, par défaut la ligne « 1000 Niv. d'île » que
-  SHLoreValue montre et qu'un passage en créatif a pu garder sur un vrai objet).
+  SHLoreValue montre et qu'un passage en créatif a pu garder sur un vrai objet). `anciens-chemins` fait reconnaître
+  l'ancienne forme d'un objet comme la nouvelle (les coffres améliorés d'avant SHCoffres). L'usure d'un objet qui ne
+  s'use jamais ne compte pas (fève de cacao gardant un « dommage » des anciennes versions du jeu).
 - `categories.yml` : catégories de « Shops joueurs ».
 - `recherche.yml` : la recherche d'un objet par son nom (« Chercher » de « Shops joueurs », choix de l'objet d'un
   shop). Le texte tapé est comparé au nom français, au nom anglais, à l'identifiant, au nom donné par un plugin, aux
