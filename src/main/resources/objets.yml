@@ -93,15 +93,15 @@ familles:
       - "components/minecraft:custom_data/tool-type"
       - "components/minecraft:custom_data/tool-uses"
 
-  bons-crazyvouchers:
+  bons:
     nom: "Bon"
     si:
-      "components/minecraft:custom_data/PublicBukkitValues/crazyvouchers:crazyvouchers_voucher_item": "*"
+      "components/minecraft:custom_data/PublicBukkitValues/shvouchers:bon": "*"
     identite:
-      - "components/minecraft:custom_data/PublicBukkitValues/crazyvouchers:crazyvouchers_voucher_item"
-    # Les bons d'avant la conversion gardent leur identifiant à la racine des données
+      - "components/minecraft:custom_data/PublicBukkitValues/shvouchers:bon"
+    # Un bon pas encore remplacé par le bon actuel garde son identifiant sous sa marque d'avant
     anciens-chemins:
-      "components/minecraft:custom_data/PublicBukkitValues/crazyvouchers:crazyvouchers_voucher_item": "components/minecraft:custom_data/voucher"
+      "components/minecraft:custom_data/PublicBukkitValues/shvouchers:bon": "components/minecraft:custom_data/PublicBukkitValues/crazyvouchers:crazyvouchers_voucher_item"
 
   ancres:
     nom: "Ancre de téléportation"

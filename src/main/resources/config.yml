@@ -59,16 +59,16 @@ rachat-interdit:
   # Objets qu'aucun shop ne peut racheter (les vendre reste possible). Une ligne par règle, telle que /iteminfo montre
   # l'identité de l'objet au staff :
   #   - une famille entière de objets.yml : "cles", "lucky-blocks"
-  #   - une identité exacte : "bons-crazyvouchers|minecraft:ender_chest|mysteryspawner1"
-  #   - un début suivi de * : "bons-crazyvouchers|minecraft:ender_chest|*"
+  #   - une identité exacte : "bons|minecraft:ender_chest|mysteryspawner1"
+  #   - un début suivi de * : "bons|minecraft:ender_chest|*"
   # Au démarrage et à chaque /shsj reload, un shop qui rachète un de ces objets arrête de le racheter tout seul et son
   # propriétaire est prévenu (tout de suite s'il est là, sinon à sa prochaine connexion).
   objets:
     - "cles"
     - "lucky-blocks"
-    - "bons-crazyvouchers|minecraft:ender_chest|mysteryspawner1"
-    - "bons-crazyvouchers|minecraft:ender_chest|mysteryspawner2"
-    - "bons-crazyvouchers|minecraft:ominous_trial_key|lot_mystere"
+    - "bons|minecraft:ender_chest|mysteryspawner1"
+    - "bons|minecraft:ender_chest|mysteryspawner2"
+    - "bons|minecraft:ominous_trial_key|lot_mystere"
     - "spawners"
     - "exact|minecraft:redstone|*"
     - "exact|minecraft:resin_brick|*"
