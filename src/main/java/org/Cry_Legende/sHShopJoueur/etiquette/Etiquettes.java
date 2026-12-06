@@ -15,7 +15,6 @@ import org.Cry_Legende.sHShopJoueur.boutique.CleChunk;
 import org.Cry_Legende.sHShopJoueur.boutique.EtatShop;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.echanges.CalculEchange;
-import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
 import org.Cry_Legende.sHShopJoueur.objets.FaitsObjet;
 import org.Cry_Legende.sHShopJoueur.objets.Icones;
 import org.Cry_Legende.sHShopJoueur.objets.Identite;
@@ -51,8 +50,9 @@ import java.util.logging.Level;
 /**
  * Les étiquettes des shops : une entité texte par shop, construite mais jamais ajoutée au monde, envoyée par paquets
  * à chaque joueur qui reçoit le chunk du shop et retirée quand il l'oublie. Le texte se met à jour (au plus toutes
- * les 10 ticks par shop) après un échange, un changement de stock, de prix, de pause ou de niveau. Le joueur qui vise
- * un shop reçoit la même entité avec le texte agrandi ; les autres ne voient rien bouger.
+ * les 10 ticks par shop) après un échange, un changement de stock, de prix, de pause ou de niveau, et seulement si ce
+ * qu'il montre a changé. Le joueur qui vise un shop reçoit la même entité avec le texte agrandi ; les autres ne voient
+ * rien bouger.
  */
 public final class Etiquettes implements Listener {
 
@@ -80,10 +80,30 @@ public final class Etiquettes implements Listener {
         volatile Placement placement;
         volatile float echelle;
         volatile int largeurLigne;
+        /** Ce qui a servi à la dessiner : tant que rien n'en change, elle reste telle quelle (null : à refaire). */
+        volatile Entrees entrees;
 
         Vue(int id, UUID uuid) {
             this.id = id;
             this.uuid = uuid;
+        }
+    }
+
+    /**
+     * Tout ce dont dépend l'étiquette d'un shop (sa place ne change jamais) : l'objet, le niveau, l'état et le prix à
+     * l'unité de chaque côté, et les réglages, textes, noms, largeurs, icônes et règles d'objets en service. Une
+     * étiquette se redessine souvent pour rien (entonnoirs, coup d'œil sur les rachats) : ces entrées comparées évitent
+     * de refaire le texte et les paquets quand rien ne change.
+     */
+    record Entrees(byte[] objet, int niveau, Composition.Cote vente, Composition.Cote rachat, Object reglages, Object textes,
+                   Object noms, Object largeurs, Object icones, Object regles) {
+
+        /** Mêmes valeurs, et mêmes objets pour l'objet du shop et tout ce qui vient des fichiers (remplacés au rechargement). */
+        boolean memes(Entrees autres) {
+            return autres != null && this.objet == autres.objet && this.niveau == autres.niveau && this.vente.equals(autres.vente)
+                    && this.rachat.equals(autres.rachat) && this.reglages == autres.reglages && this.textes == autres.textes
+                    && this.noms == autres.noms && this.largeurs == autres.largeurs && this.icones == autres.icones
+                    && this.regles == autres.regles;
         }
     }
 
@@ -186,6 +206,8 @@ public final class Etiquettes implements Listener {
 
     /** Toutes les étiquettes seront redessinées (rechargement des textes ou des assets). */
     public void toutRedessiner() {
+        // refaites en entier, même si leurs entrées n'ont pas changé
+        this.vues.values().forEach(vue -> vue.entrees = null);
         this.vues.keySet().forEach(this.aRedessiner::add);
         // étiquettes des Coffres boutique pas encore réglés : refaites avec les nouveaux textes
         for (CleBloc bloc : List.copyOf(this.vuesAttente.keySet())) {
@@ -368,7 +390,7 @@ public final class Etiquettes implements Listener {
         boolean proche = false;
         for (int dx = -1; dx <= 1 && !proche; dx++) {
             for (int dz = -1; dz <= 1 && !proche; dz++) {
-                proche = !this.plugin.registre().dansChunk(new CleChunk(monde, cx + dx, cz + dz)).isEmpty();
+                proche = this.plugin.registre().aDesShops(new CleChunk(monde, cx + dx, cz + dz));
             }
         }
         if (!proche) {
@@ -384,11 +406,48 @@ public final class Etiquettes implements Listener {
 
     // ------------------------------------------------------------------ construction
 
+    /**
+     * L'étiquette d'un shop, refaite si l'une de ses entrées a changé depuis la dernière fois ; sinon la même, intacte
+     * (ses textes égaux : l'appelant n'envoie rien). null si elle ne peut pas être faite (monde absent, objet illisible).
+     */
     private Vue construire(Shop shop) {
         try {
-            Composition.Contenu contenu = contenu(shop);
-            boolean double_ = Placement.large(shop.bloc(), shop.bloc2(), shop.face());
             Settings settings = this.plugin.settings();
+            int lot;
+            long vente;
+            long rachat;
+            int niveau;
+            byte[] objet;
+            synchronized (shop) {
+                lot = shop.lot();
+                vente = shop.prixVente();
+                rachat = shop.prixRachat();
+                niveau = shop.niveau();
+                objet = shop.objet();
+            }
+            Stock stock = this.plugin.stocks().stock(shop);
+            // les prix à l'unité : tout s'échange à l'unité (un shop repris d'une pancarte garde son prix exact au prorata)
+            Composition.Cote coteVente = new Composition.Cote(EtatShop.vente(shop, stock.compter(shop.identite())),
+                    vente >= 0 ? Lots.prixAchat(vente, lot, 1) : vente);
+            Composition.Cote coteRachat = rachat >= 0
+                    ? new Composition.Cote(EtatShop.rachat(shop, stock.place(), solde(shop.proprietaire())), Lots.prixRachat(rachat, lot, 1))
+                    : new Composition.Cote(EtatShop.ABSENT, -1);
+            Entrees entrees = new Entrees(objet, niveau, coteVente, coteRachat, settings, this.plugin.textesEtiquettes(),
+                    this.plugin.nomsFrancais(), this.plugin.largeurs(), this.plugin.icones(), this.plugin.lecteur().moteur());
+            Vue ancienne = this.vues.get(shop.id());
+            if (ancienne != null && entrees.memes(ancienne.entrees)) {
+                return ancienne;
+            }
+            World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+            if (monde == null) {
+                return null;
+            }
+            // l'objet lu une seule fois pour l'icône et le nom
+            ItemStack modele = ItemStack.deserializeBytes(objet);
+            FaitsObjet faits = this.plugin.lecteur().faits(modele);
+            Composition.Contenu contenu = new Composition.Contenu(settings.niveau(niveau), settings.niveauMaximum(),
+                    icone(faits, modele), List.of(), coteVente, coteRachat);
+            boolean double_ = Placement.large(shop.bloc(), shop.bloc2(), shop.face());
             double echelleBase = double_ ? settings.echelleDouble() : settings.echelle();
             double echelleMin = settings.echelleMinimum() * echelleBase / settings.echelle();
             MiseEnPage miseEnPage = new MiseEnPage(this.plugin.largeurs(), double_ ? LARGEUR_DOUBLE : LARGEUR_SIMPLE, echelleBase,
@@ -396,34 +455,38 @@ public final class Etiquettes implements Listener {
             // un prix élevé peut être plus large que le nom : il doit tenir sur sa ligne lui aussi
             int largeurPrix = Composition.textesCotes(contenu, this.plugin.textesEtiquettes()).stream()
                     .mapToInt(ligne -> this.plugin.largeurs().largeur(ligne, false)).max().orElse(0);
-            MiseEnPage.Resultat page = miseEnPage.disposer(nom(shop), largeurPrix);
+            MiseEnPage.Resultat page = miseEnPage.disposer(nom(modele, faits), largeurPrix);
             contenu = new Composition.Contenu(contenu.niveau(), contenu.niveauMaximum(), contenu.icone(), page.lignes(),
                     contenu.vente(), contenu.rachat());
             // deux versions : les points de niveau pour les membres de l'île, sans eux pour tous les autres
             Component texte = Composition.etiquette(contenu, this.plugin.textesEtiquettes(), false);
             Component texteMembre = Composition.etiquette(contenu, this.plugin.textesEtiquettes(), true);
             Placement placement = Placement.de(shop.bloc(), shop.bloc2(), shop.face(), shop.conteneur());
-            World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
-            if (monde == null) {
-                return null;
-            }
-            Vue ancienne = this.vues.get(shop.id());
             TextDisplay entite = entite(monde, placement, texte, (float) page.echelle(), page.largeurMax() + 4);
             TextDisplay entiteMembre = entite(monde, placement, texteMembre, (float) page.echelle(), page.largeurMax() + 4);
-            Vue vue = ancienne != null ? ancienne : new Vue(entite.getEntityId(), entite.getUniqueId());
-            vue.apparition = this.paquets.apparition(entite, vue.id, vue.uuid, placement.x(), placement.y(), placement.z(),
+            int id = ancienne != null ? ancienne.id : entite.getEntityId();
+            UUID uuid = ancienne != null ? ancienne.uuid : entite.getUniqueId();
+            // paquets faits avant de toucher à la vue : une erreur en route laisse l'ancienne étiquette entière
+            Object apparition = this.paquets.apparition(entite, id, uuid, placement.x(), placement.y(), placement.z(),
                     placement.yaw(), 0f);
-            vue.apparitionMembre = this.paquets.apparition(entiteMembre, vue.id, vue.uuid, placement.x(), placement.y(),
+            Object apparitionMembre = this.paquets.apparition(entiteMembre, id, uuid, placement.x(), placement.y(),
                     placement.z(), placement.yaw(), 0f);
-            vue.donnees = this.paquets.donnees(entite, vue.id);
-            vue.donneesMembre = this.paquets.donnees(entiteMembre, vue.id);
-            vue.retrait = this.paquets.retrait(vue.id);
+            Object donnees = this.paquets.donnees(entite, id);
+            Object donneesMembre = this.paquets.donnees(entiteMembre, id);
+            Object retrait = this.paquets.retrait(id);
+            Vue vue = ancienne != null ? ancienne : new Vue(id, uuid);
+            vue.apparition = apparition;
+            vue.apparitionMembre = apparitionMembre;
+            vue.donnees = donnees;
+            vue.donneesMembre = donneesMembre;
+            vue.retrait = retrait;
             vue.texte = texte;
             vue.texteMembre = texteMembre;
             vue.contenu = contenu;
             vue.placement = placement;
             vue.echelle = (float) page.echelle();
             vue.largeurLigne = page.largeurMax() + 4;
+            vue.entrees = entrees;
             this.vues.put(shop.id(), vue);
             return vue;
         } catch (RuntimeException e) {
@@ -447,7 +510,6 @@ public final class Etiquettes implements Listener {
         int enStock;
         int place;
         int capacite;
-        ItemStack modele = ServiceEchanges.modele(shop);
         synchronized (shop) {
             lot = shop.lot();
             vente = shop.prixVente();
@@ -538,36 +600,9 @@ public final class Etiquettes implements Listener {
         return entite;
     }
 
-    private Composition.Contenu contenu(Shop shop) {
-        Settings settings = this.plugin.settings();
-        int lot;
-        long vente;
-        long rachat;
-        int niveau;
-        synchronized (shop) {
-            lot = shop.lot();
-            vente = shop.prixVente();
-            rachat = shop.prixRachat();
-            niveau = shop.niveau();
-        }
-        ItemStack modele = ServiceEchanges.modele(shop);
-        Stock stock = this.plugin.stocks().stock(shop);
-        // les prix à l'unité : tout s'échange à l'unité (un shop repris d'une pancarte garde son prix exact au prorata)
-        Composition.Cote coteVente = new Composition.Cote(EtatShop.vente(shop, stock.compter(shop.identite())),
-                vente >= 0 ? Lots.prixAchat(vente, lot, 1) : vente);
-        Composition.Cote coteRachat = rachat >= 0
-                ? new Composition.Cote(EtatShop.rachat(shop, stock.place(), solde(shop.proprietaire())), Lots.prixRachat(rachat, lot, 1))
-                : new Composition.Cote(EtatShop.ABSENT, -1);
-        return new Composition.Contenu(settings.niveau(niveau), settings.niveauMaximum(),
-                icone(this.plugin.lecteur().faits(modele), modele), List.of(), coteVente, coteRachat);
-    }
-
-    private List<Segment> nom(Shop shop) {
-        ItemStack modele = ServiceEchanges.modele(shop);
-        FaitsObjet faits = this.plugin.lecteur().faits(modele);
+    private List<Segment> nom(ItemStack modele, FaitsObjet faits) {
         Identite identite = this.plugin.lecteur().identite(modele);
-        List<Segment> nom = new ArrayList<>(NomUtile.de(faits, this.plugin.nomsFrancais(), identite.famille() != null));
-        return nom;
+        return new ArrayList<>(NomUtile.de(faits, this.plugin.nomsFrancais(), identite.famille() != null));
     }
 
     /** Icône d'un objet : sa vraie tête pour une tête texturée (lucky blocks, décorations), sinon son sprite du jeu. */

@@ -78,6 +78,11 @@ public final class PontEntonnoirs implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void recherche(HopperInventorySearchEvent evenement) {
         Block cherche = evenement.getSearchBlock();
+        // chaque entonnoir du serveur cherche à chaque essai : hors des chunks qui portent un shop, rien d'autre n'est lu
+        if (!this.plugin.registre().aDesShops(new org.Cry_Legende.sHShopJoueur.boutique.CleChunk(cherche.getWorld().getName(),
+                cherche.getX() >> 4, cherche.getZ() >> 4))) {
+            return;
+        }
         if (!org.Cry_Legende.sHShopJoueur.coffre.Blocs.porteShop(cherche.getType())) {
             return;
         }
@@ -107,20 +112,22 @@ public final class PontEntonnoirs implements Listener {
      */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void deplacement(InventoryMoveItemEvent evenement) {
-        if (evenement.getDestination().getHolder(false) instanceof Stock.Guichet guichet) {
-            Stock stock = guichet.stock();
+        Stock.Guichet versGuichet = Stock.Guichet.de(evenement.getDestination());
+        if (versGuichet != null) {
+            Stock stock = versGuichet.stock();
             Optional<Shop> shop = this.plugin.registre().parId(stock.shopId());
             ItemStack objet = evenement.getItem();
-            if (!guichet.estEntree() || shop.isEmpty() || shop.get().retire() || shop.get().enFermeture()
+            if (!versGuichet.estEntree() || shop.isEmpty() || shop.get().retire() || shop.get().enFermeture()
                     || !this.plugin.lecteur().identite(objet).cle().equals(shop.get().identite())
                     || stock.placePourEntonnoir() < objet.getAmount()) {
                 evenement.setCancelled(true);
             }
             return;
         }
-        if (evenement.getSource().getHolder(false) instanceof Stock.Guichet guichet) {
-            Optional<Shop> shop = this.plugin.registre().parId(guichet.stock().shopId());
-            if (guichet.estEntree() || shop.isEmpty() || shop.get().retire() || shop.get().enFermeture() || !shop.get().sortieBas()) {
+        Stock.Guichet depuisGuichet = Stock.Guichet.de(evenement.getSource());
+        if (depuisGuichet != null) {
+            Optional<Shop> shop = this.plugin.registre().parId(depuisGuichet.stock().shopId());
+            if (depuisGuichet.estEntree() || shop.isEmpty() || shop.get().retire() || shop.get().enFermeture() || !shop.get().sortieBas()) {
                 evenement.setCancelled(true);
             }
         }
@@ -128,9 +135,10 @@ public final class PontEntonnoirs implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void apresDeplacement(InventoryMoveItemEvent evenement) {
-        boolean entree = evenement.getDestination().getHolder(false) instanceof Stock.Guichet;
-        InventoryHolder titulaire = entree ? evenement.getDestination().getHolder(false) : evenement.getSource().getHolder(false);
-        if (!(titulaire instanceof Stock.Guichet guichet)) {
+        Stock.Guichet versGuichet = Stock.Guichet.de(evenement.getDestination());
+        boolean entree = versGuichet != null;
+        Stock.Guichet guichet = entree ? versGuichet : Stock.Guichet.de(evenement.getSource());
+        if (guichet == null) {
             return;
         }
         long id = guichet.stock().shopId();
@@ -202,13 +210,23 @@ public final class PontEntonnoirs implements Listener {
         }
     }
 
-    /** Toutes les 30 s : les shops créés ou repris depuis, et les chunks chargés avant le plugin. */
+    /**
+     * Toutes les 30 s : les shops créés ou repris depuis, et les chunks chargés avant le plugin. Un shop compte quand le
+     * chunk de son bloc est chargé ; la question se pose une fois par chunk, pas une fois par shop.
+     */
     private void resynchroniser() {
         java.util.Set<Long> vus = new java.util.HashSet<>();
-        for (Shop shop : this.plugin.registre().tous()) {
-            World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
-            if (monde != null && monde.isChunkLoaded(shop.bloc().x() >> 4, shop.bloc().z() >> 4)) {
-                vus.add(shop.id());
+        Map<String, Optional<World>> mondes = new java.util.HashMap<>();
+        for (org.Cry_Legende.sHShopJoueur.boutique.CleChunk chunk : this.plugin.registre().chunks()) {
+            World monde = mondes.computeIfAbsent(chunk.monde(), nom -> Optional.ofNullable(this.plugin.getServer().getWorld(nom)))
+                    .orElse(null);
+            if (monde == null || !monde.isChunkLoaded(chunk.x(), chunk.z())) {
+                continue;
+            }
+            for (Shop shop : this.plugin.registre().dansChunk(chunk)) {
+                if (shop.bloc().x() >> 4 == chunk.x() && shop.bloc().z() >> 4 == chunk.z()) {
+                    vus.add(shop.id());
+                }
             }
         }
         this.charges.retainAll(vus);

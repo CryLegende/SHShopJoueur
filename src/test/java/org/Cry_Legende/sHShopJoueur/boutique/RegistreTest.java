@@ -161,6 +161,89 @@ class RegistreTest {
     }
 
     @Test
+    void seulsLesShopsModifiesSontARegistrer() {
+        Registre r = new Registre();
+        Shop calme = shop(1, ALICE, a, null, "i", 1, 100, -1);
+        Shop modifie = shop(2, BOB, b, null, "j", 1, 100, -1);
+        r.ajouter(calme);
+        r.ajouter(modifie);
+        assertTrue(r.aEnregistrer().isEmpty());
+        modifie.mettreEnPause(true);
+        assertEquals(List.of(modifie), r.aEnregistrer());
+        // rendu une fois : rien de plus tant qu'il ne change pas de nouveau
+        assertTrue(r.aEnregistrer().isEmpty());
+        modifie.prix(1, 200, -1);
+        calme.limiteRachat(5);
+        assertEquals(java.util.Set.of(calme, modifie), java.util.Set.copyOf(r.aEnregistrer()));
+    }
+
+    @Test
+    void unShopModifieAvantSonAjoutEstARegistrer() {
+        Registre r = new Registre();
+        Shop s = shop(1, ALICE, a, null, "i", 1, 100, -1);
+        s.prix(1, 300, -1);
+        r.ajouter(s);
+        assertEquals(List.of(s), r.aEnregistrer());
+    }
+
+    @Test
+    void unShopRetireNEstPlusARegistrer() {
+        Registre r = new Registre();
+        Shop s = shop(1, ALICE, a, null, "i", 1, 100, -1);
+        r.ajouter(s);
+        s.prix(1, 300, -1);
+        r.retirer(s);
+        assertTrue(r.aEnregistrer().isEmpty());
+    }
+
+    @Test
+    void aucunChangementPerduEntreDeuxPassages() throws Exception {
+        // un fil modifie sans cesse pendant que l'autre prend les shops à enregistrer et les nettoie comme l'écriture
+        Registre r = new Registre();
+        Shop s = shop(1, ALICE, a, null, "i", 1, 100, -1);
+        r.ajouter(s);
+        java.util.concurrent.atomic.AtomicBoolean fini = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicInteger dernierEcrit = new java.util.concurrent.atomic.AtomicInteger(-1);
+        Thread ecriture = new Thread(() -> {
+            while (!fini.get()) {
+                for (Shop shop : r.aEnregistrer()) {
+                    synchronized (shop) {
+                        if (shop.estSale()) {
+                            dernierEcrit.set(shop.limiteRachat());
+                            shop.nettoyer();
+                        }
+                    }
+                }
+            }
+        });
+        ecriture.start();
+        for (int i = 0; i < 200_000; i++) {
+            s.limiteRachat(i);
+        }
+        fini.set(true);
+        ecriture.join();
+        // le dernier changement est soit écrit, soit encore à prendre au passage suivant
+        for (Shop shop : r.aEnregistrer()) {
+            synchronized (shop) {
+                if (shop.estSale()) {
+                    dernierEcrit.set(shop.limiteRachat());
+                    shop.nettoyer();
+                }
+            }
+        }
+        assertEquals(199_999, dernierEcrit.get());
+    }
+
+    @Test
+    void chunksDesShopsSansCopie() {
+        Registre r = new Registre();
+        r.ajouter(shop(1, ALICE, a, a2, "i", 1, 100, -1));
+        assertTrue(r.aDesShops(a.chunk()));
+        assertFalse(r.aDesShops(b.chunk()));
+        assertEquals(List.of(a.chunk()), r.chunks());
+    }
+
+    @Test
     void uneIdentiteIncalculableGardeLAncienne() {
         Registre r = new Registre();
         Shop s = shop(1, ALICE, a, null, "ancienne", 1, 100, -1);

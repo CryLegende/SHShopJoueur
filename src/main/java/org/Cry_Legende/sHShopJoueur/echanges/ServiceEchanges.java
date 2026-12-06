@@ -310,7 +310,10 @@ public final class ServiceEchanges {
         return total;
     }
 
-    /** Retire de l'inventaire « quantite » objets de cette identité et les rend. */
+    /**
+     * Retire de l'inventaire « quantite » objets de cette identité et les rend. Seules les cases prises sont réécrites :
+     * le reste de l'inventaire n'est jamais remis à une copie d'avant (un objet ramassé pendant ce temps reste là).
+     */
     private List<ItemStack> retirer(PlayerInventory inventaire, String identite, int quantite) {
         List<ItemStack> pris = new ArrayList<>();
         ItemStack[] contenu = inventaire.getStorageContents();
@@ -323,9 +326,8 @@ public final class ServiceEchanges {
             int n = Math.min(reste, objet.getAmount());
             pris.add(objet.asQuantity(n));
             reste -= n;
-            contenu[i] = objet.getAmount() == n ? null : objet.asQuantity(objet.getAmount() - n);
+            inventaire.setItem(i, objet.getAmount() == n ? null : objet.asQuantity(objet.getAmount() - n));
         }
-        inventaire.setStorageContents(contenu);
         return pris;
     }
 }

@@ -124,7 +124,8 @@ public final class Ecrivain {
 
     private void passage() {
         try {
-            EcritureEnAttente.Lot lot = copier(this.registre.tous(), this.stocksSales, this.stockEnOctets, this::avertir);
+            // seulement les shops modifiés depuis le passage précédent (l'arrêt, lui, relit tous les shops)
+            EcritureEnAttente.Lot lot = copier(this.registre.aEnregistrer(), this.stocksSales, this.stockEnOctets, this::avertir);
             this.attente.ajouter(lot.shops(), lot.stocks());
         } catch (RuntimeException e) {
             this.plugin.getLogger().log(Level.WARNING, "Copie des shops pour l'enregistrement : " + e.getMessage(), e);

@@ -30,6 +30,9 @@ public final class Stock {
      */
     public static final class Guichet implements InventoryHolder {
 
+        /** Classe des inventaires de guichet (celle que rend le serveur), connue dès le premier guichet créé. */
+        private static volatile Class<?> classeInventaire;
+
         private final Stock stock;
         private final boolean entree;
         private final Inventory inventaire;
@@ -38,6 +41,19 @@ public final class Stock {
             this.stock = stock;
             this.entree = entree;
             this.inventaire = Bukkit.createInventory(this, TAILLE_GUICHET);
+            classeInventaire = this.inventaire.getClass();
+        }
+
+        /**
+         * Le guichet derrière cet inventaire, ou null. Chaque entonnoir du serveur passe par ici : un inventaire d'une
+         * autre classe (coffre, entonnoir, four du monde) est écarté sans lire son titulaire, qui coûte un état de bloc.
+         */
+        public static Guichet de(Inventory inventaire) {
+            Class<?> classe = classeInventaire;
+            if (classe == null || inventaire == null || inventaire.getClass() != classe) {
+                return null;
+            }
+            return inventaire.getHolder(false) instanceof Guichet guichet ? guichet : null;
         }
 
         public Stock stock() {

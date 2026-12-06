@@ -12,7 +12,8 @@ import java.util.function.Function;
 /**
  * Tous les shops du serveur en mémoire, retrouvés par numéro, par bloc (les deux moitiés d'un coffre double), par
  * chunk, par propriétaire et par identité d'objet. Sûr depuis plusieurs fils à la fois : chaque index se modifie par
- * une opération atomique sur sa clé, et un shop retiré ne peut plus revenir dans un index.
+ * une opération atomique sur sa clé, et un shop retiré ne peut plus revenir dans un index. Les shops modifiés depuis
+ * le dernier enregistrement sont notés à part : l'écriture régulière ne parcourt qu'eux.
  */
 public final class Registre {
 
@@ -21,6 +22,8 @@ public final class Registre {
     private final ConcurrentHashMap<CleChunk, Set<Shop>> parChunk = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Set<Shop>> parProprietaire = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Set<Shop>> parIdentite = new ConcurrentHashMap<>();
+    /** Numéros des shops marqués « à enregistrer » depuis le dernier passage de l'écriture. */
+    private final Set<Long> aEnregistrer = ConcurrentHashMap.newKeySet();
 
     /**
      * Ajoute un shop. Refuse (rend false, rien n'est ajouté) si l'un de ses blocs appartient déjà à un autre shop, par
@@ -48,6 +51,8 @@ public final class Registre {
             }
             inserer(this.parProprietaire, shop.proprietaire(), shop);
             inserer(this.parIdentite, shop.identite(), shop);
+            // un shop déjà modifié avant d'entrer (création, reprise) part au prochain enregistrement
+            shop.noterDans(this.aEnregistrer);
             return true;
         }
     }
@@ -115,6 +120,36 @@ public final class Registre {
     public Collection<Shop> dansChunk(CleChunk chunk) {
         Set<Shop> shops = this.parChunk.get(chunk);
         return shops == null ? List.of() : List.copyOf(shops);
+    }
+
+    /** Vrai si un shop a un bloc dans ce chunk, sans rien copier (évènements fréquents : entonnoirs, visée). */
+    public boolean aDesShops(CleChunk chunk) {
+        return this.parChunk.containsKey(chunk);
+    }
+
+    /** Les chunks qui portent au moins un shop. */
+    public List<CleChunk> chunks() {
+        return List.copyOf(this.parChunk.keySet());
+    }
+
+    /**
+     * Les shops modifiés depuis le dernier appel (ceux du registre seulement), pour l'écriture régulière : un shop modifié
+     * de nouveau pendant ce temps revient au passage suivant.
+     */
+    public List<Shop> aEnregistrer() {
+        if (this.aEnregistrer.isEmpty()) {
+            return List.of();
+        }
+        List<Shop> shops = new ArrayList<>();
+        for (java.util.Iterator<Long> it = this.aEnregistrer.iterator(); it.hasNext(); ) {
+            Long id = it.next();
+            it.remove();
+            Shop shop = this.parId.get(id);
+            if (shop != null) {
+                shops.add(shop);
+            }
+        }
+        return shops;
     }
 
     public List<Shop> deProprietaire(UUID proprietaire) {

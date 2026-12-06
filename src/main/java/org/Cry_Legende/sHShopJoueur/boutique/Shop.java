@@ -41,6 +41,8 @@ public final class Shop {
     private boolean sale;
     private boolean retire;
     private boolean fermeture;
+    /** Où se noter quand le shop devient « sale » (les shops à enregistrer du registre), null hors du registre. */
+    private java.util.Set<Long> aEnregistrer;
 
     public Shop(long id, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
                 int lot, long prixVente, long prixRachat, int niveau, boolean pause, boolean filtreEntree,
@@ -179,6 +181,14 @@ public final class Shop {
 
     synchronized void marquerRetire() { this.retire = true; }
 
+    /** Le registre qui tient ce shop : chaque changement s'y note ; déjà « sale », il y est noté tout de suite. */
+    synchronized void noterDans(java.util.Set<Long> ensemble) {
+        this.aEnregistrer = ensemble;
+        if (this.sale && ensemble != null) {
+            ensemble.add(this.id);
+        }
+    }
+
     private static void verifierLot(int lot) {
         if (lot <= 0) {
             throw new IllegalArgumentException("un lot compte au moins un objet (reçu " + lot + ")");
@@ -188,5 +198,8 @@ public final class Shop {
     private void marquer() {
         this.modifieLe = System.currentTimeMillis();
         this.sale = true;
+        if (this.aEnregistrer != null) {
+            this.aEnregistrer.add(this.id);
+        }
     }
 }

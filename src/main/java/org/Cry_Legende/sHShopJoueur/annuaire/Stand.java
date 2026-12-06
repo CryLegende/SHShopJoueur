@@ -30,10 +30,49 @@ import java.util.Map;
  */
 public final class Stand implements Listener {
 
+    /**
+     * Blocs du stand et chunks de ses pancartes, lus une fois pour des réglages donnés : chaque clic droit et chaque
+     * chunk chargé du serveur les consultent.
+     */
+    private record Lieux(Settings reglages, java.util.Set<org.Cry_Legende.sHShopJoueur.boutique.CleBloc> blocs,
+                         java.util.Set<org.Cry_Legende.sHShopJoueur.boutique.CleChunk> chunksPancartes) {
+
+        static Lieux de(Settings reglages) {
+            java.util.Set<org.Cry_Legende.sHShopJoueur.boutique.CleBloc> blocs = new java.util.HashSet<>();
+            for (String cle : reglages.standBlocs()) {
+                blocs.add(bloc(cle));
+            }
+            java.util.Set<org.Cry_Legende.sHShopJoueur.boutique.CleChunk> chunks = new java.util.HashSet<>();
+            for (String cle : reglages.standPancartes()) {
+                chunks.add(bloc(cle).chunk());
+            }
+            return new Lieux(reglages, java.util.Set.copyOf(blocs), java.util.Set.copyOf(chunks));
+        }
+
+        /** « monde,x,y,z » tel que les réglages le gardent. */
+        private static org.Cry_Legende.sHShopJoueur.boutique.CleBloc bloc(String cle) {
+            String[] m = cle.split(",");
+            return new org.Cry_Legende.sHShopJoueur.boutique.CleBloc(m[0], Integer.parseInt(m[1]), Integer.parseInt(m[2]),
+                    Integer.parseInt(m[3]));
+        }
+    }
+
     private final SHShopJoueur plugin;
+    private volatile Lieux lieux;
 
     public Stand(SHShopJoueur plugin) {
         this.plugin = plugin;
+    }
+
+    /** Les lieux du stand pour les réglages en service (relus après un /shsj reload). */
+    private Lieux lieux() {
+        Settings reglages = this.plugin.settings();
+        Lieux connus = this.lieux;
+        if (connus == null || connus.reglages() != reglages) {
+            connus = Lieux.de(reglages);
+            this.lieux = connus;
+        }
+        return connus;
     }
 
     /** « 500 XP », « 1 Éclat d'écho et 500 SHCoins », ou « gratuit ». */
@@ -179,17 +218,13 @@ public final class Stand implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void chunk(org.bukkit.event.world.ChunkLoadEvent evenement) {
-        if (this.plugin.settings().standPancartes().isEmpty()) {
+        java.util.Set<org.Cry_Legende.sHShopJoueur.boutique.CleChunk> chunks = lieux().chunksPancartes();
+        if (chunks.isEmpty()) {
             return;
         }
         org.bukkit.Chunk chunk = evenement.getChunk();
-        String monde = chunk.getWorld().getName();
-        for (String cle : this.plugin.settings().standPancartes()) {
-            String[] m = cle.split(",");
-            if (m[0].equals(monde) && Integer.parseInt(m[1]) >> 4 == chunk.getX() && Integer.parseInt(m[3]) >> 4 == chunk.getZ()) {
-                this.plugin.surLeFilDuServeur(this::ecrirePancartes);
-                return;
-            }
+        if (chunks.contains(new org.Cry_Legende.sHShopJoueur.boutique.CleChunk(chunk.getWorld().getName(), chunk.getX(), chunk.getZ()))) {
+            this.plugin.surLeFilDuServeur(this::ecrirePancartes);
         }
     }
 
@@ -229,7 +264,7 @@ public final class Stand implements Listener {
     }
 
     private boolean estDuStand(Block bloc) {
-        String cle = bloc.getWorld().getName() + "," + bloc.getX() + "," + bloc.getY() + "," + bloc.getZ();
-        return this.plugin.settings().standBlocs().contains(cle);
+        java.util.Set<org.Cry_Legende.sHShopJoueur.boutique.CleBloc> blocs = lieux().blocs();
+        return !blocs.isEmpty() && blocs.contains(org.Cry_Legende.sHShopJoueur.boutique.CleBloc.de(bloc));
     }
 }
