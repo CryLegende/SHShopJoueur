@@ -108,12 +108,31 @@ class MoteurIdentiteTest {
     @Test
     void bonsAncienMixteEtActuelSontLeMemeObjet() {
         String spawner = "bons|minecraft:ender_chest|mysteryspawner1";
+        // le bon actuel, sur la marque de SHVouchers
+        assertEquals("bons", id("bon-mystere-1-shvouchers").famille());
+        assertEquals(spawner, id("bon-mystere-1-shvouchers").cle());
+        // les bons pas encore remplacés, sur leur marque d'avant : même objet
         assertEquals(spawner, id("bon-mystere-1-actuel").cle());
         assertEquals(spawner, id("bon-mystere-1").cle());
         assertEquals(spawner, id("bon-mystere-1-admin").cle());
-        assertNotEquals(spawner, id("bon-mystere-2").cle());
+        // un autre bon reste un autre objet
+        assertEquals("bons|minecraft:ender_chest|mysteryspawner2", id("bon-mystere-2-shvouchers").cle());
         // la marque à la racine des données (bons les plus anciens) n'est plus lue : SHVouchers les convertit
         assertNull(id("bon-mystere-1-ancien").famille());
+        assertNull(id("bon-mystere-2").famille());
+    }
+
+    /** rachat-interdit livré : il vise le bon actuel, et le bon pas encore remplacé avec lui. */
+    @Test
+    void rachatInterditViseLeBonActuelEtLAncien() throws Exception {
+        org.bukkit.configuration.file.YamlConfiguration c;
+        try (InputStream in = MoteurIdentiteTest.class.getResourceAsStream("/config.yml")) {
+            c = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+        org.Cry_Legende.sHShopJoueur.Settings s = org.Cry_Legende.sHShopJoueur.Settings.lire(c);
+        assertTrue(s.rachatInterdit(id("bon-mystere-1-shvouchers").cle()));
+        assertTrue(s.rachatInterdit(id("bon-mystere-1-actuel").cle()));
+        assertTrue(s.rachatInterdit(id("bon-mystere-2-shvouchers").cle()));
     }
 
     @Test
