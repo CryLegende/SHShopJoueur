@@ -107,12 +107,13 @@ class MoteurIdentiteTest {
 
     @Test
     void bonsAncienMixteEtActuelSontLeMemeObjet() {
-        String spawner = "bons-crazyvouchers|minecraft:ender_chest|mysteryspawner1";
+        String spawner = "bons|minecraft:ender_chest|mysteryspawner1";
         assertEquals(spawner, id("bon-mystere-1-actuel").cle());
         assertEquals(spawner, id("bon-mystere-1").cle());
-        assertEquals(spawner, id("bon-mystere-1-ancien").cle());
         assertEquals(spawner, id("bon-mystere-1-admin").cle());
         assertNotEquals(spawner, id("bon-mystere-2").cle());
+        // la marque à la racine des données (bons les plus anciens) n'est plus lue : SHVouchers les convertit
+        assertNull(id("bon-mystere-1-ancien").famille());
     }
 
     @Test
@@ -177,10 +178,10 @@ class MoteurIdentiteTest {
         Identite longue1 = this.moteur.identifier(bon("x".repeat(300)));
         Identite longue2 = this.moteur.identifier(bon("x".repeat(299) + "y"));
         assertTrue(longue1.cle().length() <= 190, longue1.cle());
-        assertTrue(longue1.cle().startsWith("bons-crazyvouchers|minecraft:paper|"), longue1.cle());
+        assertTrue(longue1.cle().startsWith("bons|minecraft:paper|"), longue1.cle());
         assertNotEquals(longue1.cle(), longue2.cle());
         assertEquals(longue1.cle(), this.moteur.identifier(bon("x".repeat(300))).cle());
-        assertEquals("bons-crazyvouchers|minecraft:paper|court", this.moteur.identifier(bon("court")).cle());
+        assertEquals("bons|minecraft:paper|court", this.moteur.identifier(bon("court")).cle());
     }
 
     /**
