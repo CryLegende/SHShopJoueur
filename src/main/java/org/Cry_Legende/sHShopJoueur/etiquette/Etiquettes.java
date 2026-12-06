@@ -321,15 +321,36 @@ public final class Etiquettes implements Listener {
                     for (Player joueur : spectateurs(shop)) {
                         envoyer(joueur, apparition(joueur, shop, vue));
                     }
+                    // l'étiquette renvoyée est la normale : qui vise ce shop retrouve la sienne
+                    reviser(shop, vue);
                 } else if (!vue.texte.equals(avant) || !java.util.Objects.equals(vue.texteMembre, avantMembre)) {
                     for (Player joueur : spectateurs(shop)) {
-                        Long vise = this.visees.get(joueur.getUniqueId());
-                        envoyer(joueur, vise != null && vise == id
+                        // comparés en valeur : deux Long du même numéro ne sont pas le même objet
+                        envoyer(joueur, id.equals(this.visees.get(joueur.getUniqueId()))
                                 ? donneesVisee(joueur, shop, vue, this.accroupis.getOrDefault(joueur.getUniqueId(), false))
                                 : donnees(joueur, shop, vue));
                     }
+                } else {
+                    // l'étiquette n'a pas changé, mais la visée compte le stock et ce qui se rachète encore
+                    reviser(shop, vue);
                 }
             });
+        }
+    }
+
+    /** Ceux qui visent ce shop reçoivent de nouveau leur visée (stock, rachats), les autres rien. */
+    private void reviser(Shop shop, Vue vue) {
+        if (this.visees.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<UUID, Long> e : this.visees.entrySet()) {
+            if (e.getValue().longValue() != shop.id()) {
+                continue;
+            }
+            Player joueur = this.plugin.getServer().getPlayer(e.getKey());
+            if (joueur != null) {
+                envoyer(joueur, donneesVisee(joueur, shop, vue, this.accroupis.getOrDefault(e.getKey(), false)));
+            }
         }
     }
 
