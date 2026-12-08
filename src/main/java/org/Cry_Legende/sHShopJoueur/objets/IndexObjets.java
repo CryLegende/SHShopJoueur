@@ -84,7 +84,7 @@ public final class IndexObjets {
         if (deja != null && deja.moteur() == moteur && deja.francais() == plugin.nomsFrancais() && deja.anglais() == plugin.nomsAnglais()) {
             return deja;
         }
-        record Ligne(Material materiau, String libelle, List<String> noms) {
+        record Ligne(Material materiau, String libelle, List<String> noms, String pli) {
         }
         List<Ligne> lignes = new ArrayList<>();
         for (Material materiau : Material.values()) {
@@ -99,11 +99,11 @@ public final class IndexObjets {
             if (anglais != null) {
                 noms.add(anglais);
             }
-            lignes.add(new Ligne(materiau, francais != null ? francais : id, noms));
+            String libelle = francais != null ? francais : id;
+            lignes.add(new Ligne(materiau, libelle, noms, RechercheFloue.plier(libelle)));
         }
-        // à proximité égale, le nom le plus court d'abord
-        lignes.sort(Comparator.<Ligne>comparingInt(l -> RechercheFloue.plier(l.libelle()).length())
-                .thenComparing(l -> RechercheFloue.plier(l.libelle())));
+        // à proximité égale, le nom le plus court d'abord (nom plié une fois par objet, pas à chaque comparaison)
+        lignes.sort(Comparator.<Ligne>comparingInt(l -> l.pli().length()).thenComparing(Ligne::pli));
         List<Recherche.Entree<ItemStack>> materiaux = new ArrayList<>(lignes.size());
         for (Ligne l : lignes) {
             materiaux.add(Recherche.entree(moteur, ItemStack.of(l.materiau()), l.libelle(), l.noms()));
