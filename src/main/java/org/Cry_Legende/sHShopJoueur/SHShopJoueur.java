@@ -49,6 +49,9 @@ import java.util.logging.Level;
 /** Shops des joueurs : Coffre boutique, stock par niveau, étiquette sur le coffre, liste « Shops joueurs ». */
 public final class SHShopJoueur extends JavaPlugin implements Listener {
 
+    /** Prix du /shop montré à côté de ceux des shops joueurs. */
+    private final org.Cry_Legende.sHShopJoueur.integration.PrixDuShop prixDuShop = new org.Cry_Legende.sHShopJoueur.integration.PrixDuShop();
+
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
     private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml",
             "menus/mes-shops.yml", "menus/historique.yml", "menus/reserve.yml",
@@ -1000,5 +1003,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         if (this.rachatsInterdits != null) {
             this.rachatsInterdits.couper();
         }
+    }
+
+    public org.Cry_Legende.sHShopJoueur.integration.PrixDuShop prixDuShop() {
+        return this.prixDuShop;
     }
 }

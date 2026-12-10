@@ -174,14 +174,14 @@ public final class MenuAnnuaire extends Menu {
 
     private ItemStack icone(Marche.Ligne ligne, ItemStack modele) {
         Messages m = this.plugin.messages();
-        List<Component> description = new ArrayList<>(lignesDuMarche(this.plugin, ligne));
+        List<Component> description = new ArrayList<>(lignesDuMarche(this.plugin, this.joueur, ligne, modele));
         description.add(Component.empty());
         description.add(m.texte("menus.annuaire.ligne-clic", Map.of()));
         return vitrine(modele, this.plugin.annuaire().nom(ligne.identite(), modele), description, 1);
     }
 
-    /** Meilleurs prix, nombre de shops et activité d'un objet (liste, /iteminfo, page de l'objet). */
-    static List<Component> lignesDuMarche(SHShopJoueur plugin, Marche.Ligne ligne) {
+    /** Meilleurs prix, prix du /shop pour comparer, nombre de shops et activité d'un objet (liste, page de l'objet). */
+    static List<Component> lignesDuMarche(SHShopJoueur plugin, Player joueur, Marche.Ligne ligne, ItemStack modele) {
         Messages m = plugin.messages();
         List<Component> lignes = new ArrayList<>();
         Shop vente = ligne.meilleureVente() == null ? null : plugin.registre().parId(ligne.meilleureVente()).orElse(null);
@@ -197,6 +197,7 @@ public final class MenuAnnuaire extends Menu {
         if (vente == null && rachat == null) {
             lignes.add(m.texte("menus.annuaire.ligne-aucun", Map.of()));
         }
+        lignes.addAll(plugin.prixDuShop().lignes(m, joueur, ligne.identite(), modele));
         if (ligne.joueurs() > 0) {
             lignes.add(m.texte(m.accord("menus.annuaire.ligne-joueurs", ligne.joueurs()), Map.of("joueurs", Prix.ecrireEntier(ligne.joueurs()))));
         }

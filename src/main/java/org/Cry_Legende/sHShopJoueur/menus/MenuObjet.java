@@ -118,7 +118,7 @@ public final class MenuObjet extends Menu {
         if (modele == null) {
             return;
         }
-        poser(caseObjet, vitrine(modele, this.plugin.annuaire().nom(this.identite, modele), MenuAnnuaire.lignesDuMarche(this.plugin, ligne), 1),
+        poser(caseObjet, vitrine(modele, this.plugin.annuaire().nom(this.identite, modele), MenuAnnuaire.lignesDuMarche(this.plugin, this.joueur, ligne, modele), 1),
                 null);
     }
 

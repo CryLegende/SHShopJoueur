@@ -56,6 +56,8 @@ Utilisé sur : **Opale**.
   objets qu'aucun shop n'échange en ce moment), « Mes shops » (ses shops et leurs visites, son historique, ses objets à
   récupérer, les messages de ses shops : ventes en direct, alertes, résumé, visites).
 - `/shopsjoueurs <pseudo>` : les shops de l'île de ce joueur.
+- Les prix du /shop (ShopGUIPlus), à l'achat et à la vente, sont montrés dans « Shops joueurs » et dans le menu d'un shop
+  pour comparer, quand l'objet y est.
 - Le propriétaire reçoit un message quand un joueur arrive devant un de ses shops par « Shops joueurs » (une fois par
   joueur et par demi-heure), sauf s'il l'a éteint.
 - `/ventes` (aussi le bouton « Historique » de « Mes shops ») : les ventes et les rachats de ses shops, du plus récent

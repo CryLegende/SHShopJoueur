@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>org.Cry_Legende</groupId>
     <artifactId>SHShopJoueur</artifactId>
-    <version>1.5.3</version>
+    <version>1.6.0</version>
     <packaging>jar</packaging>
     <name>SHShopJoueur</name>
     <properties>
@@ -93,6 +93,13 @@
             <groupId>com.bgsoftware</groupId>
             <artifactId>SuperiorSkyblockAPI</artifactId>
             <version>2026.3</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- ShopGUIPlus : le prix du /shop, pour comparer (facultatif, seule la classe PrixDuShop s'en sert) -->
+        <dependency>
+            <groupId>com.github.brcdev-minecraft</groupId>
+            <artifactId>shopgui-api</artifactId>
+            <version>3.0.0</version>
             <scope>provided</scope>
         </dependency>
         <!-- SHWorldEditJoueur est facultatif : seule la classe CoupesShops s'en sert (/cut d'un shop) -->
