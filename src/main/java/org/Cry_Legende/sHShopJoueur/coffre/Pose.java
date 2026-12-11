@@ -57,8 +57,9 @@ public final class Pose implements Listener {
             this.plugin.messages().envoyer(joueur, "erreur.permission");
             return;
         }
-        // limite de shops de l'île : seule la pose d'un shop de plus est refusée, le joueur garde son Coffre boutique
-        Optional<LimiteShops.Depassement> depasse = this.plugin.limiteShops().depassement(joueur, bloc.getLocation());
+        // limite de shops de l'île : seule la pose d'un shop de plus est refusée (pas un shop ramassé reposé sur son île),
+        // le joueur garde son Coffre boutique
+        Optional<LimiteShops.Depassement> depasse = this.plugin.limiteShops().depassement(joueur, bloc.getLocation(), evenement.getItemInHand());
         if (depasse.isPresent()) {
             evenement.setCancelled(true);
             this.plugin.settings().sonRefus().jouer(joueur);

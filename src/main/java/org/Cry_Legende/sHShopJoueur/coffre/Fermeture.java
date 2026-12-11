@@ -66,8 +66,10 @@ public final class Fermeture {
             reglages = new ReglagesSauves(shop.objet(), shop.lot(), shop.prixVente(), shop.prixRachat());
             niveau = shop.niveau();
         }
-        rendu.add(garderReglages ? CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, reglages, nomObjet)
-                : CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null));
+        // le coffre rendu porte l'île d'où il vient : le reposer sur cette île est un déplacement (limite de shops par île)
+        UUID ile = this.plugin.limiteShops().ileDe(shop);
+        rendu.add(garderReglages ? CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, reglages, nomObjet, ile)
+                : CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile));
         byte[] octets = ItemStack.serializeItemsAsBytes(rendu.toArray(ItemStack[]::new));
         UUID proprietaire = shop.proprietaire();
         int compte = objetsDuStock;

@@ -45,7 +45,8 @@ public final class ShopsParIle {
         return total[0];
     }
 
-    private UUID ileDe(Shop shop) {
+    /** Île du shop : celle gardée sur lui, sinon cherchée (null hors d'une île). */
+    public UUID ileDe(Shop shop) {
         UUID connue = shop.ile();
         if (connue != null) {
             return connue;

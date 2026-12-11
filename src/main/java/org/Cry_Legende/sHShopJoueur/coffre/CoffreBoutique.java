@@ -28,11 +28,19 @@ public final class CoffreBoutique {
     public static final NamespacedKey REGLAGES = new NamespacedKey("shshopjoueur", "reglages");
     public static final NamespacedKey PROPRIETAIRE = new NamespacedKey("shshopjoueur", "proprietaire");
     public static final NamespacedKey SHOP = new NamespacedKey("shshopjoueur", "shop");
+    /** Sur l'objet d'un shop ramassé : le numéro de l'île où il était posé (le reposer sur cette île est un déplacement). */
+    public static final NamespacedKey ILE = new NamespacedKey("shshopjoueur", "ile");
 
     private CoffreBoutique() {
     }
 
     public static ItemStack creer(Messages messages, Settings settings, int niveau, ReglagesSauves reglages, String nomObjet) {
+        return creer(messages, settings, niveau, reglages, nomObjet, null);
+    }
+
+    /** « ile » : numéro de l'île d'où vient le coffre (shop ramassé), null pour un coffre neuf. */
+    public static ItemStack creer(Messages messages, Settings settings, int niveau, ReglagesSauves reglages, String nomObjet,
+                                  UUID ile) {
         Settings.Niveau n = settings.niveau(niveau);
         ItemStack objet = ItemStack.of(Material.CHEST);
         ItemMeta meta = objet.getItemMeta();
@@ -51,6 +59,9 @@ public final class CoffreBoutique {
         if (reglages != null) {
             donnees.set(REGLAGES, PersistentDataType.BYTE_ARRAY, reglages.ecrire());
         }
+        if (ile != null) {
+            donnees.set(ILE, PersistentDataType.STRING, ile.toString());
+        }
         objet.setItemMeta(meta);
         return objet;
     }
@@ -67,6 +78,27 @@ public final class CoffreBoutique {
         }
         Integer niveau = donnees.get(NIVEAU, PersistentDataType.INTEGER);
         return niveau == null ? 0 : niveau;
+    }
+
+    /** Île d'où vient ce Coffre boutique ramassé, ou null (coffre neuf, ou marque absente ou illisible). */
+    public static UUID ile(ItemStack objet) {
+        if (niveau(objet) == 0) {
+            return null;
+        }
+        PersistentDataContainer donnees = objet.getItemMeta().getPersistentDataContainer();
+        return donnees.has(ILE, PersistentDataType.STRING) ? analyserIle(donnees.get(ILE, PersistentDataType.STRING)) : null;
+    }
+
+    /** Le numéro d'île écrit sur un objet, null s'il est absent ou n'est pas un numéro. */
+    static UUID analyserIle(String texte) {
+        if (texte == null) {
+            return null;
+        }
+        try {
+            return UUID.fromString(texte.trim());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public static ReglagesSauves reglages(ItemStack objet) {

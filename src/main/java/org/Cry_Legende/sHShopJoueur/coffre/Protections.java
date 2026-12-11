@@ -95,15 +95,17 @@ public final class Protections implements Listener {
         if (niveau == null || niveau <= 0 || etat.getPersistentDataContainer().has(CoffreBoutique.SHOP)) {
             return;
         }
+        // le coffre rendu porte l'île d'où il vient : le reposer sur cette île est un déplacement (limite de shops par île)
+        java.util.UUID ile = this.plugin.limiteShops().ileDuBloc(org.Cry_Legende.sHShopJoueur.boutique.CleBloc.de(bloc(evenement)));
         for (org.bukkit.entity.Item objet : evenement.getItems()) {
             ItemStack pile = objet.getItemStack();
             if (pile.getType() == Material.CHEST && !pile.hasItemMeta()) {
                 if (pile.getAmount() > 1) {
                     objet.setItemStack(pile.asQuantity(pile.getAmount() - 1));
                     bloc(evenement).getWorld().dropItemNaturally(bloc(evenement).getLocation().add(0.5, 0.5, 0.5),
-                            CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null));
+                            CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile));
                 } else {
-                    objet.setItemStack(CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null));
+                    objet.setItemStack(CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile));
                 }
                 return;
             }
