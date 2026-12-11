@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -169,6 +170,11 @@ public final class Registre {
 
     public Collection<Shop> tous() {
         return List.copyOf(this.parId.values());
+    }
+
+    /** Parcourt les shops sans les copier : lecture seule, sûr depuis plusieurs fils (un shop ajouté pendant le parcours peut manquer). */
+    public void pourChaque(Consumer<Shop> action) {
+        this.parId.values().forEach(action);
     }
 
     private static List<CleBloc> blocs(Shop shop) {

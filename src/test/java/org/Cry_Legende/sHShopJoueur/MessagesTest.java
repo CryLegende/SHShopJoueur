@@ -36,6 +36,28 @@ class MessagesTest {
         assertEquals(java.util.List.of(), Messages.commandes("&7Pas de commande ici"));
     }
 
+    /** Message de la limite de shops : le compte et la limite sont dits, et [/is upgrade] se lance au clic. */
+    @Test
+    void laLimiteDeShopsDitLeCompteEtProposeLAmelioration() throws Exception {
+        java.io.File fichier = java.io.File.createTempFile("messages", ".yml");
+        fichier.deleteOnExit();
+        java.nio.file.Files.write(fichier.toPath(), MessagesTest.class.getResourceAsStream("/messages.yml").readAllBytes());
+        Messages m = Messages.charger(fichier, null);
+        net.kyori.adventure.text.Component ligne = m.chat("erreur.limite-shops-ile", Map.of("nombre", "3", "limite", "5"));
+        String brut = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(ligne);
+        assertEquals("« SH » Votre île a déjà 3 shops sur 5. Augmentez la limite avec [/is upgrade].", brut);
+        java.util.List<String> commandes = new java.util.ArrayList<>();
+        java.util.function.Consumer<net.kyori.adventure.text.Component>[] parcourir = new java.util.function.Consumer[1];
+        parcourir[0] = c -> {
+            if (c.clickEvent() != null) {
+                commandes.add(((net.kyori.adventure.text.event.ClickEvent.Payload.Text) c.clickEvent().payload()).value());
+            }
+            c.children().forEach(parcourir[0]);
+        };
+        parcourir[0].accept(ligne);
+        assertEquals(java.util.List.of("/is upgrade"), commandes);
+    }
+
     @Test
     void laCommandeDuResumeSeLanceAuClic() throws Exception {
         java.io.File fichier = java.io.File.createTempFile("messages", ".yml");

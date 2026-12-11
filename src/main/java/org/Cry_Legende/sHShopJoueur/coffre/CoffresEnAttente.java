@@ -54,6 +54,11 @@ public final class CoffresEnAttente implements Listener {
         return this.attentes.a(bloc);
     }
 
+    /** Tous les Coffres boutique posés pas encore réglés (copie). */
+    public java.util.Collection<Attente> attentes() {
+        return this.attentes.toutes();
+    }
+
     /** Un Coffre boutique vient d'être posé (bloc déjà marqué) : en attente jusqu'à son réglage. Sur le fil du serveur. */
     public void poser(Block bloc, int niveau, UUID proprietaire) {
         BlockFace face = bloc.getBlockData() instanceof Directional d ? d.getFacing() : BlockFace.SOUTH;

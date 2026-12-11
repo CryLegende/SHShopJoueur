@@ -44,6 +44,11 @@ permissions:
   shshopjoueur.bypass:
     description: Ouvrir, régler et retirer n'importe quel shop, malgré les droits d'île.
     default: op
+    children:
+      shshopjoueur.bypass.limite: true
+  shshopjoueur.bypass.limite:
+    description: Poser des Coffres boutique au-delà de la limite de shops de l'île.
+    default: op
   shshopjoueur.admin:
     description: Toutes les sous-commandes de /shshopjoueur.
     default: op

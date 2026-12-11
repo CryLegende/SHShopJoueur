@@ -19,6 +19,15 @@ class SettingsTest {
         }
     }
 
+    /** Limite de shops par île : éteinte dans le fichier livré, texte lu sans les espaces autour. */
+    @Test
+    void limiteDeShopsParIle() throws Exception {
+        YamlConfiguration c = livre();
+        assertEquals("", Settings.lire(c).limiteShopsParIle());
+        c.set("limites.shops-par-ile", "  %example_value%  ");
+        assertEquals("%example_value%", Settings.lire(c).limiteShopsParIle());
+    }
+
     @Test
     void sonsDeLaCharte() throws Exception {
         Settings s = Settings.lire(livre());

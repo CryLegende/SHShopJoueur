@@ -3,6 +3,7 @@ package org.Cry_Legende.sHShopJoueur.coffre;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.ile.LimiteShops;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -14,6 +15,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -53,6 +55,15 @@ public final class Pose implements Listener {
         if (!joueur.hasPermission("shshopjoueur.create")) {
             evenement.setCancelled(true);
             this.plugin.messages().envoyer(joueur, "erreur.permission");
+            return;
+        }
+        // limite de shops de l'île : seule la pose d'un shop de plus est refusée, le joueur garde son Coffre boutique
+        Optional<LimiteShops.Depassement> depasse = this.plugin.limiteShops().depassement(joueur, bloc.getLocation());
+        if (depasse.isPresent()) {
+            evenement.setCancelled(true);
+            this.plugin.settings().sonRefus().jouer(joueur);
+            this.plugin.messages().envoyer(joueur, "erreur.limite-shops-ile", Map.of(
+                    "nombre", String.valueOf(depasse.get().compte()), "limite", String.valueOf(depasse.get().limite())));
             return;
         }
         ReglagesSauves reglages = CoffreBoutique.reglages(evenement.getItemInHand());

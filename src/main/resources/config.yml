@@ -31,6 +31,8 @@
 #   shshopjoueur.use            Acheter, vendre, ouvrir la liste des shops (tout le monde).
 #   shshopjoueur.create         Poser un Coffre boutique (tout le monde).
 #   shshopjoueur.bypass         Ouvrir, régler et retirer n'importe quel shop (staff).
+#   shshopjoueur.bypass.limite  Poser des Coffres boutique au-delà de la limite de shops de l'île (staff, contenue dans
+#                               shshopjoueur.bypass).
 #   shshopjoueur.admin          Toutes les sous-commandes d'administration, une par permission
 #                               shshopjoueur.admin.<sous-commande>.
 # ======================================================================== #
@@ -87,6 +89,14 @@ coffre:
   premier-offert:
     actif: true
     permission: "thesearch.search.*"
+
+limites:
+  # Nombre de shops qu'une île peut porter : un nombre, ou un texte avec des placeholders que PlaceholderAPI résout pour
+  # le chef de l'île et qui doit donner un entier de 0 ou plus. Les Coffres boutique posés pas encore réglés comptent
+  # comme des shops. Quand l'île en porte déjà autant, la pose d'un Coffre boutique de plus est refusée (le joueur le
+  # garde) ; rien n'est jamais retiré, et régler, vider ou ramasser un shop reste possible. Vide (ou texte qui ne donne
+  # pas un entier, signalé une fois dans la console) : pas de limite. Hors d'une île, jamais de limite.
+  shops-par-ile: ""
 
 # Stand du spawn : blocs (monde, x, y, z) qui proposent d'obtenir un Coffre boutique au prix ci-dessus.
 stand:

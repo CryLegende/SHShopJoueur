@@ -43,6 +43,8 @@ public final class Shop {
     private boolean fermeture;
     /** Où se noter quand le shop devient « sale » (les shops à enregistrer du registre), null hors du registre. */
     private java.util.Set<Long> aEnregistrer;
+    /** Numéro de l'île où le shop est posé, une fois retrouvé (jamais écrit en base) ; null tant qu'il est inconnu. */
+    private volatile UUID ile;
 
     public Shop(long id, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
                 int lot, long prixVente, long prixRachat, int niveau, boolean pause, boolean filtreEntree,
@@ -85,6 +87,9 @@ public final class Shop {
     public Material conteneur() { return this.conteneur; }
     public Type type() { return this.type; }
     public long creeLe() { return this.creeLe; }
+    /** Numéro de l'île (SuperiorSkyblock2) où le shop est posé, null s'il n'est pas encore connu : un shop ne change pas d'île. */
+    public UUID ile() { return this.ile; }
+    public void ile(UUID numero) { this.ile = numero; }
 
     public synchronized UUID proprietaire() { return this.proprietaire; }
     public synchronized byte[] objet() { return this.objet; }

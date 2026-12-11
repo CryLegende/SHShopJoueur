@@ -87,6 +87,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private Restitution restitution;
     private DepotRetours retours;
     private AccesIle acces;
+    private org.Cry_Legende.sHShopJoueur.ile.LimiteShops limiteShops;
     private org.Cry_Legende.sHShopJoueur.coffre.CoffresEnAttente coffresEnAttente;
     private org.Cry_Legende.sHShopJoueur.annuaire.PremierCoffre premierCoffre;
     private org.Cry_Legende.sHShopJoueur.echanges.Notifications notifications;
@@ -371,6 +372,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.acces;
     }
 
+    /** Limite de shops par île (limites.shops-par-ile) et compte des shops d'une île. */
+    public org.Cry_Legende.sHShopJoueur.ile.LimiteShops limiteShops() {
+        return this.limiteShops;
+    }
+
     public DepotRetours retours() {
         return this.retours;
     }
@@ -468,6 +474,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this.vueStock, this);
         AccesIle acces = new AccesIle(getServer());
         this.acces = acces;
+        // sans PlaceholderAPI le texte reste tel quel : un nombre écrit en clair fonctionne, un placeholder est signalé
+        boolean placeholders = getServer().getPluginManager().isPluginEnabled("PlaceholderAPI");
+        this.limiteShops = new org.Cry_Legende.sHShopJoueur.ile.LimiteShops(this, new org.Cry_Legende.sHShopJoueur.ile.LimiteIle(
+                getLogger(), placeholders ? org.Cry_Legende.sHShopJoueur.integration.TextePapi::resoudre : (chef, texte) -> texte));
         getServer().getPluginManager().registerEvents(new Clics(this, acces), this);
         getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.coffre.Protections(this, acces), this);
         org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs entonnoirs = new org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs(this, acces);

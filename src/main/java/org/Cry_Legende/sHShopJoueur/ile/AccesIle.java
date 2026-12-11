@@ -77,6 +77,25 @@ public final class AccesIle {
     public record Ile(java.util.UUID id, String chef, java.util.function.Predicate<Location> contient) {
     }
 
+    /** Numéro et chef de l'île d'un lieu. */
+    public record IleDeLieu(java.util.UUID id, java.util.UUID chef) {
+    }
+
+    /** Numéro et chef de l'île de ce lieu (pas le spawn) ; vide hors d'une île ou sans SuperiorSkyblock2. Sûr depuis tous les fils. */
+    public java.util.Optional<IleDeLieu> ileEtChefDe(Location lieu) {
+        return this.superiorSkyblock ? Ssb.ileEtChefDe(lieu) : java.util.Optional.empty();
+    }
+
+    /** Numéro de l'île de ce lieu (pas le spawn) ; vide hors d'une île ou sans SuperiorSkyblock2. Sûr depuis tous les fils. */
+    public java.util.Optional<java.util.UUID> numeroIleDe(Location lieu) {
+        return this.superiorSkyblock ? Ssb.numeroIleDe(lieu) : java.util.Optional.empty();
+    }
+
+    /** Numéro de l'île de ce joueur (chef ou membre, connecté ou non) ; vide s'il n'en a pas. Sûr depuis tous les fils. */
+    public java.util.Optional<java.util.UUID> numeroIleDuJoueur(java.util.UUID joueur) {
+        return this.superiorSkyblock ? Ssb.numeroIleDuJoueur(joueur) : java.util.Optional.empty();
+    }
+
     /** L'île de ce joueur (chef ou membre), d'après son pseudo ; vide s'il n'en a pas. Sur le fil du serveur. */
     public java.util.Optional<Ile> ileDuJoueur(String pseudo) {
         return this.superiorSkyblock ? Ssb.ileDuJoueur(pseudo) : java.util.Optional.empty();
@@ -97,6 +116,23 @@ public final class AccesIle {
             SuperiorPlayer joueur = SuperiorSkyblockAPI.getPlayer(pseudo);
             Island ile = joueur == null ? null : joueur.getIsland();
             return ile == null || ile.isSpawn() ? java.util.Optional.empty() : java.util.Optional.of(vers(ile));
+        }
+
+        static java.util.Optional<IleDeLieu> ileEtChefDe(Location lieu) {
+            Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);
+            SuperiorPlayer chef = ile == null || ile.isSpawn() ? null : ile.getOwner();
+            return chef == null ? java.util.Optional.empty() : java.util.Optional.of(new IleDeLieu(ile.getUniqueId(), chef.getUniqueId()));
+        }
+
+        static java.util.Optional<java.util.UUID> numeroIleDe(Location lieu) {
+            Island ile = SuperiorSkyblockAPI.getIslandAt(lieu);
+            return ile == null || ile.isSpawn() ? java.util.Optional.empty() : java.util.Optional.of(ile.getUniqueId());
+        }
+
+        static java.util.Optional<java.util.UUID> numeroIleDuJoueur(java.util.UUID joueur) {
+            SuperiorPlayer membre = SuperiorSkyblockAPI.getPlayer(joueur);
+            Island ile = membre == null ? null : membre.getIsland();
+            return ile == null || ile.isSpawn() ? java.util.Optional.empty() : java.util.Optional.of(ile.getUniqueId());
         }
 
         static java.util.Optional<Ile> ileDe(Location lieu) {

@@ -22,7 +22,8 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
                        List<Niveau> niveaux,
                        int etiquettesDistance, double echelle, double echelleDouble, double echelleMinimum,
                        int lignesNom, int fondVisee, int ecritureSecondes, int balayageTicks, Sons sons, java.util.Set<String> standBlocs,
-                       java.util.Set<String> standPancartes, List<String> rachatInterdit, int historiqueRegroupementMinutes) {
+                       java.util.Set<String> standPancartes, List<String> rachatInterdit, int historiqueRegroupementMinutes,
+                       String limiteShopsParIle) {
 
     /** Un son de la charte SkyHand ; sans nom, il est coupé. */
     public record Son(Key cle, float volume, float hauteur) {
@@ -107,7 +108,8 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
                 positif(c, "entonnoirs.balayage-ticks"),
                 new Sons(son(c, "validation"), son(c, "refus"), son(c, "clic"), son(c, "navigation")),
                 standBlocs(c, "stand.blocs"), standBlocs(c, "stand.pancartes"), rachatInterdit(c, "rachat-interdit.objets"),
-                zeroOuPlus(c, "historique.regroupement-minutes"));
+                zeroOuPlus(c, "historique.regroupement-minutes"),
+                texte(c, "limites.shops-par-ile").trim());
     }
 
     /**

@@ -68,6 +68,14 @@ Utilisé sur : **Opale**.
 - Un Coffre boutique se vend et se rachète en shop comme un objet : son niveau fait son identité (« Coffre boutique
   III »), et il entre dans la réserve comme un coffre neuf de ce niveau, sans les réglages d'un ancien shop.
 - `/iteminfo` : la fiche de l'objet en main et ses offres. `/cstoggle` : les ventes en direct dans le chat.
+- Limite de shops par île (`limites.shops-par-ile`, vide par défaut : aucune). Un nombre, ou un texte avec des
+  placeholders que PlaceholderAPI résout pour le chef de l'île où le Coffre boutique est posé et qui doit donner un
+  entier de 0 ou plus. Les shops de l'île et ses Coffres boutique posés pas encore réglés sont comptés ; quand le compte
+  atteint la limite, la pose d'un Coffre boutique de plus est refusée (le joueur garde son coffre) avec le message
+  `erreur.limite-shops-ile` (`{nombre}` shops déjà là, `{limite}`). Rien n'est jamais retiré, et régler, vider ou
+  ramasser un shop reste possible ; reposer un coffre ramassé compte comme une pose. Texte vide ou qui ne donne pas un
+  entier (un avertissement est écrit une fois dans la console) : pas de limite. Hors d'une île, sans SuperiorSkyblock2 ou
+  avec `shshopjoueur.bypass.limite`, rien n'est limité. La reprise des shops ChestShop n'est jamais limitée.
 
 ## Reprise des shops ChestShop
 
@@ -96,6 +104,7 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 | `%shshopjoueur_shops_serveur%` | Nombre de shops du serveur. |
 | `%shshopjoueur_achats_semaine%` | Achats aux shops sur 7 jours, tout le serveur. |
 | `%shshopjoueur_retours%` | Objets que le joueur a à récupérer. |
+| `%shshopjoueur_ile_shops%` | Shops posés sur l'île du joueur (chef ou membre), Coffres boutique pas encore réglés compris ; 0 sans île. |
 
 ## Dépendances
 
@@ -129,7 +138,8 @@ Les commandes du staff sont des sous-commandes de `/shshopjoueur`, utilisables a
 |---|---|---|
 | `shshopjoueur.use` | Acheter et vendre dans les shops joueurs, ouvrir la liste des shops. | `true` |
 | `shshopjoueur.create` | Poser un Coffre boutique et ouvrir un shop. | `true` |
-| `shshopjoueur.bypass` | Ouvrir, régler et retirer n'importe quel shop, malgré les droits d'île. | `op` |
+| `shshopjoueur.bypass` | Ouvrir, régler et retirer n'importe quel shop, malgré les droits d'île. Contient `shshopjoueur.bypass.limite`. | `op` |
+| `shshopjoueur.bypass.limite` | Poser des Coffres boutique au-delà de la limite de shops de l'île (`limites.shops-par-ile`). | `op` |
 | `shshopjoueur.admin` | Toutes les sous-commandes de `/shshopjoueur`. | `op` |
 | `shshopjoueur.admin.info` | `/shshopjoueur info`, fiche du shop visé. | `op` |
 | `shshopjoueur.admin.history` | `/shshopjoueur history <joueur>`, échanges d'un joueur. | `op` |
@@ -174,7 +184,7 @@ plugins/SHShopJoueur/
   (`coffre.premier-offert` : un joueur qui n'a jamais eu de coffre ni de shop reçoit le premier sans payer une fois
   qu'il a `permission`, par défaut `thesearch.search.*` donnée à 4 h de jeu ; avant, le prix reste payable et le menu
   dit quand il devient offert ; un coffre payé, posé ou offert est noté en base et le suivant est payant), niveaux et
-  coûts d'amélioration, regroupement des lignes de l'historique (`historique.regroupement-minutes`),
+  coûts d'amélioration, limite de shops par île (`limites.shops-par-ile`), regroupement des lignes de l'historique (`historique.regroupement-minutes`),
   étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs` : un clic droit donne un Coffre boutique ;
   `stand.pancartes` : le plugin y écrit `menus.stand.pancarte`), reprise ChestShop (`migration`), objets qu'aucun
   shop ne peut racheter (`rachat-interdit.objets` : une famille de `objets.yml`, une identité exacte telle que

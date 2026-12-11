@@ -13,6 +13,8 @@ public final class Permissions {
     public static final String CREATE = "shshopjoueur.create";
     /** Ouvrir, régler et retirer n'importe quel shop (staff). */
     public static final String BYPASS = "shshopjoueur.bypass";
+    /** Poser des Coffres boutique au-delà de la limite de shops de l'île (staff). */
+    public static final String BYPASS_LIMITE = "shshopjoueur.bypass.limite";
 
     private Permissions() {
     }
