@@ -35,11 +35,18 @@ public final class LimiteShops {
     }
 
     /**
-     * Poser le coffre d'un shop ramassé sur l'île d'où il vient est un déplacement, pas un shop de plus : jamais refusé,
-     * même si l'île est au-dessus de sa limite. Un coffre neuf, venu d'une autre île ou sans marque suit la limite.
+     * Le coffre d'un shop ramassé, reposé sur l'île d'où il vient tant qu'elle porte moins de shops qu'avant le ramassage,
+     * est un déplacement et non un shop de plus : une île au-dessus de sa limite peut déplacer ses shops, sans jamais dépasser
+     * le plus grand de sa limite et du nombre qu'elle portait déjà. Un coffre neuf, venu d'une autre île ou sans marque ne
+     * connaît que la limite.
      */
-    static boolean deplacement(UUID ileDOrigine, UUID ileDuLieu) {
-        return ileDOrigine != null && ileDOrigine.equals(ileDuLieu);
+    static boolean deplacement(CoffreBoutique.Marque marque, UUID ileDuLieu, int compteActuel) {
+        return marque != null && marque.ile().equals(ileDuLieu) && compteActuel < marque.compte();
+    }
+
+    /** Peut-on poser un shop de plus : sous la limite, ou déplacement d'un shop ramassé. */
+    static boolean autorise(int compteActuel, int limite, CoffreBoutique.Marque marque, UUID ileDuLieu) {
+        return compteActuel < limite || deplacement(marque, ileDuLieu, compteActuel);
     }
 
     /**
@@ -52,7 +59,7 @@ public final class LimiteShops {
             return Optional.empty();
         }
         Optional<AccesIle.IleDeLieu> ile = this.plugin.acces().ileEtChefDe(lieu);
-        if (ile.isEmpty() || deplacement(CoffreBoutique.ile(coffre), ile.get().id())) {
+        if (ile.isEmpty()) {
             return Optional.empty();
         }
         Integer limite = this.limites.pour(modele, ile.get().chef());
@@ -60,7 +67,13 @@ public final class LimiteShops {
             return Optional.empty();
         }
         int compte = this.comptes.compter(ile.get().id());
-        return compte >= limite ? Optional.of(new Depassement(compte, limite)) : Optional.empty();
+        return autorise(compte, limite, CoffreBoutique.marque(coffre), ile.get().id()) ? Optional.empty()
+                : Optional.of(new Depassement(compte, limite));
+    }
+
+    /** Shops posés sur cette île (Coffres boutique pas encore réglés compris). Sûr depuis tous les fils. */
+    public int compter(UUID ile) {
+        return this.comptes.compter(ile);
     }
 
     /** Shops posés sur l'île de ce joueur (chef ou membre), 0 s'il n'a pas d'île. Sûr depuis tous les fils. */

@@ -95,8 +95,9 @@ limites:
   # le chef de l'île et qui doit donner un entier de 0 ou plus. Les Coffres boutique posés pas encore réglés comptent
   # comme des shops. Quand l'île en porte déjà autant, la pose d'un Coffre boutique de plus est refusée (le joueur le
   # garde) ; rien n'est jamais retiré, et régler, vider ou ramasser un shop reste possible. Le Coffre boutique d'un shop
-  # ramassé, reposé sur l'île d'où il vient, n'est jamais refusé (c'est un déplacement). Vide (ou texte qui ne donne pas
-  # un entier, signalé une fois dans la console) : pas de limite. Hors d'une île, jamais de limite.
+  # ramassé, reposé sur l'île d'où il vient, n'est refusé que si l'île porte déjà autant de shops qu'avant le ramassage
+  # (c'est un déplacement : une île au-dessus de sa limite peut déplacer ses shops sans en gagner). Vide (ou texte qui ne
+  # donne pas un entier, signalé une fois dans la console) : pas de limite. Hors d'une île, jamais de limite.
   shops-par-ile: ""
 
 # Stand du spawn : blocs (monde, x, y, z) qui proposent d'obtenir un Coffre boutique au prix ci-dessus.

@@ -74,8 +74,10 @@ Utilisé sur : **Opale**.
   atteint la limite, la pose d'un Coffre boutique de plus est refusée (le joueur garde son coffre) avec le message
   `erreur.limite-shops-ile` (`{nombre}` shops déjà là, `{limite}`). Rien n'est jamais retiré, et régler, vider ou
   ramasser un shop reste possible. Un shop ramassé (« Mon shop », casse, fermeture) rend un Coffre boutique qui porte le numéro de
-  l'île d'où il vient : reposé sur cette île, c'est un déplacement et il n'est jamais refusé ; un coffre neuf, venu
-  d'une autre île ou sans cette marque suit la limite. Texte vide ou qui ne donne pas un
+  l'île d'où il vient et le nombre de shops qu'elle portait avant le ramassage : reposé sur cette île, il n'est accepté
+  que si elle porte moins de shops qu'avant (un déplacement), même au-dessus de la limite ; une île ne dépasse donc
+  jamais le plus grand de sa limite et de ce qu'elle portait déjà. Un coffre neuf, venu d'une autre île ou sans cette
+  marque suit la limite. Texte vide ou qui ne donne pas un
   entier (un avertissement est écrit une fois dans la console) : pas de limite. Hors d'une île, sans SuperiorSkyblock2 ou
   avec `shshopjoueur.bypass.limite`, rien n'est limité. La reprise des shops ChestShop n'est jamais limitée.
 

@@ -95,17 +95,21 @@ public final class Protections implements Listener {
         if (niveau == null || niveau <= 0 || etat.getPersistentDataContainer().has(CoffreBoutique.SHOP)) {
             return;
         }
-        // le coffre rendu porte l'île d'où il vient : le reposer sur cette île est un déplacement (limite de shops par île)
-        java.util.UUID ile = this.plugin.limiteShops().ileDuBloc(org.Cry_Legende.sHShopJoueur.boutique.CleBloc.de(bloc(evenement)));
+        // le coffre rendu porte l'île d'où il vient et ce qu'elle portait de shops : le reposer sur cette île est un déplacement
+        // tant qu'elle en porte moins (limite de shops par île). Le coffre cassé est déjà oublié des attentes : il compte en plus.
+        org.Cry_Legende.sHShopJoueur.boutique.CleBloc cle = org.Cry_Legende.sHShopJoueur.boutique.CleBloc.de(bloc(evenement));
+        java.util.UUID ile = this.plugin.limiteShops().ileDuBloc(cle);
+        int compteAvant = ile == null ? 0 : this.plugin.limiteShops().compter(ile)
+                + (this.plugin.coffresEnAttente().attente(cle).isPresent() ? 0 : 1);
         for (org.bukkit.entity.Item objet : evenement.getItems()) {
             ItemStack pile = objet.getItemStack();
             if (pile.getType() == Material.CHEST && !pile.hasItemMeta()) {
                 if (pile.getAmount() > 1) {
                     objet.setItemStack(pile.asQuantity(pile.getAmount() - 1));
                     bloc(evenement).getWorld().dropItemNaturally(bloc(evenement).getLocation().add(0.5, 0.5, 0.5),
-                            CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile));
+                            CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile, compteAvant));
                 } else {
-                    objet.setItemStack(CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile));
+                    objet.setItemStack(CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile, compteAvant));
                 }
                 return;
             }

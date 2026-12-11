@@ -30,17 +30,26 @@ public final class CoffreBoutique {
     public static final NamespacedKey SHOP = new NamespacedKey("shshopjoueur", "shop");
     /** Sur l'objet d'un shop ramassé : le numéro de l'île où il était posé (le reposer sur cette île est un déplacement). */
     public static final NamespacedKey ILE = new NamespacedKey("shshopjoueur", "ile");
+    /** Sur l'objet d'un shop ramassé : combien de shops portait cette île juste avant le ramassage. */
+    public static final NamespacedKey ILE_COMPTE = new NamespacedKey("shshopjoueur", "ile-compte");
+
+    /** D'où vient un Coffre boutique ramassé : l'île, et le nombre de shops qu'elle portait avant le ramassage. */
+    public record Marque(UUID ile, int compte) {
+    }
 
     private CoffreBoutique() {
     }
 
     public static ItemStack creer(Messages messages, Settings settings, int niveau, ReglagesSauves reglages, String nomObjet) {
-        return creer(messages, settings, niveau, reglages, nomObjet, null);
+        return creer(messages, settings, niveau, reglages, nomObjet, null, 0);
     }
 
-    /** « ile » : numéro de l'île d'où vient le coffre (shop ramassé), null pour un coffre neuf. */
+    /**
+     * « ile » : numéro de l'île d'où vient le coffre (shop ramassé), null pour un coffre neuf ; « compteAvant » : les shops
+     * que portait cette île juste avant le ramassage.
+     */
     public static ItemStack creer(Messages messages, Settings settings, int niveau, ReglagesSauves reglages, String nomObjet,
-                                  UUID ile) {
+                                  UUID ile, int compteAvant) {
         Settings.Niveau n = settings.niveau(niveau);
         ItemStack objet = ItemStack.of(Material.CHEST);
         ItemMeta meta = objet.getItemMeta();
@@ -61,6 +70,7 @@ public final class CoffreBoutique {
         }
         if (ile != null) {
             donnees.set(ILE, PersistentDataType.STRING, ile.toString());
+            donnees.set(ILE_COMPTE, PersistentDataType.INTEGER, Math.max(0, compteAvant));
         }
         objet.setItemMeta(meta);
         return objet;
@@ -80,22 +90,25 @@ public final class CoffreBoutique {
         return niveau == null ? 0 : niveau;
     }
 
-    /** Île d'où vient ce Coffre boutique ramassé, ou null (coffre neuf, ou marque absente ou illisible). */
-    public static UUID ile(ItemStack objet) {
+    /** D'où vient ce Coffre boutique ramassé, ou null (coffre neuf, marque absente ou illisible). */
+    public static Marque marque(ItemStack objet) {
         if (niveau(objet) == 0) {
             return null;
         }
         PersistentDataContainer donnees = objet.getItemMeta().getPersistentDataContainer();
-        return donnees.has(ILE, PersistentDataType.STRING) ? analyserIle(donnees.get(ILE, PersistentDataType.STRING)) : null;
+        if (!donnees.has(ILE, PersistentDataType.STRING) || !donnees.has(ILE_COMPTE, PersistentDataType.INTEGER)) {
+            return null;
+        }
+        return lireMarque(donnees.get(ILE, PersistentDataType.STRING), donnees.get(ILE_COMPTE, PersistentDataType.INTEGER));
     }
 
-    /** Le numéro d'île écrit sur un objet, null s'il est absent ou n'est pas un numéro. */
-    static UUID analyserIle(String texte) {
-        if (texte == null) {
+    /** La marque d'un objet depuis ses deux valeurs, null si l'une manque ou est illisible. */
+    static Marque lireMarque(String ile, Integer compte) {
+        if (ile == null || compte == null || compte < 0) {
             return null;
         }
         try {
-            return UUID.fromString(texte.trim());
+            return new Marque(UUID.fromString(ile.trim()), compte);
         } catch (IllegalArgumentException e) {
             return null;
         }
