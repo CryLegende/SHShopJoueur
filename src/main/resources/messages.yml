@@ -255,7 +255,7 @@ menus:
     ligne-rachat: "&7Rachète jusqu'à &b{prix} SHC &7l'unité &8({shops})"
     shops: "{n} shops"
     shops-un: "1 shop"
-    # Le même objet au /shop (ShopGUIPlus), pour comparer ; aucune ligne s'il n'y est pas
+    # Le même objet au /shop, pour comparer ; aucune ligne s'il n'y est pas
     ligne-shop-achat: "&7Au /shop, il s'achète &a{prix} SHC"
     ligne-shop-vente: "&7Au /shop, il se vend &b{prix} SHC"
     ligne-aucun: "&8Aucun shop ouvert pour l'instant"

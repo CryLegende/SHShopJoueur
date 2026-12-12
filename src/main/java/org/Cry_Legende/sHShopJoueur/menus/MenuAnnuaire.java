@@ -197,7 +197,7 @@ public final class MenuAnnuaire extends Menu {
         if (vente == null && rachat == null) {
             lignes.add(m.texte("menus.annuaire.ligne-aucun", Map.of()));
         }
-        lignes.addAll(plugin.prixDuShop().lignes(m, joueur, ligne.identite(), modele));
+        lignes.addAll(plugin.prixDuShop().lignes(m, joueur, modele));
         if (ligne.joueurs() > 0) {
             lignes.add(m.texte(m.accord("menus.annuaire.ligne-joueurs", ligne.joueurs()), Map.of("joueurs", Prix.ecrireEntier(ligne.joueurs()))));
         }

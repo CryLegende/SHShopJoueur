@@ -42,7 +42,7 @@ Utilisé sur : **Opale**.
 - En visant son shop, le propriétaire lit ce qu'il rachète encore et ce qui l'arrête là : la place de la réserve, ses
   SHCoins, ou sa limite.
 - Un bâton de vente de WildTools (SellStick) en main, un clic droit sur la réserve la vend au shop du serveur, comme un
-  coffre : prix de ShopGUIPlus, multiplicateur et utilisations du bâton (propriétaire et membres de l'île qui ont accès
+  coffre : prix de SHShop, multiplicateur et utilisations du bâton (propriétaire et membres de l'île qui ont accès
   aux coffres seulement ; un visiteur ouvre le menu du shop).
 - Un entonnoir au-dessus remplit la réserve tant qu'elle a de la place ; un entonnoir dessous la vide quand la sortie
   par le bas est allumée.
@@ -56,7 +56,7 @@ Utilisé sur : **Opale**.
   objets qu'aucun shop n'échange en ce moment), « Mes shops » (ses shops et leurs visites, son historique, ses objets à
   récupérer, les messages de ses shops : ventes en direct, alertes, résumé, visites).
 - `/shopsjoueurs <pseudo>` : les shops de l'île de ce joueur.
-- Les prix du /shop (ShopGUIPlus), à l'achat et à la vente, sont montrés dans « Shops joueurs » et dans le menu d'un shop
+- Les prix du /shop (SHShop), à l'achat et à la vente, sont montrés dans « Shops joueurs » et dans le menu d'un shop
   pour comparer, quand l'objet y est.
 - Le propriétaire reçoit un message quand un joueur arrive devant un de ses shops par « Shops joueurs » (une fois par
   joueur et par demi-heure), sauf s'il l'a éteint.
@@ -112,7 +112,7 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 
 ## Dépendances
 
-- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île, shops d'une île), `PlaceholderAPI` (placeholders), `ShopGUIPlus` (prix de référence du `/shop`), `ChestShop` (lecture des shops à reprendre), `SHCoffres` et `AdvancedChests` (reconnaître les coffres améliorés), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique), `WildTools` (les bâtons de vente vendent la réserve d'un shop, par son API de contenants)
+- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île, shops d'une île), `PlaceholderAPI` (placeholders), `SHShop` (prix de référence du `/shop`), `ChestShop` (lecture des shops à reprendre), `SHCoffres` et `AdvancedChests` (reconnaître les coffres améliorés), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique), `WildTools` (les bâtons de vente vendent la réserve d'un shop, par son API de contenants)
 
 HikariCP et le pilote MariaDB sont chargés par `libraries:` de `plugin.yml`.
 

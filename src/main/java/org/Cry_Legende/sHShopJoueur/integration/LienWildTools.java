@@ -23,8 +23,8 @@ import java.util.Optional;
 /**
  * Le bâton de vente de WildTools (les SellSticks) sur un shop joueur : un clic droit avec le bâton vend la réserve du shop
  * au shop du serveur, comme un coffre ordinaire, sans la vider à la main d'abord (une réserve pleine de rachats).
- * WildTools donne le prix (celui de ShopGUIPlus pour ce joueur), applique le multiplicateur et les utilisations du bâton,
- * paie et l'écrit dans son journal ; ce lien dit seulement ce que la réserve contient et retire ce qui a été vendu.
+ * WildTools donne le prix (celui de SHShop pour ce joueur), applique le multiplicateur et les utilisations du bâton,
+ * déclare la vente à SHShop, paie et l'écrit dans son journal ; ce lien dit seulement ce que la réserve contient et retire ce qui a été vendu.
  * Seuls ceux qui peuvent ouvrir la réserve (propriétaire, membres de l'île avec l'accès aux coffres, staff) vendent.
  * Seule classe qui touche à WildTools ; enregistrée à son démarrage par son API de contenants, comme SHCoffres.
  */

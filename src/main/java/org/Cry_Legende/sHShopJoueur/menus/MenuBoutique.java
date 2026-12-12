@@ -224,7 +224,7 @@ public final class MenuBoutique extends Menu {
         if (prixRachat >= 0) {
             lignes.add(m.texte("menus.boutique.infos-rachete", Map.of("objet", nomObjet, "prix", Prix.ecrire(Lots.prixRachat(prixRachat, lot, 1)))));
         }
-        lignes.addAll(this.plugin.prixDuShop().lignes(m, this.client, this.shop.identite(), ServiceEchanges.modele(this.shop)));
+        lignes.addAll(this.plugin.prixDuShop().lignes(m, this.client, ServiceEchanges.modele(this.shop)));
         lignes.add(Component.empty());
         lignes.add(m.texte("menus.boutique.infos-stock", Map.of("stock", Prix.ecrireEntier(e.stock()))));
         lignes.add(m.texte("menus.boutique.infos-possedes", Map.of("possedes", Prix.ecrireEntier(e.objetsClient()))));
