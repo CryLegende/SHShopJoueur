@@ -39,9 +39,12 @@ familles:
   lucky-blocks:
     nom: "Lucky block"
     si:
-      "components/minecraft:custom_data/luckyblock_type": "*"
+      "components/minecraft:custom_data/PublicBukkitValues/shluckyblocks:couleur": "*"
     identite:
-      - "components/minecraft:custom_data/luckyblock_type"
+      - "components/minecraft:custom_data/PublicBukkitValues/shluckyblocks:couleur"
+    # Un lucky block pas encore remplacé par l'objet actuel garde sa couleur sous sa marque d'avant
+    anciens-chemins:
+      "components/minecraft:custom_data/PublicBukkitValues/shluckyblocks:couleur": "components/minecraft:custom_data/luckyblock_type"
 
   spawners:
     nom: "Spawner"
