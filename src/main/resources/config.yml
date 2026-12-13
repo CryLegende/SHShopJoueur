@@ -13,9 +13,11 @@
 # est versée, un rachat y est pris (refusé si la banque n'a pas de quoi payer). Ses droits sont les privilèges de l'île
 # (SuperiorSkyblock2, réglés par le chef dans /is permissions) : le gérer (réserve, prix, pause, objet, étiquette)
 # demande le droit d'ouvrir les coffres (CHEST_ACCESS), le poser aussi, le retirer demande en plus le droit de casser
-# (BREAK), fixer ou monter un prix de rachat demande en plus le droit de retirer de la banque (WITHDRAW_MONEY). Le chef a
-# tout. Les membres et coops de l'île n'échangent pas avec ses shops. Ventes en direct, alertes et résumé à la connexion
-# vont aux membres qui ont CHEST_ACCESS ; /ventes et « Shops de mon île » montrent les shops de leur île.
+# (BREAK), et ce qui fait dépenser la banque (fixer ou monter un prix de rachat, racheter un autre objet, monter ou
+# retirer la limite de rachat, relancer un shop en pause qui rachète) demande en plus le droit d'en retirer
+# (WITHDRAW_MONEY). Le chef a tout. Les membres et coops de l'île n'échangent pas avec ses shops. Ventes en direct,
+# alertes et résumé à la connexion vont aux membres qui ont CHEST_ACCESS ; /ventes et « Shops de mon île » montrent les
+# shops de leur île.
 #
 # Commandes joueur :
 #   /shopsjoueurs (alias /shopjoueur, /sj, /shopj, /marche)   Liste des shops des joueurs.

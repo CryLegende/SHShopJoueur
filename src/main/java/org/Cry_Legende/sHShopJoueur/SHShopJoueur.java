@@ -431,7 +431,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.arrierePlan.execute(() -> {
             try {
                 this.depot.ecrireIles(iles);
-                int echanges = this.depot.completerIlesDesEchanges(joueur -> acces.numeroIleDuJoueur(joueur).orElse(null));
+                // échanges de shops retirés : île de qui les avait posés, seulement le démarrage où des shops ont reçu leur île
+                int echanges = this.depot.completerIlesDesEchanges(joueur -> acces.numeroIleDuJoueur(joueur).orElse(null), !iles.isEmpty());
                 if (!iles.isEmpty() || echanges > 0) {
                     getLogger().info(iles.size() + " shop(s) rattaché(s) à leur île, " + echanges + " échange(s) complété(s).");
                 }

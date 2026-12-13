@@ -3,7 +3,9 @@ package org.Cry_Legende.sHShopJoueur.menus;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Ce que le propriétaire tape pour sa limite de rachat : un nombre d'objets, ou rien pour ne plus limiter. */
 class LimiteRachatTest {
@@ -36,5 +38,15 @@ class LimiteRachatTest {
         assertNull(LimiteRachat.lire("-5"));
         assertNull(LimiteRachat.lire("beaucoup"));
         assertNull(LimiteRachat.lire("99999999999"));
+    }
+
+    @Test
+    void monterOuRetirerLaLimiteRachetePlus() {
+        assertTrue(LimiteRachat.plusGrande(0, 10));
+        assertTrue(LimiteRachat.plusGrande(100, -1));
+        assertFalse(LimiteRachat.plusGrande(100, 50));
+        assertFalse(LimiteRachat.plusGrande(100, 100));
+        assertFalse(LimiteRachat.plusGrande(-1, 10));
+        assertFalse(LimiteRachat.plusGrande(-1, -1));
     }
 }

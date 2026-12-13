@@ -140,6 +140,10 @@ public final class MenuMonShop extends Menu {
                 avec(m.lignes(echanges ? "menus.mon-shop.echanges-active-description" : "menus.mon-shop.echanges-eteint-description",
                         Map.of()), lecture)), clic -> {
             if (verifier()) {
+                // relancer un shop qui rachète, c'est rouvrir les dépenses de la banque de l'île
+                if (!echanges && rachat >= 0 && !rachatPermis()) {
+                    return;
+                }
                 this.shop.mettreEnPause(echanges);
                 basculer();
             }
@@ -205,7 +209,8 @@ public final class MenuMonShop extends Menu {
                         if (nouvelle == null) {
                             this.plugin.settings().sonRefus().jouer(joueur);
                             this.plugin.messages().envoyer(joueur, "erreur.limite-rachat-invalide", Map.of("texte", texte));
-                        } else if (!this.shop.retire() && !this.shop.enFermeture()) {
+                        } else if (!this.shop.retire() && !this.shop.enFermeture()
+                                && (!LimiteRachat.plusGrande(this.shop.limiteRachat(), nouvelle) || rachatPermis(joueur))) {
                             this.shop.limiteRachat(nouvelle);
                             this.plugin.etiquettes().redessiner(this.shop);
                             this.plugin.settings().sonClic().jouer(joueur);
@@ -255,6 +260,23 @@ public final class MenuMonShop extends Menu {
         if (!reglable()) {
             this.plugin.messages().envoyer(this.joueur, "info.reglage-droit-ile");
         }
+        return false;
+    }
+
+    /**
+     * Ce qui fait dépenser plus la banque de l'île (relancer un shop qui rachète, monter ou retirer sa limite de rachat)
+     * demande le droit d'en retirer ; sans lui, le refus est dit.
+     */
+    private boolean rachatPermis() {
+        return rachatPermis(this.joueur);
+    }
+
+    private boolean rachatPermis(Player qui) {
+        if (this.plugin.acces().peut(qui, this.shop, org.Cry_Legende.sHShopJoueur.ile.AccesIle.Droit.RACHETER)) {
+            return true;
+        }
+        this.plugin.settings().sonRefus().jouer(qui);
+        this.plugin.messages().envoyer(qui, "erreur.rachat-droit");
         return false;
     }
 

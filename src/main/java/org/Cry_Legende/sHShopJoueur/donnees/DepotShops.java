@@ -242,11 +242,11 @@ public final class DepotShops implements EcritureEnAttente.Cible {
     }
 
     /**
-     * Les échanges notés avant que les shops aient une île la reçoivent, une fois : celle de leur shop, sinon (shop retiré
-     * depuis) celle où est aujourd'hui le joueur qui l'avait posé (« ileDuJoueur », null s'il n'en a pas). Rend le nombre
-     * d'échanges complétés.
+     * Les échanges notés avant que les shops aient une île la reçoivent : celle de leur shop ; avec « retires », ceux d'un
+     * shop retiré depuis reçoivent celle où est aujourd'hui le joueur qui l'avait posé (« ileDuJoueur », null s'il n'en a
+     * pas). Rend le nombre d'échanges complétés.
      */
-    public int completerIlesDesEchanges(java.util.function.Function<UUID, UUID> ileDuJoueur) throws SQLException {
+    public int completerIlesDesEchanges(java.util.function.Function<UUID, UUID> ileDuJoueur, boolean retires) throws SQLException {
         String echanges = this.base.table("echanges");
         int total;
         try (Connection c = this.base.connexion()) {
@@ -255,15 +255,18 @@ public final class DepotShops implements EcritureEnAttente.Cible {
                 total = s.executeUpdate();
             }
             java.util.List<String> poseurs = new java.util.ArrayList<>();
-            String retires = echanges + " e LEFT JOIN " + this.base.table("shops") + " sh ON sh.id = e.shop_id";
-            try (PreparedStatement s = c.prepareStatement("SELECT DISTINCT e.proprietaire FROM " + retires
+            if (!retires) {
+                return total;
+            }
+            String sansShop = echanges + " e LEFT JOIN " + this.base.table("shops") + " sh ON sh.id = e.shop_id";
+            try (PreparedStatement s = c.prepareStatement("SELECT DISTINCT e.proprietaire FROM " + sansShop
                     + " WHERE e.ile IS NULL AND sh.id IS NULL");
                  ResultSet r = s.executeQuery()) {
                 while (r.next()) {
                     poseurs.add(r.getString(1));
                 }
             }
-            try (PreparedStatement s = c.prepareStatement("UPDATE " + retires + " SET e.ile = ? WHERE e.ile IS NULL AND sh.id IS NULL "
+            try (PreparedStatement s = c.prepareStatement("UPDATE " + sansShop + " SET e.ile = ? WHERE e.ile IS NULL AND sh.id IS NULL "
                     + "AND e.proprietaire = ?")) {
                 for (String poseur : poseurs) {
                     UUID ile;

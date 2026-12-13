@@ -41,8 +41,9 @@ public final class CoupesShops implements Listener {
             }
             Shop shop = trouve.get();
             evenement.setDrops(i, List.of());
-            // un gérant de l'île qui coupe son shop le récupère ; sinon tout revient au chef de l'île
-            boolean gerant = this.plugin.acces().gerant(coupeur, shop);
+            // qui peut retirer ce shop (gérant de l'île avec le droit de casser) le récupère ; sinon tout revient au chef
+            boolean gerant = this.plugin.acces().peut(coupeur, shop, org.Cry_Legende.sHShopJoueur.ile.AccesIle.Droit.RETIRER)
+                    && this.plugin.acces().gerant(coupeur, shop);
             String nom = this.plugin.nomDuShop(shop);
             this.plugin.fermeture().fermer(gerant ? coupeur : null, shop, "coupe");
             if (!gerant) {

@@ -310,8 +310,15 @@ public final class AccesIle {
             if (ile == null || ile.isSpawn()) {
                 return false;
             }
-            BankTransaction t = ile.getIslandBank().depositAdminMoney(org.bukkit.Bukkit.getConsoleSender(), BigDecimal.valueOf(centimes, 2));
-            return t != null && t.getAction() == BankAction.DEPOSIT_COMPLETED;
+            BigDecimal montant = BigDecimal.valueOf(centimes, 2);
+            BigDecimal avant = ile.getIslandBank().getBalance();
+            try {
+                BankTransaction t = ile.getIslandBank().depositAdminMoney(org.bukkit.Bukkit.getConsoleSender(), montant);
+                return t != null && t.getAction() == BankAction.DEPOSIT_COMPLETED;
+            } catch (RuntimeException e) {
+                // une erreur après le dépôt (menus, classement de SuperiorSkyblock2) : le solde dit s'il est passé
+                return ile.getIslandBank().getBalance().compareTo(avant.add(montant)) >= 0;
+            }
         }
 
         static boolean retirer(UUID numero, long centimes) {
@@ -323,8 +330,18 @@ public final class AccesIle {
             if (ile.getIslandBank().getBalance().compareTo(montant) < 0) {
                 return false;
             }
-            BankTransaction t = ile.getIslandBank().withdrawAdminMoney(org.bukkit.Bukkit.getConsoleSender(), montant);
-            if (t == null || t.getAction() != BankAction.WITHDRAW_COMPLETED) {
+            BigDecimal avant = ile.getIslandBank().getBalance();
+            BankTransaction t;
+            try {
+                t = ile.getIslandBank().withdrawAdminMoney(org.bukkit.Bukkit.getConsoleSender(), montant);
+            } catch (RuntimeException e) {
+                // une erreur après le retrait : le solde dit s'il est passé
+                if (ile.getIslandBank().getBalance().compareTo(avant.subtract(montant)) > 0) {
+                    return false;
+                }
+                t = null;
+            }
+            if (t != null && t.getAction() != BankAction.WITHDRAW_COMPLETED) {
                 return false;
             }
             if (ile.getIslandBank().getBalance().signum() < 0) {

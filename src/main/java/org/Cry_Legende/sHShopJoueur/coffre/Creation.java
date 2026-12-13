@@ -69,6 +69,13 @@ public final class Creation {
                     return;
                 }
             }
+            if (rachatGarde >= 0 && !this.plugin.acces().peutSurIle(joueur, this.plugin.limiteShops().ileDuBloc(CleBloc.de(bloc)),
+                    AccesIle.Droit.RACHETER)) {
+                // le rachat dépense la banque de cette île : sans le droit d'en retirer, les prix sont à refaire
+                this.plugin.messages().envoyer(joueur, "erreur.rachat-droit");
+                objetChoisi(joueur, CleBloc.de(bloc), niveau, modele);
+                return;
+            }
             enregistrer(joueur, CleBloc.de(bloc), niveau, modele, reglages.lot(), reglages.prixVente(), rachatGarde,
                     "succes.shop-reinstalle");
             return;
@@ -158,9 +165,13 @@ public final class Creation {
             }
             return lignes;
         }, valeurs, memeObjet, (qui, m, l, v, r) -> {
-            SaisieCreation.Resultat resultat = sansRachatNonPermis(qui, shop, sansRachatInterdit(SaisieCreation.valider(m, l, v, r,
+            SaisieCreation.Resultat resultat = sansRachatInterdit(SaisieCreation.valider(m, l, v, r,
                     lotMaximum(shop.niveau(), modele), this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()),
-                    identite.cle()));
+                    identite.cle());
+            // un autre objet racheté, c'est un nouveau rachat : il demande le droit de retirer de la banque
+            resultat = memeObjet ? sansRachatNonPermis(qui, shop, resultat)
+                    : resultat.ok() && resultat.prixRachat() >= 0 && !this.plugin.acces().peut(qui, shop, AccesIle.Droit.RACHETER)
+                    ? rachatNonPermis() : resultat;
             if (resultat.ok()) {
                 this.dialogue.patienter(qui);
                 appliquerNouvelObjet(qui, shop, modele, identite.cle(), resultat);

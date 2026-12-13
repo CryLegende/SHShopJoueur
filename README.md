@@ -29,7 +29,7 @@ pris, et refusé si la banque n'a pas de quoi payer. Ses droits sont les privil�
 |---|---|
 | Gérer un shop (réserve, « Mon shop », prix, pause, objet, étiquette de gérant), poser un Coffre boutique | `CHEST_ACCESS` |
 | Retirer un shop (le casser, « Retirer le shop ») | `CHEST_ACCESS` et `BREAK` |
-| Fixer ou monter un prix de rachat (il dépense la banque) | `CHEST_ACCESS` et `WITHDRAW_MONEY` |
+| Ce qui fait dépenser la banque : fixer ou monter un prix de rachat, racheter un autre objet, monter ou retirer la limite de rachat, relancer un shop en pause qui rachète, reposer un Coffre boutique qui garde un rachat | `CHEST_ACCESS` et `WITHDRAW_MONEY` |
 
 Le chef a tout, le staff (`shshopjoueur.bypass`) aussi. Les membres et coops de l'île n'échangent jamais avec ses shops.
 Ventes en direct, alertes de stock et résumé à la connexion vont aux membres qui ont `CHEST_ACCESS`, chacun avec ses

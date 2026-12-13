@@ -12,6 +12,14 @@ public final class LimiteRachat {
     private LimiteRachat() {
     }
 
+    /** La nouvelle limite laisse-t-elle racheter plus que l'ancienne ? (-1 : sans limite) */
+    public static boolean plusGrande(int avant, int apres) {
+        if (avant < 0) {
+            return false;
+        }
+        return apres < 0 || apres > avant;
+    }
+
     /** -1 pour ne plus limiter, le nombre d'objets sinon, null si le texte n'est pas un nombre utilisable. */
     public static Integer lire(String texte) {
         String t = texte == null ? "" : texte.trim().toLowerCase(Locale.ROOT);
