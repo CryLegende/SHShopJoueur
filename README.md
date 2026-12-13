@@ -20,30 +20,49 @@ Un joueur pose un **Coffre boutique** sur son île (500 XP au stand du spawn, ou
 boutique » des menus ; le premier est offert après 4 h de jeu), choisit l'objet et son prix à l'unité dans une fenêtre, et le coffre devient un shop. Tout
 s'échange à l'unité : le client choisit sa quantité, jamais un lot imposé par le shop.
 
+Un shop appartient à l'**île** où il est posé, pas au joueur qui l'a posé (gardé en base comme « posé par », sans droit
+ni argent). Son argent est celui de la **banque de l'île** (SuperiorSkyblock2) : un achat y est versé, un rachat y est
+pris, et refusé si la banque n'a pas de quoi payer. Ses droits sont les privilèges de l'île, réglés par le chef dans
+`/is permissions` :
+
+| Action | Privilège de l'île |
+|---|---|
+| Gérer un shop (réserve, « Mon shop », prix, pause, objet, étiquette de gérant), poser un Coffre boutique | `CHEST_ACCESS` |
+| Retirer un shop (le casser, « Retirer le shop ») | `CHEST_ACCESS` et `BREAK` |
+| Fixer ou monter un prix de rachat (il dépense la banque) | `CHEST_ACCESS` et `WITHDRAW_MONEY` |
+
+Le chef a tout, le staff (`shshopjoueur.bypass`) aussi. Les membres et coops de l'île n'échangent jamais avec ses shops.
+Ventes en direct, alertes de stock et résumé à la connexion vont aux membres qui ont `CHEST_ACCESS`, chacun avec ses
+réglages ; `/ventes` et « Shops de mon île » montrent les shops de leur île et leur bilan. Ce qu'un shop retiré rend
+va au gérant qui le retire, sinon au chef de l'île. L'île de chaque shop est gardée en base (`ile`), retrouvée d'après sa
+position au démarrage pour un shop qui n'en a pas encore, et chaque échange la garde aussi. Un shop hors d'une île (sans
+SuperiorSkyblock2) reste à qui l'a posé, payé dans son porte-monnaie.
+
 Utilisé sur : **Opale**.
 
 ## Pour les joueurs
 
 - Une étiquette collée sur la face du coffre montre l'objet, le prix de vente, le prix de rachat et une jauge du niveau
   (I à VI). En visant le coffre, l'étiquette s'agrandit sur un fond gris (`etiquettes.fond-visee`) et donne le
-  propriétaire, le stock et les clics ; accroupi, elle dit ce que fait chaque clic (clic droit : en acheter 1, clic
+  nom de l'île, le stock et les clics ; accroupi, elle dit ce que fait chaque clic (clic droit : en acheter 1, clic
   gauche : en vendre un, selon ce que fait le shop ; réglages pour qui gère le shop).
 - Le stock d'un shop est une réserve comptée à l'unité, quelle que soit la taille des piles : 192 objets au niveau I,
   576 au II, 1 728 au III, 3 456 au IV, 6 912 au V, 17 280 au VI (`niveaux` de config.yml).
 - Clic droit : le menu du shop (1, 64, un nombre précis tapé dans une fenêtre, ou tout). Accroupi + clic droit : 1 objet
   acheté tout de suite ; accroupi + clic gauche : 1 objet vendu tout de suite. Un shop repris d'une pancarte « 64 pour
   1 000 » garde son prix exact au prorata (64 objets coûtent 1 000, 1 objet 15,63).
-- Le propriétaire (et les membres de l'île qui ont accès aux coffres) ouvre la réserve par un clic droit : son contenu
+- Un gérant (membre ou coop de l'île avec `CHEST_ACCESS`) ouvre la réserve par un clic droit : son contenu
   sur sa capacité, « Tout déposer », « Retirer une pile », « Retirer ce qui rentre », « Retirer un nombre précis », un
-  clic sur un objet de son inventaire le dépose. « Mon shop » accroupi : prix, changer l'objet (la réserve revient au
-  propriétaire, même objet : elle reste), limite de rachat, pause, sortie par le bas, amélioration, la réserve dessous,
+  clic sur un objet de son inventaire le dépose. « Mon shop » accroupi : prix, changer l'objet (la réserve revient à qui
+  le change, même objet : elle reste), limite de rachat, pause, sortie par le bas, amélioration (payée par qui la fait),
+  la réserve dessous,
   et seul dans le coin le retrait du shop au choix « garder les réglages » (reposé, le coffre rouvre le même shop) ou
   « coffre vierge » (même niveau, à régler) ; la fiche montre les visites reçues par « Shops joueurs ».
-- En visant son shop, le propriétaire lit ce qu'il rachète encore et ce qui l'arrête là : la place de la réserve, ses
-  SHCoins, ou sa limite.
+- En visant un shop de son île, un gérant lit ce qu'il rachète encore et ce qui l'arrête là : la place de la réserve, la
+  banque de l'île, ou sa limite. Le client voit aussi ce que la banque permet de racheter.
 - Un bâton de vente de la boutique (SellStick, SHShop) en main, un clic droit sur la réserve la vend au shop du serveur,
-  comme un coffre : prix de SHShop, multiplicateur et utilisations du bâton (propriétaire et membres de l'île qui ont
-  accès aux coffres seulement ; un visiteur ouvre le menu du shop). Seul ce qui sort vraiment de la réserve est payé.
+  comme un coffre : prix de SHShop, multiplicateur et utilisations du bâton (gérants de l'île seulement ; un visiteur
+  ouvre le menu du shop). Seul ce qui sort vraiment de la réserve est payé.
 - Un entonnoir au-dessus remplit la réserve tant qu'elle a de la place ; un entonnoir dessous la vide quand la sortie
   par le bas est allumée.
 - `/shopsjoueurs` : les objets qu'un shop vend ou rachète en ce moment, des plus échangés aux moins échangés (joueurs
@@ -53,14 +72,14 @@ Utilisé sur : **Opale**.
   milieu (sur la liste, retour au /shop), les pages juste à côté. Le nom et la description
   des objets custom sont ceux de l'objet. Un clic ouvre la page de l'objet : ses shops, le meilleur d'abord (clic gauche :
   y aller, son menu ouvert ; clic droit : tous les shops de son île). « Par catégorie », « Chercher » (montre aussi les
-  objets qu'aucun shop n'échange en ce moment), « Mes shops » (ses shops et leurs visites, son historique, ses objets à
-  récupérer, les messages de ses shops : ventes en direct, alertes, résumé, visites).
+  objets qu'aucun shop n'échange en ce moment), « Shops de mon île » (les shops de son île et leurs visites, leur
+  historique, ses objets à récupérer, ses messages : ventes en direct, alertes, résumé, visites).
 - `/shopsjoueurs <pseudo>` : les shops de l'île de ce joueur.
 - Les prix du /shop (SHShop), à l'achat et à la vente, sont montrés dans « Shops joueurs » et dans le menu d'un shop
   pour comparer, quand l'objet y est.
-- Le propriétaire reçoit un message quand un joueur arrive devant un de ses shops par « Shops joueurs » (une fois par
-  joueur et par demi-heure), sauf s'il l'a éteint.
-- `/ventes` (aussi le bouton « Historique » de « Mes shops ») : les ventes et les rachats de ses shops, du plus récent
+- Les gérants reçoivent un message quand un joueur arrive devant un shop de l'île par « Shops joueurs » (une fois par
+  joueur et par demi-heure), sauf s'ils l'ont éteint.
+- `/ventes` (aussi le bouton « Historique » de « Shops de mon île ») : les ventes et les rachats des shops de l'île, du plus récent
   au plus ancien, chacun montré avec l'objet échangé (qui, combien, le prix d'un objet, où, quand) ; les échanges qui se
   suivent avec le même client ne font qu'une ligne (`historique.regroupement-minutes`), un clic emmène au shop. Au
   milieu, le bilan d'aujourd'hui, de 7 et de 30 jours ; en bas, un filtre tout / ventes / rachats. À la connexion, le
@@ -104,7 +123,7 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 
 | Placeholder | Valeur |
 |---|---|
-| `%shshopjoueur_shops%` | Nombre de shops du joueur. |
+| `%shshopjoueur_shops%` | Nombre de shops posés par le joueur. |
 | `%shshopjoueur_shops_serveur%` | Nombre de shops du serveur. |
 | `%shshopjoueur_achats_semaine%` | Achats aux shops sur 7 jours, tout le serveur. |
 | `%shshopjoueur_retours%` | Objets que le joueur a à récupérer. |
@@ -124,12 +143,11 @@ Les commandes du staff sont des sous-commandes de `/shshopjoueur`, utilisables a
 |---|---|---|---|
 | `/shopsjoueurs [joueur]` | `/shopjoueur`, `/sj`, `/shopj`, `/marche` | Ouvre la liste des shops des joueurs, ou les shops de l'île d'un joueur. | `shshopjoueur.use` |
 | `/iteminfo` | — | Fiche de l'objet en main et offres des shops joueurs. | `shshopjoueur.use` |
-| `/ventes` | `/csn` | Historique de vos shops joueurs (ventes, rachats et bilan). | `shshopjoueur.use` |
+| `/ventes` | `/csn` | Historique des shops de votre île (ventes, rachats et bilan). | `shshopjoueur.use` |
 | `/cstoggle` | — | Active ou éteint les messages de vente en direct. | — |
 | `/shshopjoueur info` | `/shsj info` | Fiche du shop visé. | `shshopjoueur.admin.info` |
-| `/shshopjoueur history <joueur>` | `/shsj history <joueur>` | Historique des shops d'un joueur, en menu. | `shshopjoueur.admin.history` |
-| `/shshopjoueur close` | `/shsj close` | Ferme le shop visé : son stock et son Coffre boutique reviennent au propriétaire. | `shshopjoueur.admin.close` |
-| `/shshopjoueur transfer <joueur>` | `/shsj transfer <joueur>` | Donne le shop visé à un autre joueur. | `shshopjoueur.admin.transfer` |
+| `/shshopjoueur history <joueur>` | `/shsj history <joueur>` | Historique des shops de l'île d'un joueur, en menu. | `shshopjoueur.admin.history` |
+| `/shshopjoueur close` | `/shsj close` | Ferme le shop visé : son stock et son Coffre boutique reviennent au chef de l'île. | `shshopjoueur.admin.close` |
 | `/shshopjoueur pause` | `/shsj pause` | Coupe tous les échanges du serveur. | `shshopjoueur.admin.pause` |
 | `/shshopjoueur resume` | `/shsj resume` | Rouvre les échanges. | `shshopjoueur.admin.resume` |
 | `/shshopjoueur give <joueur> [niveau]` | `/shsj give <joueur> [niveau]` | Donne un Coffre boutique (niveau 1 par défaut). | `shshopjoueur.admin.give` |
@@ -142,13 +160,12 @@ Les commandes du staff sont des sous-commandes de `/shshopjoueur`, utilisables a
 |---|---|---|
 | `shshopjoueur.use` | Acheter et vendre dans les shops joueurs, ouvrir la liste des shops. | `true` |
 | `shshopjoueur.create` | Poser un Coffre boutique et ouvrir un shop. | `true` |
-| `shshopjoueur.bypass` | Ouvrir, régler et retirer n'importe quel shop, malgré les droits d'île. Contient `shshopjoueur.bypass.limite`. | `op` |
+| `shshopjoueur.bypass` | Ouvrir, régler et retirer n'importe quel shop, sans les droits de l'île. Contient `shshopjoueur.bypass.limite`. | `op` |
 | `shshopjoueur.bypass.limite` | Poser des Coffres boutique au-delà de la limite de shops de l'île (`limites.shops-par-ile`). | `op` |
 | `shshopjoueur.admin` | Toutes les sous-commandes de `/shshopjoueur`. | `op` |
 | `shshopjoueur.admin.info` | `/shshopjoueur info`, fiche du shop visé. | `op` |
-| `shshopjoueur.admin.history` | `/shshopjoueur history <joueur>`, échanges d'un joueur. | `op` |
-| `shshopjoueur.admin.close` | `/shshopjoueur close`, ferme le shop visé (stock rendu au propriétaire). | `op` |
-| `shshopjoueur.admin.transfer` | `/shshopjoueur transfer <joueur>`, donne le shop visé à un autre joueur. | `op` |
+| `shshopjoueur.admin.history` | `/shshopjoueur history <joueur>`, échanges des shops de l'île d'un joueur. | `op` |
+| `shshopjoueur.admin.close` | `/shshopjoueur close`, ferme le shop visé (stock rendu au chef de l'île). | `op` |
 | `shshopjoueur.admin.pause` | `/shshopjoueur pause`, coupe tous les échanges du serveur. | `op` |
 | `shshopjoueur.admin.resume` | `/shshopjoueur resume`, rouvre les échanges. | `op` |
 | `shshopjoueur.admin.migration` | `/shshopjoueur migration`, conversion des shops ChestShop. | `op` |
@@ -194,7 +211,7 @@ plugins/SHShopJoueur/
   shop ne peut racheter (`rachat-interdit.objets` : une famille de `objets.yml`, une identité exacte telle que
   `/iteminfo` la montre au staff, ou un début suivi de `*` ; la vente reste possible, la fenêtre de création ne propose
   que la vente, et au démarrage comme à chaque `/shsj reload` les shops qui les rachetaient arrêtent tout seuls, leurs
-  propriétaires prévenus à leur connexion).
+  gérants de l'île prévenus à leur connexion).
 - `messages.yml` : tous les textes (une clé `…-un` donne le singulier quand un nombre vaut 1).
 - `objets.yml` : familles d'objets spéciaux (clés, lucky blocks, spawners, chèques…) et ce qui fait leur identité, et
   les lignes de description qui ne comptent pas (`ignorer-lignes`, par défaut la ligne « 1000 Niv. d'île » que

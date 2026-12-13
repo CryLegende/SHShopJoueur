@@ -41,11 +41,12 @@ public final class CoupesShops implements Listener {
             }
             Shop shop = trouve.get();
             evenement.setDrops(i, List.of());
-            boolean proprietaire = coupeur.getUniqueId().equals(shop.proprietaire());
-            this.plugin.fermeture().fermer(proprietaire ? coupeur : null, shop, "coupe");
-            if (!proprietaire) {
-                this.plugin.messages().envoyer(coupeur, "info.shop-coupe",
-                        Map.of("proprietaire", this.plugin.noms().nom(shop.proprietaire())));
+            // un gérant de l'île qui coupe son shop le récupère ; sinon tout revient au chef de l'île
+            boolean gerant = this.plugin.acces().gerant(coupeur, shop);
+            String nom = this.plugin.nomDuShop(shop);
+            this.plugin.fermeture().fermer(gerant ? coupeur : null, shop, "coupe");
+            if (!gerant) {
+                this.plugin.messages().envoyer(coupeur, "info.shop-coupe", Map.of("ile", nom, "proprietaire", nom));
             }
         }
     }

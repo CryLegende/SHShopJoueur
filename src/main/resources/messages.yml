@@ -18,8 +18,7 @@ clic-commande: "&7Clic pour lancer &e{commande}"
 
 succes:
   rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
-  shop-ferme-staff: "&7Shop de &a{objet} &7de &a{proprietaire} &7retiré, son stock et son Coffre boutique lui reviennent."
-  shop-transfere: "&7Shop de &a{objet} &7donné à &a{joueur} &8(avant {ancien})&7."
+  shop-ferme-staff: "&7Shop de &a{objet} &7de &a{ile} &7retiré, son stock et son Coffre boutique reviennent au chef de l'île."
   migration-lancee: "&7Reprise des shops ChestShop lancée &8• &a{pancartes} &7pancartes dans &a{chunks} &7chunks."
   shop-ouvert: "&7Votre shop de &a{objet} &7est ouvert. Clic droit sur le coffre pour ouvrir sa réserve, accroupi et clic droit pour le régler."
   shop-reinstalle: "&7Votre shop de &a{objet} &7est rouvert ici, avec les mêmes prix."
@@ -28,7 +27,6 @@ succes:
   objet-change: "&7Votre shop propose maintenant &a{objet}&7."
   objet-change-reserve: "&7Votre shop propose maintenant &a{objet}&7. Les &e{stock} &7objets de l'ancienne réserve vous reviennent, ce qui ne rentre pas arrive dès que vous avez de la place."
   niveau: "&7Votre shop passe au niveau &a{romain}&7, sa réserve contient &a{capacite} &7objets &8• &c-{cout} SHCoins"
-  shop-retire-chef: "&7Shop de &a{proprietaire} &7retiré de votre île, tout ce qu'il contenait lui revient."
   direct-active: "&7Messages de vente en direct &aACTIVÉS&7."
   coffre-obtenu: "&7Vous avez un &6Coffre boutique &8• &a-{prix}&7. Posez-le sur votre île pour ouvrir un shop."
   coffre-offert: "&7Votre premier &6Coffre boutique &7est &aoffert&7. Posez-le sur votre île pour ouvrir un shop."
@@ -41,8 +39,9 @@ succes:
   retour-coffres-objet: "&7Vous récupérez vos &a{coffres} &6Coffres boutique &7et &a1 &7objet mis de côté."
   retour-coffres-objets: "&7Vous récupérez vos &a{coffres} &6Coffres boutique &7et &a{objets} &7objets mis de côté."
   prix-changes: "&7Nouveaux prix enregistrés pour votre shop de &a{objet}&7."
-  achat: "&7Vous avez acheté &a{objets} {objet} &7à {proprietaire} &8• &c-{prix} SHCoins"
-  vente: "&7Vous avez vendu &a{objets} {objet} &7à {proprietaire} &8• &a+{prix} SHCoins &7(/money)"
+  # {ile} : le nom de l'île du shop (« Île de <chef> » si son chef ne lui en a pas donné)
+  achat: "&7Vous avez acheté &a{objets} {objet} &7à {ile} &8• &c-{prix} SHCoins"
+  vente: "&7Vous avez vendu &a{objets} {objet} &7à {ile} &8• &a+{prix} SHCoins &7(/money)"
   echanges-rouverts: "&7Les échanges des shops joueurs sont &arouverts&7."
   coffre-donne: "&7Coffre boutique niveau &a{niveau} &7donné à &a{joueur}&7."
   limite-rachat: "&7Ce shop rachète encore &a{limite} &7objets, puis il arrête."
@@ -56,13 +55,13 @@ info:
   migration-rapport: "&7Rapport de reprise &e{fichier} &8• &areprises {finis} &8• &7laissées {laisses} &8• &céchecs {echecs} &8• &6à vérifier {doutes} &8• &7en cours {ecrits}"
   migration:
     titre: "&7Vos anciens shops ChestShop sont devenus des &6Coffres boutique&7."
-    repris: "&e{n} &7shops repris avec leur stock, leurs prix et leurs entonnoirs &8(/shopsjoueurs, Mes shops)"
-    repris-un: "&e1 &7shop repris avec son stock, ses prix et ses entonnoirs &8(/shopsjoueurs, Mes shops)"
+    repris: "&e{n} &7shops repris avec leur stock, leurs prix et leurs entonnoirs &8(/shopsjoueurs, Shops de mon île)"
+    repris-un: "&e1 &7shop repris avec son stock, ses prix et ses entonnoirs &8(/shopsjoueurs, Shops de mon île)"
     laisse: "&7Le shop &e{objet} &7en &e{x}, {y}, {z} &7n'a pas été repris ({raison}), refaites-le avec un Coffre boutique."
     doute: "&7Le shop &e{objet} &7en &e{x}, {y}, {z} &7est en pause, le staff le vérifie."
     entonnoir: "&7Le shop &e{objet} &7en &e{x}, {y}, {z} &7tient maintenant dans un seul coffre et un de ses entonnoirs ne le touche plus. Posez-le contre le &6Coffre boutique&7."
-    retours: "&7Ce qui n'était pas l'objet d'un shop vous attend dans « Objets à récupérer » &8(Mes shops)&7."
-    accroches: "&7Vos coffres de shop sont maintenant des coffres simples. Ce qui était accroché dessus (cadres, pancartes, torches) vous attend dans « Objets à récupérer » &8(Mes shops)&7."
+    retours: "&7Ce qui n'était pas l'objet d'un shop vous attend dans « Objets à récupérer » &8(Shops de mon île)&7."
+    accroches: "&7Vos coffres de shop sont maintenant des coffres simples. Ce qui était accroché dessus (cadres, pancartes, torches) vous attend dans « Objets à récupérer » &8(Shops de mon île)&7."
     creation-chestshop: "&7Les shops se font maintenant avec un &6Coffre boutique&7, à obtenir dans &e/shopsjoueurs&7."
     shop-en-reprise: "&7Ce shop devient un &6Coffre boutique&7, réessayez dans un instant."
     raisons:
@@ -84,41 +83,53 @@ info:
       fusionne: "réunie avec l'autre pancarte du même objet"
       entonnoir-detache: "un entonnoir touchait l'autre moitié du coffre"
       autre: "raison inconnue"
-  shop-coupe: "&7Le shop de &e{proprietaire} &7est retiré, tout ce qu'il contenait lui revient."
+  shop-coupe: "&7Le shop de &e{ile} &7est retiré, tout ce qu'il contenait revient au chef de l'île."
   direct-eteint: "&7Messages de vente en direct &cÉTEINTS&7, &e/cstoggle &7pour les rallumer."
   ventes:
+    # L'argent d'une vente va dans la banque de l'île où est le shop (-banque), sinon dans le porte-monnaie.
+    une-banque: "&7Vente de &e{objets} {objet} &7à {client} &8• &a+{prix} SHCoins &7dans la banque de l'île"
+    plusieurs-banque: "&7{n} ventes de &e{objets} {objet} &7à {client} &8• &a+{prix} SHCoins &7dans la banque de l'île"
     une: "&7Vente de &e{objets} {objet} &7à {client} &8• &a+{prix} SHCoins &7(/money)"
     plusieurs: "&7{n} ventes de &e{objets} {objet} &7à {client} &8• &a+{prix} SHCoins &7(/money)"
   rachats:
+    # Payé par la banque de l'île du shop (-banque), sinon par le porte-monnaie de qui l'a posé (shop hors d'une île)
+    un-banque: "&7Rachat de &e{objets} {objet} &7à {client} &8• &c-{prix} SHCoins &7de la banque de l'île"
+    plusieurs-banque: "&7{n} rachats de &e{objets} {objet} &7à {client} &8• &c-{prix} SHCoins &7de la banque de l'île"
     un: "&7Rachat de &e{objets} {objet} &7à {client} &8• &c-{prix} SHCoins"
     plusieurs: "&7{n} rachats de &e{objets} {objet} &7à {client} &8• &c-{prix} SHCoins"
   absence:
+    # Serveur avec des îles : ventes-banque ; sans : ventes.
+    ventes-banque: "&7Pendant votre absence, les shops de votre île ont fait &e{n} &7ventes &8• &a+{prix} SHCoins &7dans la banque de l'île"
+    ventes-banque-un: "&7Pendant votre absence, les shops de votre île ont fait &e1 &7vente &8• &a+{prix} SHCoins &7dans la banque de l'île"
     ventes: "&7Pendant votre absence, vos shops ont fait &e{n} &7ventes &8• &a+{prix} SHCoins &7(/money)"
     ventes-un: "&7Pendant votre absence, vos shops ont fait &e1 &7vente &8• &a+{prix} SHCoins &7(/money)"
+    rachats-banque: "&7Pendant votre absence, les shops de votre île ont racheté &e{n} &7fois &8• &c-{prix} SHCoins &7de la banque de l'île"
     rachats: "&7Pendant votre absence, vos shops ont racheté &e{n} &7fois &8• &c-{prix} SHCoins"
     # Après le résumé : [/commande] devient cliquable (survol : clic-commande)
     detail: "&7Retrouvez le détail dans &e[/ventes]"
   objets-en-attente: "&e{objets} &7objets mis de côté vous attendent, ils arrivent dès que vous faites de la place."
   objets-en-attente-un: "&e1 &7objet mis de côté vous attend, il arrive dès que vous faites de la place."
-  objets-a-recuperer: "&e{objets} &7objets vous attendent dans « Objets à récupérer » &8(/shopsjoueurs, Mes shops)&7."
-  objets-a-recuperer-un: "&e1 &7objet vous attend dans « Objets à récupérer » &8(/shopsjoueurs, Mes shops)&7."
-  visite: "&e{joueur} &7arrive devant votre shop de &a{objet}&7."
+  objets-a-recuperer: "&e{objets} &7objets vous attendent dans « Objets à récupérer » &8(/shopsjoueurs, Shops de mon île)&7."
+  objets-a-recuperer-un: "&e1 &7objet vous attend dans « Objets à récupérer » &8(/shopsjoueurs, Shops de mon île)&7."
+  visite: "&e{joueur} &7arrive devant le shop de &a{objet} &7de votre île."
   coffre-pas-encore-ouvert: "&7Ce Coffre boutique n'est &epas encore ouvert&7."
-  reglage-proprietaire-seul: "&7Seul le &epropriétaire &7règle ce shop."
+  # Un shop est à l'île : le régler demande le droit d'ouvrir ses coffres (CHEST_ACCESS), le retirer celui d'y casser (BREAK).
+  reglage-droit-ile: "&7Régler ce shop demande le droit d'&eouvrir les coffres &7de l'île."
+  retrait-droit-ile: "&7Retirer ce shop demande aussi le droit de &ecasser &7sur l'île."
   # Rachat fermé par la section rachat-interdit de config.yml (au démarrage ou après /shsj reload).
   rachat-coupe: "&7Les shops ne rachètent plus certains objets qui servent à progresser (&eclés, lucky blocks, spawners, redstone, résine&7). Vos shops concernés :"
   rachat-coupe-ligne: " &8• &a{objet} &8(se vend encore)"
   rachat-coupe-ligne-vide: " &8• &a{objet} &8(ne fait plus rien)"
   rachat-coupe-conseil: "&7Un shop qui ne fait plus rien se règle ou se retire dans &e« Mon shop »&7."
   rachat-interdit-reglage: "&7Cet objet ne se rachète plus en shop, choisissez un &eprix de vente&7."
-  fiche-shop: "&7Shop &e{id} &7de &e{proprietaire}&7, niveau &e{niveau}&7, lot de &e{lot}&7, vend &e{vente}&7, rachète &e{rachat}&7, &e{stock} &7en stock &8({identite})&7."
+  fiche-shop: "&7Shop &e{id} &7de &e{ile} &8(posé par {proprietaire})&7, niveau &e{niveau}&7, lot de &e{lot}&7, vend &e{vente}&7, rachète &e{rachat}&7, &e{stock} &7en stock &8({identite})&7."
 
 alerte:
-  rupture: "&7Votre shop de &6{objet} &7est en &crupture de stock&7."
-  plein: "&7La réserve de votre shop de &6{objet} &7est &cpleine&7."
-  sans-argent: "&7Votre shop de &6{objet} &7ne peut plus racheter, il vous manque des &cSHCoins&7."
-  shops-a-voir: "&6{n} &7de vos shops sont en rupture, pleins ou sans SHCoins pour racheter."
-  shops-a-voir-un: "&7Un de vos shops est en rupture, plein ou sans SHCoins pour racheter."
+  rupture: "&7Le shop de &6{objet} &7de votre île est en &crupture de stock&7."
+  plein: "&7La réserve du shop de &6{objet} &7de votre île est &cpleine&7."
+  sans-argent: "&7Le shop de &6{objet} &7de votre île ne peut plus racheter, la &cbanque de l'île &7n'a plus assez de SHCoins."
+  shops-a-voir: "&6{n} &7shops de votre île sont en rupture, pleins ou sans SHCoins pour racheter."
+  shops-a-voir-un: "&7Un shop de votre île est en rupture, plein ou sans SHCoins pour racheter."
   pause-serveur: "&7Les échanges des shops joueurs sont &6en pause&7 quelques instants."
   echanges-coupes: "&7Tous les échanges des shops joueurs sont &6coupés&7. Rouvrez-les avec &e/shshopjoueur resume&7."
 
@@ -143,6 +154,10 @@ erreur:
   limite-rachat-invalide: "&c« {texte} » &7n'est pas un nombre d'objets (exemple : 500, 2k, ou vide pour ne pas limiter)."
   lot-invalide: "&7Le lot va de &c1 &7à &c{max} &7objets pour ce coffre."
   rachat-interdit: "&7Cet objet &cne se rachète pas &7en shop, il sert à progresser."
+  # Un prix de rachat se paie avec la banque de l'île : le fixer ou le monter demande le droit d'en retirer (WITHDRAW_MONEY).
+  rachat-droit: "&7Racheter avec l'argent de l'île demande le droit de &eretirer de la banque &7de l'île."
+  # Poser un shop sur une île demande le droit d'ouvrir ses coffres (CHEST_ACCESS).
+  pose-droit-ile: "&7Poser un shop sur cette île demande le droit d'&eouvrir ses coffres&7."
   rachat-trop-haut: "&7Le prix de rachat (&c{rachat}&7) ne peut pas dépasser le prix de vente (&c{vente}&7)."
   reglages-illisibles: "&7Les réglages gardés dans ce coffre sont &cillisibles&7, choisissez l'objet à nouveau."
   coffre-disparu: "&7Ce Coffre boutique &cn'est plus là &7ou a déjà un shop."
@@ -178,6 +193,8 @@ textes:
     - ""
     - " &8• &7Niveau &f{niveau} {jauge}"
     - " &8• &7Réserve de &f{capacite} &7objets"
+  # Nom d'une île dont le chef n'a pas donné de nom ({chef} : son pseudo)
+  ile-sans-nom: "Île de {chef}"
   coffre-description-reglages:
     - ""
     - "&7Garde les réglages de son shop"
@@ -208,8 +225,8 @@ menus:
       - "&8&l« &7Son nom en français ou en anglais,"
       - "&7son identifiant ou le nom d'un objet SkyHand. &8&l»"
   boutique:
-    titre: "&8Shop de {proprietaire}"
-    infos-nom: "&fShop de {proprietaire}"
+    titre: "&8Shop · {ile}"
+    infos-nom: "&fShop · {ile}"
     # Tout s'échange à l'unité : prix d'un objet, le client choisit sa quantité
     infos-vend: "&7Vend &f{objet} &7à &a{prix} SHC &7l'unité"
     infos-rachete: "&7Rachète &f{objet} &7à &b{prix} SHC &7l'unité"
@@ -276,10 +293,10 @@ menus:
       - "&8&l« &7Un objet par son nom, en français"
       - "&7ou en anglais, même mal écrit. &8&l»"
     coffre-nom: "&6Obtenir un Coffre boutique"
-    mes-shops-nom: "&eMes shops"
+    mes-shops-nom: "&eShops de mon île"
     mes-shops-description:
       - ""
-      - "&8&l« &7Vos shops, votre historique,"
+      - "&8&l« &7Les shops de votre île, leur historique,"
       - "&7vos objets à récupérer"
       - "&7et vos messages. &8&l»"
     retour-nom: "&7Retour"
@@ -304,7 +321,7 @@ menus:
     rien-trouve: "&7Aucun objet ne correspond à cette recherche."
   objet:
     titre: "&8Les shops de cet objet"
-    shop-nom: "&fShop de {proprietaire}"
+    shop-nom: "&fShop · {ile}"
     shop-vend: "&7Vend à &a{prix} SHC &7l'unité"
     shop-rachete: "&7Rachète à &b{prix} SHC &7l'unité"
     shop-rupture: "&cRupture de stock"
@@ -338,11 +355,12 @@ menus:
       - ""
       - "&7&o(( &e&oCliquez un shop pour y aller &7&o))"
     aucun: "&7Aucun shop sur l'île de {chef}."
-    shop-de: "&8Shop de {proprietaire}"
+    shop-de: "&8Posé par {proprietaire}"
+  # Les shops de l'île du joueur (il gère ses coffres) : /shopsjoueurs, Shops de mon île
   mes-shops:
-    titre: "&8Mes shops"
+    titre: "&8Shops de mon île"
     # Fiche au milieu de la ligne de vitre
-    aide-nom: "&eVos shops"
+    aide-nom: "&eLes shops de votre île"
     aide-description:
       - ""
       - "&8&l« &7Du plus ancien au plus récent. &8&l»"
@@ -350,12 +368,12 @@ menus:
       - " &8• &eCliquez un shop &7pour y aller"
       - " &8• &7Devant lui, &eclic droit &7ouvre sa réserve"
       - "   &7et &eaccroupi + clic droit &7ses réglages"
-    titre-messages: "&8Messages de vos shops"
-    retour-messages: "&7Retour à mes shops"
+    titre-messages: "&8Messages des shops"
+    retour-messages: "&7Retour aux shops de mon île"
     shop-visites: "&f{semaine} &7visites par Shops joueurs cette semaine &8({total} en tout)"
     shop-visites-un: "&f1 &7visite par Shops joueurs cette semaine &8({total} en tout)"
     shop-visites-aucune: "&8Pas encore de visite par Shops joueurs"
-    messages-nom: "&eMessages de vos shops"
+    messages-nom: "&eMessages des shops"
     messages-description:
       - ""
       - "&8&l« &7Ventes en direct, alertes de stock,"
@@ -366,7 +384,7 @@ menus:
     visites-active-description:
       - ""
       - "&8&l« &7Un message quand un joueur arrive"
-      - "&7devant un de vos shops par Shops joueurs. &8&l»"
+      - "&7devant un shop de votre île par Shops joueurs. &8&l»"
       - ""
       - "&7&o(( &e&oCliquez pour les éteindre &7&o))"
     visites-eteint-nom: "&cVisites ÉTEINTES"
@@ -386,8 +404,8 @@ menus:
     historique-nom: "&eHistorique"
     historique-description:
       - ""
-      - "&8&l« &7Les ventes et les rachats de"
-      - "&7vos shops, et leur bilan. &8&l»"
+      - "&8&l« &7Les ventes et les rachats des"
+      - "&7shops de votre île, et leur bilan. &8&l»"
       - ""
       - "&7Ou tapez &e/ventes"
       - ""
@@ -395,7 +413,7 @@ menus:
     retours-nom: "&6Objets à récupérer"
     retours-description:
       - ""
-      - "&8&l« &7Ce que vos shops vous rendent :"
+      - "&8&l« &7Ce que les shops vous rendent :"
       - "&7ce qui n'avait pas la place, et ce que"
       - "&7la reprise de vos anciens shops a gardé. &8&l»"
       - ""
@@ -404,7 +422,7 @@ menus:
     direct-active-nom: "&aVentes en direct ACTIVÉES"
     direct-active-description:
       - ""
-      - "&8&l« &7Chaque vente de vos shops"
+      - "&8&l« &7Chaque vente des shops de votre île"
       - "&7s'affiche dans le chat. &8&l»"
       - ""
       - "&7&o(( &e&oCliquez pour les éteindre &7&o))"
@@ -428,7 +446,7 @@ menus:
     resume-active-nom: "&aRésumé à la connexion ACTIVÉ"
     resume-active-description:
       - ""
-      - "&8&l« &7Ce que vos shops ont fait"
+      - "&8&l« &7Ce que les shops de votre île ont fait"
       - "&7pendant votre absence. &8&l»"
       - ""
       - "&7&o(( &e&oCliquez pour l'éteindre &7&o))"
@@ -438,17 +456,17 @@ menus:
       - "&7&o(( &e&oCliquez pour l'activer &7&o))"
   # Historique des shops (/ventes) : une ligne par suite d'échanges avec le même client, montrée avec l'objet.
   historique:
-    titre: "&8Historique de mes shops"
+    titre: "&8Historique des shops de l'île"
     vide: "&7Aucun échange pour l'instant"
     vide-ventes: "&7Aucune vente pour l'instant"
     vide-rachats: "&7Aucun rachat pour l'instant"
     vide-description:
       - ""
       - "&8&l« &7Ce que les clients achètent et"
-      - "&7vendent à vos shops s'affiche ici. &8&l»"
+      - "&7vendent aux shops de votre île s'affiche ici. &8&l»"
     # {client}, {objets} (nombre), {objet} (nom de l'objet avec ses couleurs)
     vente-nom: "&a{client} &7a acheté &f{objets} {objet}"
-    rachat-nom: "&b{client} &7vous a vendu &f{objets} {objet}"
+    rachat-nom: "&b{client} &7a vendu &f{objets} {objet}"
     gain: " &8• &7Gain &a+{prix} SHCoins"
     cout: " &8• &7Coût &c-{prix} SHCoins"
     # Seulement quand plusieurs objets sont passés
@@ -472,7 +490,7 @@ menus:
       tout: "Tout afficher"
       ventes: "Ventes seulement"
       rachats: "Rachats seulement"
-    bilan-nom: "&6Bilan de vos shops"
+    bilan-nom: "&6Bilan des shops de l'île"
     bilan-ventes: "&7Ventes"
     bilan-rachats: "&7Rachats"
     bilan-gain: " &8• &7{periode} &a+{prix} SHCoins"
@@ -544,7 +562,7 @@ menus:
     infos-nom: "&f{objet}"
     infos-reserve: "&7Réserve : &f{stock} &7/ &f{capacite} &7objets"
     infos-niveau: "&7Niveau &f{romain} {jauge}"
-    lecture-seule: "&8Seul le propriétaire change ces réglages"
+    lecture-seule: "&8Seuls les gérants de l'île changent ces réglages"
     prix-nom: "&eChanger les prix"
     prix-description:
       - ""
@@ -774,10 +792,10 @@ raisons:
   rupture: "&cRupture de stock"
   plein: "&cLe stock de ce shop est plein"
   argent-client: "&cIl vous manque des SHCoins"
-  argent-proprietaire: "&cLe propriétaire n'a plus de quoi racheter"
+  argent-proprietaire: "&cLa banque de l'île n'a plus de quoi racheter"
   inventaire-plein: "&cVotre inventaire est plein"
   objets-manquants: "&cPas assez de {objet} sur vous"
-  propre-shop: "&cC'est votre shop"
+  propre-shop: "&cC'est un shop de votre île"
   economie-absente: "&cÉchanges indisponibles pour le moment"
   quantite-invalide: "&cQuantité invalide"
   shop-ferme: "&cCe shop vient de fermer"
@@ -792,7 +810,7 @@ sous-titres:
 # Casse d'un shop refusée, sous le viseur.
 protections:
   vider-d-abord: "&cVidez le stock, ou fermez le shop dans « Mon shop »"
-  pas-a-vous: "&cCe shop appartient à {proprietaire}"
+  pas-a-vous: "&cCe shop appartient à {ile}"
 
 # Étiquette d'un shop (collée sur le coffre). Le prix suit le mot, la visée ajoute ses lignes au-dessus.
 etiquettes:
@@ -803,19 +821,19 @@ etiquettes:
   plein: "&6Plein"
   sans-argent: "&6Plus de SHCoins"
   pause: "&7En pause"
-  # Le propriétaire a fixé une limite de rachat et elle est atteinte
+  # Les gérants de l'île ont fixé une limite de rachat et elle est atteinte
   limite: "&6Rachat terminé"
   unitaire: "&7{unitaire} SHC l'unité"
   # Visée d'un client : le stock seulement si le shop vend, ce qu'il rachète encore s'il rachète
   visee-client:
-    titre: "&fShop de {proprietaire}"
+    titre: "&fShop · {ile}"
     stock: "&7En stock &f{stock}"
     rachats: "&7Rachète encore &f{rachats}"
     rachats-limite: "&7Rachète encore &f{rachats}"
     # Ce qui arrête le rachat à ce nombre ({cause}, à mettre dans « rachats » pour le montrer aux clients)
     causes:
       place: "place dans la réserve"
-      argent: "SHCoins du propriétaire"
+      argent: "SHCoins de la banque de l'île"
     # Lignes du bas, debout ({direct} : le texte de « direct » qui va avec ce que fait le shop)
     aide:
       - "&eClic droit &7menu"
@@ -829,17 +847,17 @@ etiquettes:
     accroupi:
       achat: "&eClic droit &7acheter &f{lot}"
       vente: "&eClic gauche &7vendre &f{lot}"
-  # Visée de qui gère le shop : son propriétaire, ou un membre de l'île qui a le droit d'ouvrir les coffres
+  # Visée de qui gère le shop : un membre de son île qui a le droit d'en ouvrir les coffres
   visee-gerant:
-    titre: "&6Votre shop"
-    titre-membre: "&6Shop de {proprietaire} &8(gérant)"
+    titre: "&6Shop de votre île"
+    titre-membre: "&6Shop · {ile} &8(gérant)"
     stock: "&7Stock &f{stock}&8/&f{capacite}"
     rachats: "&7Rachète encore &f{rachats} &8({cause})"
     rachats-limite: "&7Rachète encore &f{rachats} &8(limite {limite})"
-    # Ce qui arrête le rachat à ce nombre : la place qui reste dans la réserve, ou les SHCoins du propriétaire
+    # Ce qui arrête le rachat à ce nombre : la place qui reste dans la réserve, ou les SHCoins de la banque de l'île
     causes:
       place: "place dans la réserve"
-      argent: "vos SHCoins"
+      argent: "banque de l'île"
     aide:
       - "&eClic droit &7stock"
       - "&eAccroupi &7réglages"

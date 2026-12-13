@@ -161,7 +161,7 @@ public final class Teleportation {
                 }));
     }
 
-    /** Arrivé devant le shop (et toujours là) : son menu, ou « Mon shop » pour son propriétaire. */
+    /** Arrivé devant le shop (et toujours là) : son menu, ou « Mon shop » pour un gérant de son île. */
     private void arrivee(Player joueur, Shop shop, Location arrivee) {
         if (!joueur.isOnline() || shop.retire() || !joueur.getWorld().equals(arrivee.getWorld())
                 || joueur.getLocation().distanceSquared(arrivee) > 9 || !joueur.hasPermission(org.Cry_Legende.sHShopJoueur.Permissions.USE)) {
@@ -169,7 +169,7 @@ public final class Teleportation {
         }
         this.plugin.settings().sonNavigation().jouer(joueur);
         this.plugin.visites().arrivee(joueur, shop);
-        if (joueur.getUniqueId().equals(shop.proprietaire())) {
+        if (this.plugin.acces().gerant(joueur, shop)) {
             Block bloc = arrivee.getWorld().getBlockAt(shop.bloc().x(), shop.bloc().y(), shop.bloc().z());
             new org.Cry_Legende.sHShopJoueur.menus.MenuMonShop(this.plugin, joueur, shop, bloc).ouvrir(joueur);
         } else {

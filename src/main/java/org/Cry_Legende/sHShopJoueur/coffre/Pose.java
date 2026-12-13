@@ -57,6 +57,14 @@ public final class Pose implements Listener {
             this.plugin.messages().envoyer(joueur, "erreur.permission");
             return;
         }
+        // un shop appartient à l'île où il est posé : seul qui gère ses coffres (CHEST_ACCESS) en pose un
+        if (!this.plugin.acces().peutSurIle(joueur, this.plugin.limiteShops().ileDuBloc(CleBloc.de(bloc)),
+                org.Cry_Legende.sHShopJoueur.ile.AccesIle.Droit.GERER)) {
+            evenement.setCancelled(true);
+            this.plugin.settings().sonRefus().jouer(joueur);
+            this.plugin.messages().envoyer(joueur, "erreur.pose-droit-ile");
+            return;
+        }
         // limite de shops de l'île : seule la pose d'un shop de plus est refusée (pas un shop ramassé reposé sur son île),
         // le joueur garde son Coffre boutique
         Optional<LimiteShops.Depassement> depasse = this.plugin.limiteShops().depassement(joueur, bloc.getLocation(), evenement.getItemInHand());

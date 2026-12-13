@@ -9,17 +9,24 @@
 # directement en étant accroupi (clic droit pour en acheter un, clic gauche pour en vendre un). La liste
 # « Shops joueurs » réunit toutes les offres. Un Coffre boutique se vend aussi en shop, comme un objet.
 #
+# Un shop appartient à l'île où il est posé, pas à un joueur. Son argent est celui de la banque de l'île : une vente y
+# est versée, un rachat y est pris (refusé si la banque n'a pas de quoi payer). Ses droits sont les privilèges de l'île
+# (SuperiorSkyblock2, réglés par le chef dans /is permissions) : le gérer (réserve, prix, pause, objet, étiquette)
+# demande le droit d'ouvrir les coffres (CHEST_ACCESS), le poser aussi, le retirer demande en plus le droit de casser
+# (BREAK), fixer ou monter un prix de rachat demande en plus le droit de retirer de la banque (WITHDRAW_MONEY). Le chef a
+# tout. Les membres et coops de l'île n'échangent pas avec ses shops. Ventes en direct, alertes et résumé à la connexion
+# vont aux membres qui ont CHEST_ACCESS ; /ventes et « Shops de mon île » montrent les shops de leur île.
+#
 # Commandes joueur :
 #   /shopsjoueurs (alias /shopjoueur, /sj, /shopj, /marche)   Liste des shops des joueurs.
-#   /ventes (alias /csn)                                       Historique et bilan de vos shops.
+#   /ventes (alias /csn)                                       Historique et bilan des shops de votre île.
 #   /iteminfo                                                  Fiche de l'objet en main et offres des shops.
 #   /cstoggle                                                  Active ou éteint les messages de vente en direct.
 #
 # Administration (/shshopjoueur, alias /shsj, utilisable depuis la console) :
-#   info                    Fiche du shop visé (propriétaire, objet, stock, réglages).
-#   history <joueur>        Derniers échanges d'un joueur.
-#   close                   Ferme le shop visé ; son stock attend le propriétaire dans « Mes shops ».
-#   transfer <joueur>       Donne le shop visé à un autre joueur.
+#   info                    Fiche du shop visé (île, qui l'a posé, objet, stock, réglages).
+#   history <joueur>        Derniers échanges des shops de l'île d'un joueur.
+#   close                   Ferme le shop visé ; son stock attend le chef de l'île dans « Shops de mon île ».
 #   pause | resume          Coupe ou rouvre tous les échanges du serveur, d'un coup.
 #   migration               État de la conversion des anciens shops ChestShop.
 #   reload                  Recharge config.yml, messages.yml, objets.yml, categories.yml, recherche.yml, menus/*.yml et assets/*.yml.
@@ -30,7 +37,7 @@
 # Permissions :
 #   shshopjoueur.use            Acheter, vendre, ouvrir la liste des shops (tout le monde).
 #   shshopjoueur.create         Poser un Coffre boutique (tout le monde).
-#   shshopjoueur.bypass         Ouvrir, régler et retirer n'importe quel shop (staff).
+#   shshopjoueur.bypass         Ouvrir, régler et retirer n'importe quel shop, sans les droits de l'île (staff).
 #   shshopjoueur.bypass.limite  Poser des Coffres boutique au-delà de la limite de shops de l'île (staff, contenue dans
 #                               shshopjoueur.bypass).
 #   shshopjoueur.admin          Toutes les sous-commandes d'administration, une par permission
@@ -63,8 +70,8 @@ rachat-interdit:
   #   - une famille entière de objets.yml : "cles", "lucky-blocks"
   #   - une identité exacte : "bons|minecraft:ender_chest|mysteryspawner1"
   #   - un début suivi de * : "bons|minecraft:ender_chest|*"
-  # Au démarrage et à chaque /shsj reload, un shop qui rachète un de ces objets arrête de le racheter tout seul et son
-  # propriétaire est prévenu (tout de suite s'il est là, sinon à sa prochaine connexion).
+  # Au démarrage et à chaque /shsj reload, un shop qui rachète un de ces objets arrête de le racheter tout seul et les
+  # gérants de son île sont prévenus (tout de suite s'ils sont là, sinon à leur prochaine connexion).
   objets:
     - "cles"
     - "lucky-blocks"

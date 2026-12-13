@@ -86,12 +86,16 @@ public final class DepotStats {
         return new Activite(stats, achatsSemaine);
     }
 
-    /** Les derniers échanges des shops d'un propriétaire, du plus récent au plus ancien. */
-    public List<Echange> historique(UUID proprietaire, Map<UUID, String> noms, int limite) throws SQLException {
+    /**
+     * Les derniers échanges des shops d'une île (ou, « ile » null, des shops qu'un joueur a posés hors d'une île), du plus
+     * récent au plus ancien.
+     */
+    public List<Echange> historique(UUID ile, UUID proprietaire, Map<UUID, String> noms, int limite) throws SQLException {
         List<Echange> lignes = new ArrayList<>();
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT ts, client, sens, objets, prix, nom, "
-                + "shop_id, identite FROM " + this.base.table("echanges") + " WHERE proprietaire = ? ORDER BY ts DESC LIMIT ?")) {
-            s.setString(1, proprietaire.toString());
+                + "shop_id, identite FROM " + this.base.table("echanges") + " WHERE " + (ile != null ? "ile" : "proprietaire")
+                + " = ? ORDER BY ts DESC LIMIT ?")) {
+            s.setString(1, (ile != null ? ile : proprietaire).toString());
             s.setInt(2, limite);
             try (ResultSet r = s.executeQuery()) {
                 while (r.next()) {
@@ -111,21 +115,21 @@ public final class DepotStats {
     }
 
     /**
-     * Ventes et rachats des shops d'un propriétaire depuis « jour » (minuit), « semaine » et « mois » (instants en
-     * millisecondes, du plus récent au plus ancien), en une lecture.
+     * Ventes et rachats des shops d'une île (ou, « ile » null, des shops qu'un joueur a posés hors d'une île) depuis « jour »
+     * (minuit), « semaine » et « mois » (instants en millisecondes, du plus récent au plus ancien), en une lecture.
      */
-    public Bilan bilan(UUID proprietaire, long jour, long semaine, long mois) throws SQLException {
+    public Bilan bilan(UUID ile, UUID proprietaire, long jour, long semaine, long mois) throws SQLException {
         Periode[] periodes = {Periode.VIDE, Periode.VIDE, Periode.VIDE};
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT sens, "
                 + "SUM(ts >= ?), SUM(CASE WHEN ts >= ? THEN prix ELSE 0 END), "
                 + "SUM(ts >= ?), SUM(CASE WHEN ts >= ? THEN prix ELSE 0 END), "
                 + "COUNT(*), SUM(prix) FROM " + this.base.table("echanges")
-                + " WHERE proprietaire = ? AND ts >= ? GROUP BY sens")) {
+                + " WHERE " + (ile != null ? "ile" : "proprietaire") + " = ? AND ts >= ? GROUP BY sens")) {
             s.setTimestamp(1, new Timestamp(jour));
             s.setTimestamp(2, new Timestamp(jour));
             s.setTimestamp(3, new Timestamp(semaine));
             s.setTimestamp(4, new Timestamp(semaine));
-            s.setString(5, proprietaire.toString());
+            s.setString(5, (ile != null ? ile : proprietaire).toString());
             s.setTimestamp(6, new Timestamp(mois));
             try (ResultSet r = s.executeQuery()) {
                 while (r.next()) {

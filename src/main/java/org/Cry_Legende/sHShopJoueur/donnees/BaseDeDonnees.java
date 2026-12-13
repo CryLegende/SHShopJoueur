@@ -76,7 +76,14 @@ public final class BaseDeDonnees implements AutoCloseable {
                 "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS empreinte2 CHAR(40) NULL AFTER empreinte",
                 "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS objets_accroches INT NOT NULL DEFAULT 0 AFTER objets_retour",
                 "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS accroches_traces MEDIUMTEXT NULL AFTER objets_accroches",
-                "ALTER TABLE " + p + "reglages ADD COLUMN IF NOT EXISTS notifs_visites TINYINT NOT NULL DEFAULT 1 AFTER resume_connexion");
+                "ALTER TABLE " + p + "reglages ADD COLUMN IF NOT EXISTS notifs_visites TINYINT NOT NULL DEFAULT 1 AFTER resume_connexion",
+                // un shop appartient à l'île où il est posé ; ses échanges la gardent
+                "ALTER TABLE " + p + "shops ADD COLUMN IF NOT EXISTS ile CHAR(36) NULL AFTER proprietaire",
+                "ALTER TABLE " + p + "shops ADD INDEX IF NOT EXISTS ile (ile)",
+                "ALTER TABLE " + p + "echanges ADD COLUMN IF NOT EXISTS ile CHAR(36) NULL AFTER proprietaire",
+                "ALTER TABLE " + p + "echanges ADD INDEX IF NOT EXISTS ile_ts (ile, ts)",
+                // résumé de l'absence, par joueur : les échanges des shops de son île depuis ce moment
+                "ALTER TABLE " + p + "reglages ADD COLUMN IF NOT EXISTS resume_depuis DATETIME(3) NULL AFTER derniere_connexion");
     }
 
     /** Les tables du plugin, préfixe compris. */

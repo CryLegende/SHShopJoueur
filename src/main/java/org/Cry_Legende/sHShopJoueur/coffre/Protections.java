@@ -60,24 +60,20 @@ public final class Protections implements Listener {
         evenement.setCancelled(true);
         Shop shop = trouve.get();
         Player joueur = evenement.getPlayer();
-        Location lieu = bloc.getLocation();
-        boolean proprietaireOuStaff = joueur.getUniqueId().equals(shop.proprietaire()) || joueur.hasPermission(Permissions.BYPASS);
-        boolean chef = !proprietaireOuStaff && this.acces.chefPeutRetirer(joueur, shop, lieu);
         this.plugin.surLeFilDuServeur(() -> {
             if (shop.retire() || shop.enFermeture()) {
                 return;
             }
+            // retirer un shop : gérer les coffres de l'île et pouvoir y casser (le chef a tout, le staff aussi)
+            boolean peutRetirer = this.acces.peut(joueur, shop, AccesIle.Droit.RETIRER);
             boolean vide = this.plugin.stocks().stock(shop).vide();
-            switch (Casse.decider(proprietaireOuStaff, vide, chef)) {
+            switch (Casse.decider(peutRetirer, vide)) {
                 case FERMER -> this.plugin.fermeture().fermer(joueur, shop, "casse");
-                case RETIRER_POUR_LE_PROPRIETAIRE -> {
-                    this.plugin.fermeture().fermer(null, shop, "chef-ile");
-                    this.plugin.messages().envoyer(joueur, "succes.shop-retire-chef",
-                            Map.of("proprietaire", this.plugin.noms().nom(shop.proprietaire())));
-                }
                 case VIDER_D_ABORD -> refuser(joueur, "protections.vider-d-abord", Map.of());
-                case REFUS -> refuser(joueur, "protections.pas-a-vous",
-                        Map.of("proprietaire", this.plugin.noms().nom(shop.proprietaire())));
+                case REFUS -> {
+                    String nom = this.plugin.nomDuShop(shop);
+                    refuser(joueur, "protections.pas-a-vous", Map.of("ile", nom, "proprietaire", nom));
+                }
             }
         });
     }

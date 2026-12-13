@@ -49,7 +49,7 @@ public final class MenuMesShops extends Menu {
         vider();
         Messages m = this.plugin.messages();
         poserCadreDeListe(this.config);
-        List<Shop> shops = new ArrayList<>(this.plugin.registre().deProprietaire(this.joueur.getUniqueId()));
+        List<Shop> shops = new ArrayList<>(this.plugin.shopsGeres(this.joueur));
         shops.sort(Comparator.comparingLong(Shop::creeLe));
         int pages = Math.max(1, (shops.size() + PAR_PAGE - 1) / PAR_PAGE);
         this.page = Math.min(this.page, pages - 1);

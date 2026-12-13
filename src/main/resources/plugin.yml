@@ -4,7 +4,7 @@ main: org.Cry_Legende.sHShopJoueur.SHShopJoueur
 api-version: '1.21'
 author: Cry_Legende
 description: "Shops joueurs : Coffre boutique, stock par niveau, étiquette sur le coffre, annuaire « Shops joueurs »."
-# Vault : argent des échanges ; SuperiorSkyblock2 : droits d'île ; PlaceholderAPI : placeholders ;
+# Vault : argent des clients ; SuperiorSkyblock2 : île de chaque shop, ses droits et sa banque ; PlaceholderAPI : placeholders ;
 # SHShop : prix de référence du /shop, et ses bâtons de vente vendent la réserve d'un shop ; ChestShop : lecture des
 # anciens shops pendant la conversion ; AdvancedChests : reconnaître les coffres améliorés ; SHWorldEditJoueur : /cut
 # sur un Coffre boutique.
@@ -17,7 +17,7 @@ libraries:
 commands:
   shshopjoueur:
     description: Administration de SHShopJoueur.
-    usage: /<command> <info|history|close|transfer|pause|resume|migration|reload|give>
+    usage: /<command> <info|history|close|pause|resume|migration|reload|give>
     aliases: [shsj]
   shopsjoueurs:
     description: Ouvre la liste des shops des joueurs, ou les shops de l'île d'un joueur.
@@ -27,7 +27,7 @@ commands:
     description: Fiche de l'objet en main et offres des shops joueurs.
     usage: /<command>
   ventes:
-    description: Historique de vos shops joueurs (ventes, rachats et bilan).
+    description: Historique des shops de votre île (ventes, rachats et bilan).
     usage: /<command>
     aliases: [csn]
   cstoggle:
@@ -42,7 +42,7 @@ permissions:
     description: Poser un Coffre boutique et ouvrir un shop.
     default: true
   shshopjoueur.bypass:
-    description: Ouvrir, régler et retirer n'importe quel shop, malgré les droits d'île.
+    description: Ouvrir, régler et retirer n'importe quel shop, sans les droits de l'île.
     default: op
     children:
       shshopjoueur.bypass.limite: true
@@ -56,7 +56,6 @@ permissions:
       shshopjoueur.admin.info: true
       shshopjoueur.admin.history: true
       shshopjoueur.admin.close: true
-      shshopjoueur.admin.transfer: true
       shshopjoueur.admin.pause: true
       shshopjoueur.admin.resume: true
       shshopjoueur.admin.migration: true
@@ -66,13 +65,10 @@ permissions:
     description: /shshopjoueur info, fiche du shop visé.
     default: op
   shshopjoueur.admin.history:
-    description: /shshopjoueur history <joueur>, échanges d'un joueur.
+    description: /shshopjoueur history <joueur>, échanges des shops de l'île d'un joueur.
     default: op
   shshopjoueur.admin.close:
-    description: /shshopjoueur close, ferme le shop visé (stock rendu au propriétaire).
-    default: op
-  shshopjoueur.admin.transfer:
-    description: /shshopjoueur transfer <joueur>, donne le shop visé à un autre joueur.
+    description: /shshopjoueur close, ferme le shop visé (stock rendu au chef de l'île).
     default: op
   shshopjoueur.admin.pause:
     description: /shshopjoueur pause, coupe tous les échanges du serveur.

@@ -96,7 +96,6 @@ public final class MenuIle extends Menu {
 
     private ItemStack icone(Shop shop, Messages m) {
         List<Component> description = new ArrayList<>(MenuObjet.lignesDuShop(this.plugin, shop));
-        description.add(m.texte("menus.ile.shop-de", Map.of("proprietaire", this.plugin.noms().nom(shop.proprietaire()))));
         description.add(Component.empty());
         description.add(m.texte("menus.objet.shop-clic", Map.of()));
         ItemStack modele = ServiceEchanges.modele(shop);

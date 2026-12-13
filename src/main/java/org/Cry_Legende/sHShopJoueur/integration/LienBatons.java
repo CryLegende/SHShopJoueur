@@ -62,7 +62,7 @@ public final class LienBatons implements ConteneurVente, BatonsDeVente {
     @Override
     public boolean peutVendre(Player joueur, Block bloc) {
         Shop shop = shop(bloc).orElse(null);
-        return shop != null && this.plugin.acces().peutOuvrirLeStock(joueur, shop, bloc.getLocation());
+        return shop != null && this.plugin.acces().gere(joueur, shop);
     }
 
     @Override

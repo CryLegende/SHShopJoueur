@@ -37,7 +37,6 @@ public final class CommandeAdmin implements TabExecutor {
         this.sousCommandes.put("give", this::give);
         this.sousCommandes.put("migration", this::migration);
         this.sousCommandes.put("close", this::close);
-        this.sousCommandes.put("transfer", this::transfer);
         this.sousCommandes.put("history", this::history);
     }
 
@@ -68,8 +67,7 @@ public final class CommandeAdmin implements TabExecutor {
         if (args.length == 1) {
             return permises(expediteur).stream().filter(s -> s.startsWith(args[0].toLowerCase())).toList();
         }
-        if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("transfer")
-                || args[0].equalsIgnoreCase("history"))) {
+        if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("history"))) {
             return null;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("migration")) {
@@ -112,40 +110,19 @@ public final class CommandeAdmin implements TabExecutor {
         return cible;
     }
 
-    /** Ferme le shop visé ; son stock et son Coffre boutique reviennent à son propriétaire. */
+    /** Ferme le shop visé ; son stock et son Coffre boutique reviennent au chef de son île. */
     private void close(CommandSender expediteur, String[] args) {
         Shop shop = vise(expediteur);
         if (shop == null) {
             return;
         }
         String nom = this.plugin.nomObjet(shop);
-        String proprietaire = this.plugin.noms().nom(shop.proprietaire());
+        String ile = this.plugin.nomDuShop(shop);
         this.plugin.fermeture().fermer(null, shop, "staff");
-        this.plugin.messages().envoyer(expediteur, "succes.shop-ferme-staff", Map.of("objet", nom, "proprietaire", proprietaire));
+        this.plugin.messages().envoyer(expediteur, "succes.shop-ferme-staff", Map.of("objet", nom, "ile", ile, "proprietaire", ile));
     }
 
-    /** Donne le shop visé à un autre joueur (stock et réglages compris). */
-    private void transfer(CommandSender expediteur, String[] args) {
-        if (args.length < 2) {
-            this.plugin.messages().envoyer(expediteur, "info.usage", Map.of("usage", "/shshopjoueur transfer <joueur>"));
-            return;
-        }
-        Shop shop = vise(expediteur);
-        org.bukkit.OfflinePlayer cible = shop == null ? null : joueur(expediteur, args[1]);
-        if (cible == null) {
-            return;
-        }
-        String ancien = this.plugin.noms().nom(shop.proprietaire());
-        if (cible.getName() != null && !this.plugin.noms().connu(cible.getUniqueId())) {
-            this.plugin.noms().vu(cible.getUniqueId(), cible.getName());
-        }
-        this.plugin.registre().changerProprietaire(shop, cible.getUniqueId());
-        this.plugin.etiquettes().redessiner(shop);
-        this.plugin.messages().envoyer(expediteur, "succes.shop-transfere", Map.of("objet", this.plugin.nomObjet(shop),
-                "ancien", ancien, "joueur", cible.getName() == null ? args[1] : cible.getName()));
-    }
-
-    /** L'historique des shops d'un joueur, en menu. */
+    /** L'historique des shops de l'île d'un joueur, en menu. */
     private void history(CommandSender expediteur, String[] args) {
         if (!(expediteur instanceof Player joueur)) {
             this.plugin.messages().envoyer(expediteur, "erreur.console");
@@ -174,15 +151,16 @@ public final class CommandeAdmin implements TabExecutor {
         }
         Shop s = shop.get();
         synchronized (s) {
-            this.plugin.messages().envoyer(joueur, "info.fiche-shop", Map.of(
-                    "id", String.valueOf(s.id()),
-                    "proprietaire", this.plugin.noms().nom(s.proprietaire()),
-                    "niveau", Niveaux.romain(s.niveau()),
-                    "lot", String.valueOf(s.lot()),
-                    "vente", s.vend() ? Prix.ecrire(s.prixVente()) : "-",
-                    "rachat", s.rachete() ? Prix.ecrire(s.prixRachat()) : "-",
-                    "stock", String.valueOf(this.plugin.stocks().stock(s).compter(s.identite())),
-                    "identite", s.identite()));
+            this.plugin.messages().envoyer(joueur, "info.fiche-shop", Map.ofEntries(
+                    Map.entry("id", String.valueOf(s.id())),
+                    Map.entry("ile", this.plugin.nomDuShop(s)),
+                    Map.entry("proprietaire", this.plugin.noms().nom(s.proprietaire())),
+                    Map.entry("niveau", Niveaux.romain(s.niveau())),
+                    Map.entry("lot", String.valueOf(s.lot())),
+                    Map.entry("vente", s.vend() ? Prix.ecrire(s.prixVente()) : "-"),
+                    Map.entry("rachat", s.rachete() ? Prix.ecrire(s.prixRachat()) : "-"),
+                    Map.entry("stock", String.valueOf(this.plugin.stocks().stock(s).compter(s.identite()))),
+                    Map.entry("identite", s.identite())));
         }
     }
 

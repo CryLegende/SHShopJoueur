@@ -4,28 +4,22 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Qui peut casser un shop (plan de la phase 2, tâche 6). */
+/** Casser un shop : seul qui peut le retirer (gérant de l'île avec le droit de casser, ou staff), et seulement vide. */
 class CasseTest {
 
     @Test
-    void leProprietaireCasseUnShopVide() {
-        assertEquals(Casse.Issue.FERMER, Casse.decider(true, true, false));
+    void videEtPermisLeShopSeFerme() {
+        assertEquals(Casse.Issue.FERMER, Casse.decider(true, true));
     }
 
     @Test
-    void leProprietaireDoitDAbordViderLeStock() {
-        assertEquals(Casse.Issue.VIDER_D_ABORD, Casse.decider(true, false, false));
+    void pleinIlFautLeViderDAbord() {
+        assertEquals(Casse.Issue.VIDER_D_ABORD, Casse.decider(true, false));
     }
 
     @Test
-    void leChefDIleRetireLeShopDUnAncienMembre() {
-        assertEquals(Casse.Issue.RETIRER_POUR_LE_PROPRIETAIRE, Casse.decider(false, false, true));
-        assertEquals(Casse.Issue.RETIRER_POUR_LE_PROPRIETAIRE, Casse.decider(false, true, true));
-    }
-
-    @Test
-    void personneDAutre() {
-        assertEquals(Casse.Issue.REFUS, Casse.decider(false, true, false));
-        assertEquals(Casse.Issue.REFUS, Casse.decider(false, false, false));
+    void sansLeDroitDeRetirerRefus() {
+        assertEquals(Casse.Issue.REFUS, Casse.decider(false, true));
+        assertEquals(Casse.Issue.REFUS, Casse.decider(false, false));
     }
 }

@@ -33,7 +33,7 @@ public final class MenuBoutique extends Menu {
 
     public MenuBoutique(SHShopJoueur plugin, Player client, Shop shop) {
         super(plugin.configBoutique().lignes(), plugin.messages().texte("menus.boutique.titre",
-                Map.of("proprietaire", plugin.noms().nom(shop.proprietaire()))));
+                Map.of("ile", plugin.nomDuShop(shop), "proprietaire", plugin.nomDuShop(shop))));
         this.plugin = plugin;
         this.client = client;
         this.shop = shop;
@@ -75,7 +75,7 @@ public final class MenuBoutique extends Menu {
     /** Ce qui passerait pour « objets » objets demandés, avec les limites du moment (null : refus général). */
     private CalculEchange.Decision decision(boolean achat, int objets, ServiceEchanges.Entrees e) {
         return achat ? CalculEchange.achatObjets(this.shop, objets, e.stock(), e.placeClient(), e.soldeClient())
-                : CalculEchange.venteObjets(this.shop, objets, e.objetsClient(), e.placeShop(), e.soldeProprietaire());
+                : CalculEchange.venteObjets(this.shop, objets, e.objetsClient(), e.placeShop(), e.soldeShop());
     }
 
     private void cote(ConfigBoutique config, ConfigBoutique.Cote cote, boolean achat, boolean ouvert, CalculEchange.Raison refus,
@@ -205,7 +205,7 @@ public final class MenuBoutique extends Menu {
         ServiceEchanges.Resultat r = achat ? this.plugin.echanges().acheter(this.client, this.shop, objets, vu)
                 : this.plugin.echanges().vendre(this.client, this.shop, objets, vu);
         Retours.annoncer(this.client, this.shop, achat, r, nomObjet, false, this.plugin.messages(), this.plugin.settings(),
-                this.plugin.noms());
+                this.plugin.nomDuShop(this.shop));
     }
 
     private void rouvrir() {
@@ -233,9 +233,12 @@ public final class MenuBoutique extends Menu {
         return lignes;
     }
 
+    /** Le nom du shop (celui de son île), sous {ile} et sous l'ancien nom {proprietaire}. */
     private Map<String, String> proprietaire() {
         Map<String, String> v = new HashMap<>();
-        v.put("proprietaire", this.plugin.noms().nom(this.shop.proprietaire()));
+        String nom = this.plugin.nomDuShop(this.shop);
+        v.put("ile", nom);
+        v.put("proprietaire", nom);
         return v;
     }
 

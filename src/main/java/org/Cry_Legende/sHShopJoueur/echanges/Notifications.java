@@ -19,9 +19,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 /**
- * Ce que le propriétaire apprend de ses shops : les ventes et rachats en direct (regroupés sur 5 secondes par client),
- * une alerte par heure et par shop quand un shop tombe en rupture, est plein ou ne peut plus racheter, et à la
- * connexion le résumé de ce qui s'est passé pendant son absence. Chacun des trois s'éteint ; /cstoggle éteint le direct.
+ * Ce que les gérants d'un shop apprennent de lui (membres de son île qui ont le droit d'en ouvrir les coffres, chef
+ * compris ; hors d'une île, celui qui l'a posé), chacun avec ses réglages : les ventes et rachats en direct (regroupés sur
+ * 5 secondes par client), une alerte par heure et par shop quand un shop tombe en rupture, est plein ou ne peut plus
+ * racheter, et à la connexion le résumé de ce que les shops de son île ont fait depuis son départ. Chacun des trois
+ * s'éteint ; /cstoggle éteint le direct. Une vente dit où est allé l'argent : banque de l'île (textes « -banque ») ou
+ * porte-monnaie.
  */
 public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
 
@@ -57,21 +60,35 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
     }
 
     @Override
-    public void apres(Shop shop, Journal.Echange echange) {
-        UUID proprietaire = shop.proprietaire();
-        Player present = this.plugin.getServer().getPlayer(proprietaire);
-        if (present == null) {
+    public void apres(Shop shop, Journal.Echange echange, boolean banque) {
+        java.util.List<Player> presents = new java.util.ArrayList<>();
+        for (UUID gerant : this.plugin.acces().gerants(shop)) {
+            Player present = this.plugin.getServer().getPlayer(gerant);
+            if (present != null) {
+                presents.add(present);
+            }
+        }
+        if (presents.isEmpty()) {
             return;
         }
-        DepotReglages.Reglages siens = reglages(proprietaire);
-        if (siens.direct() && this.regroupement.ajouter(shop.id(), proprietaire, echange.nomClient(), echange.achat(),
-                echange.nomObjet(), echange.objets(), echange.prix())) {
+        boolean aAnnoncer = false;
+        for (Player present : presents) {
+            if (reglages(present.getUniqueId()).direct() && this.regroupement.ajouter(shop.id(), present.getUniqueId(),
+                    echange.nomClient(), echange.achat(), banque, echange.nomObjet(), echange.objets(), echange.prix())) {
+                aAnnoncer = true;
+            }
+        }
+        if (aAnnoncer) {
             this.plugin.getServer().getScheduler().runTaskLater(this.plugin, this::annoncer, REGROUPEMENT_TICKS);
         }
-        if (siens.alertes()) {
+        if (presents.stream().anyMatch(p -> reglages(p.getUniqueId()).alertes())) {
             String cle = alerte(shop, echange.achat());
             if (cle != null && this.alertes.peutAlerter(shop.id(), System.currentTimeMillis())) {
-                this.plugin.messages().envoyer(present, cle, Map.of("objet", echange.nomObjet()));
+                for (Player present : presents) {
+                    if (reglages(present.getUniqueId()).alertes()) {
+                        this.plugin.messages().envoyer(present, cle, Map.of("objet", echange.nomObjet()));
+                    }
+                }
             }
         }
     }
@@ -82,8 +99,8 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
             if (present == null) {
                 continue;
             }
-            String cle = g.achat() ? (g.echanges() == 1 ? "info.ventes.une" : "info.ventes.plusieurs")
-                    : (g.echanges() == 1 ? "info.rachats.un" : "info.rachats.plusieurs");
+            String cle = (g.achat() ? (g.echanges() == 1 ? "info.ventes.une" : "info.ventes.plusieurs")
+                    : (g.echanges() == 1 ? "info.rachats.un" : "info.rachats.plusieurs")) + (g.banque() ? "-banque" : "");
             this.plugin.messages().envoyer(present, cle, Map.of("n", String.valueOf(g.echanges()),
                     "objets", Prix.ecrireEntier(g.objets()), "objet", g.objet(), "client", g.client(), "prix", Prix.ecrire(g.prix())));
         }
@@ -95,7 +112,7 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
         if (achat) {
             return EtatShop.vente(shop, stock.compter(shop.identite())) == EtatShop.RUPTURE ? "alerte.rupture" : null;
         }
-        long solde = this.plugin.economie().solde(this.plugin.getServer().getOfflinePlayer(shop.proprietaire()));
+        long solde = this.plugin.echanges().soldeShop(shop);
         return switch (EtatShop.rachat(shop, stock.place(), solde)) {
             case PLEIN -> "alerte.plein";
             case SANS_ARGENT -> "alerte.sans-argent";
@@ -111,6 +128,8 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
             if (!joueur.isOnline()) {
                 return;
             }
+            // le résumé : les shops de l'île dont il gère les coffres, depuis son départ
+            UUID ile = this.plugin.acces().ileGeree(id).orElse(null);
             this.plugin.arrierePlan().execute(() -> {
                 DepotReglages.Reglages siens;
                 DepotReglages.Absence absence = null;
@@ -118,7 +137,7 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
                     siens = this.depot.charger(id);
                     this.reglages.put(id, siens);
                     if (siens.resume()) {
-                        absence = this.depot.lireAbsence(id);
+                        absence = this.depot.lireAbsence(id, ile);
                     }
                 } catch (Exception e) {
                     this.plugin.getLogger().log(Level.WARNING, "Résumé des shops de " + joueur.getName() + " illisible : " + e.getMessage());
@@ -135,11 +154,14 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
             return;
         }
         if (absence != null && absence.ventes() > 0) {
-            this.plugin.messages().envoyer(joueur, this.plugin.messages().accord("info.absence.ventes", absence.ventes()), Map.of("n", String.valueOf(absence.ventes()),
+            // les ventes des shops d'une île vont dans sa banque
+            String ventes = absence.ile() ? "info.absence.ventes-banque" : "info.absence.ventes";
+            this.plugin.messages().envoyer(joueur, this.plugin.messages().accord(ventes, absence.ventes()), Map.of("n", String.valueOf(absence.ventes()),
                     "prix", Prix.ecrire(absence.gainVentes())));
         }
         if (absence != null && absence.rachats() > 0) {
-            this.plugin.messages().envoyer(joueur, "info.absence.rachats", Map.of("n", String.valueOf(absence.rachats()),
+            this.plugin.messages().envoyer(joueur, absence.ile() ? "info.absence.rachats-banque" : "info.absence.rachats",
+                    Map.of("n", String.valueOf(absence.rachats()),
                     "prix", Prix.ecrire(absence.coutRachats())));
         }
         if (absence != null && (absence.ventes() > 0 || absence.rachats() > 0)) {
@@ -149,7 +171,7 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
         if (siens.alertes()) {
             // états déjà calculés pour les étiquettes : aucun stock relu au moment de la connexion
             int aVoir = 0;
-            for (Shop shop : this.plugin.registre().deProprietaire(joueur.getUniqueId())) {
+            for (Shop shop : this.plugin.shopsGeres(joueur)) {
                 if (this.plugin.etiquettes().aVoir(shop.id())) {
                     aVoir++;
                 }
@@ -162,6 +184,17 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
 
     @EventHandler
     public void depart(PlayerQuitEvent evenement) {
-        this.reglages.remove(evenement.getPlayer().getUniqueId());
+        UUID id = evenement.getPlayer().getUniqueId();
+        this.reglages.remove(id);
+        // le prochain résumé part de ce départ (ce qu'il a vu en direct n'y revient pas)
+        if (this.plugin.acces().ileGeree(id).isPresent()) {
+            this.plugin.arrierePlan().execute(() -> {
+                try {
+                    this.depot.noterDepart(id);
+                } catch (Exception e) {
+                    this.plugin.getLogger().log(Level.WARNING, "Départ de " + id + " non noté pour le résumé des shops : " + e.getMessage());
+                }
+            });
+        }
     }
 }

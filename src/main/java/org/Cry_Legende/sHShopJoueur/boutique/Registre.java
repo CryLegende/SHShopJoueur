@@ -72,17 +72,6 @@ public final class Registre {
         }
     }
 
-    public void changerProprietaire(Shop shop, UUID nouveau) {
-        synchronized (shop) {
-            if (shop.retire()) {
-                return;
-            }
-            enlever(this.parProprietaire, shop.proprietaire(), shop);
-            shop.proprietaire(nouveau);
-            inserer(this.parProprietaire, nouveau, shop);
-        }
-    }
-
     public void changerIdentite(Shop shop, String nouvelle) {
         synchronized (shop) {
             if (shop.retire()) {
@@ -156,6 +145,17 @@ public final class Registre {
     public List<Shop> deProprietaire(UUID proprietaire) {
         Set<Shop> shops = this.parProprietaire.get(proprietaire);
         return shops == null ? List.of() : List.copyOf(shops);
+    }
+
+    /** Les shops de cette île (shops des joueurs posés dessus). */
+    public List<Shop> deIle(UUID ile) {
+        List<Shop> shops = new java.util.ArrayList<>();
+        pourChaque(shop -> {
+            if (ile.equals(shop.ile())) {
+                shops.add(shop);
+            }
+        });
+        return shops;
     }
 
     public List<Shop> parIdentite(String identite) {

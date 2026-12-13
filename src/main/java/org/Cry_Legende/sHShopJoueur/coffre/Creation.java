@@ -5,6 +5,7 @@ import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.SaisieCreation;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.ile.AccesIle;
 import org.Cry_Legende.sHShopJoueur.dialogues.DialogueCreation;
 import org.Cry_Legende.sHShopJoueur.menus.MenuChoixObjet;
 import org.Cry_Legende.sHShopJoueur.objets.Identite;
@@ -110,11 +111,11 @@ public final class Creation {
 
     /**
      * « Changer l'objet » dans « Mon shop » : le même choix qu'à la création (inventaire ou recherche), puis la fenêtre des
-     * prix. Seuls le propriétaire et le staff changent l'objet d'un shop.
+     * prix. Seuls les gérants de l'île (droit d'ouvrir ses coffres) et le staff changent l'objet d'un shop.
      */
     public void changerObjet(Player joueur, Shop shop) {
-        if (!joueur.getUniqueId().equals(shop.proprietaire()) && !joueur.hasPermission(org.Cry_Legende.sHShopJoueur.Permissions.BYPASS)) {
-            this.plugin.messages().envoyer(joueur, "info.reglage-proprietaire-seul");
+        if (!this.plugin.acces().gere(joueur, shop)) {
+            this.plugin.messages().envoyer(joueur, "info.reglage-droit-ile");
             return;
         }
         if (shop.retire() || shop.enFermeture()) {
@@ -157,8 +158,9 @@ public final class Creation {
             }
             return lignes;
         }, valeurs, memeObjet, (qui, m, l, v, r) -> {
-            SaisieCreation.Resultat resultat = sansRachatInterdit(SaisieCreation.valider(m, l, v, r, lotMaximum(shop.niveau(), modele),
-                    this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()), identite.cle());
+            SaisieCreation.Resultat resultat = sansRachatNonPermis(qui, shop, sansRachatInterdit(SaisieCreation.valider(m, l, v, r,
+                    lotMaximum(shop.niveau(), modele), this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()),
+                    identite.cle()));
             if (resultat.ok()) {
                 this.dialogue.patienter(qui);
                 appliquerNouvelObjet(qui, shop, modele, identite.cle(), resultat);
@@ -218,7 +220,7 @@ public final class Creation {
         this.plugin.registre().changerIdentite(shop, identite);
         shop.prix(r.lot(), r.prixVente(), r.prixRachat());
         shop.limiteRachat(-1);
-        UUID proprietaire = shop.proprietaire();
+        UUID proprietaire = this.plugin.acces().destinataire(qui, shop);
         this.plugin.ecrivain().changerObjet(shop.id(), proprietaire, rendu, "changement-objet", objet, identite, r.lot(),
                 r.prixVente(), r.prixRachat(), retour -> this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                     if (retour < 0) {
@@ -261,6 +263,10 @@ public final class Creation {
                 false, (qui, mode, lot, vente, rachat) -> {
                     SaisieCreation.Resultat r = sansRachatInterdit(SaisieCreation.valider(mode, lot, vente, rachat, lotMaximum(niveau, modele),
                             this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()), identite.cle());
+                    if (r.ok() && r.prixRachat() >= 0
+                            && !this.plugin.acces().peutSurIle(qui, this.plugin.limiteShops().ileDuBloc(bloc), AccesIle.Droit.RACHETER)) {
+                        r = rachatNonPermis();
+                    }
                     if (r.ok()) {
                         this.dialogue.patienter(qui);
                         enregistrer(qui, bloc, niveau, modele, r.lot(), r.prixVente(), r.prixRachat(), "succes.shop-ouvert");
@@ -271,11 +277,12 @@ public final class Creation {
 
     /**
      * Changement des prix d'un shop ouvert : la même fenêtre qu'à la création, remplie avec les réglages actuels.
-     * Seuls le propriétaire et le staff règlent un shop ; un membre qui range le stock ne le peut pas.
+     * Seuls les gérants de l'île (droit d'ouvrir ses coffres) et le staff règlent un shop ; fixer ou monter un prix de rachat
+     * demande en plus le droit de retirer de la banque de l'île.
      */
     public void modifierPrix(Player joueur, Shop shop) {
-        if (!joueur.getUniqueId().equals(shop.proprietaire()) && !joueur.hasPermission(org.Cry_Legende.sHShopJoueur.Permissions.BYPASS)) {
-            this.plugin.messages().envoyer(joueur, "info.reglage-proprietaire-seul");
+        if (!this.plugin.acces().gere(joueur, shop)) {
+            this.plugin.messages().envoyer(joueur, "info.reglage-droit-ile");
             return;
         }
         ItemStack modele = ItemStack.deserializeBytes(shop.objet());
@@ -293,8 +300,9 @@ public final class Creation {
         DialogueCreation.Valeurs valeurs = new DialogueCreation.Valeurs(mode, "1",
                 vente >= 0 ? Prix.ecrire(Lots.prixAchat(vente, lot, 1)) : "", rachat >= 0 ? Prix.ecrire(Lots.prixRachat(rachat, lot, 1)) : "");
         this.dialogue.ouvrir(joueur, () -> corps(modele, identite), valeurs, true, (qui, m, l, v, r) -> {
-            SaisieCreation.Resultat resultat = sansRachatInterdit(SaisieCreation.valider(m, l, v, r, lotMaximum(shop.niveau(), modele),
-                    this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()), shop.identite());
+            SaisieCreation.Resultat resultat = sansRachatNonPermis(qui, shop, sansRachatInterdit(SaisieCreation.valider(m, l, v, r,
+                    lotMaximum(shop.niveau(), modele), this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()),
+                    shop.identite()));
             if (resultat.ok()) {
                 if (shop.retire()) {
                     this.dialogue.fermer(qui);
@@ -321,6 +329,28 @@ public final class Creation {
             return new SaisieCreation.Resultat(false, 0, -1, -1, "erreur.rachat-interdit", Map.of());
         }
         return r;
+    }
+
+    /**
+     * Fixer un prix de rachat, ou monter celui d'un objet, dépense la banque de l'île : refusé sans le droit d'en retirer
+     * (WITHDRAW_MONEY). Garder ou baisser le prix reste permis.
+     */
+    private SaisieCreation.Resultat sansRachatNonPermis(Player joueur, Shop shop, SaisieCreation.Resultat r) {
+        if (!r.ok() || r.prixRachat() < 0 || this.plugin.acces().peut(joueur, shop, AccesIle.Droit.RACHETER)) {
+            return r;
+        }
+        long avant;
+        int lotAvant;
+        synchronized (shop) {
+            avant = shop.prixRachat();
+            lotAvant = shop.lot();
+        }
+        boolean monte = avant < 0 || Lots.prixRachat(r.prixRachat(), r.lot(), 1) > Lots.prixRachat(avant, lotAvant, 1);
+        return monte ? rachatNonPermis() : r;
+    }
+
+    private static SaisieCreation.Resultat rachatNonPermis() {
+        return new SaisieCreation.Resultat(false, 0, -1, -1, "erreur.rachat-droit", Map.of());
     }
 
     /** Plafond du lot : ce que la réserve de ce niveau contient, au plus 3 456. */
@@ -353,10 +383,11 @@ public final class Creation {
         byte[] objet = modele.serializeAsBytes();
         String identite = this.plugin.lecteur().identite(modele).cle();
         UUID proprietaire = joueur.getUniqueId();
+        UUID ile = this.plugin.limiteShops().ileDuBloc(bloc);
         this.plugin.arrierePlan().execute(() -> {
             long id;
             try {
-                id = this.plugin.depot().inserer(proprietaire, bloc, null, face, objet, identite, lot, vente, rachat, niveau,
+                id = this.plugin.depot().inserer(proprietaire, ile, bloc, null, face, objet, identite, lot, vente, rachat, niveau,
                         Shop.Type.JOUEUR, "NOUVEAU");
             } catch (Exception e) {
                 this.plugin.getLogger().log(Level.WARNING, "Shop non enregistré : " + e.getMessage(), e);
@@ -370,6 +401,7 @@ public final class Creation {
             this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                 Shop shop = new Shop(id, proprietaire, bloc, null, face, objet, identite, lot, vente, rachat, niveau,
                         false, false, false, Shop.Type.JOUEUR, maintenant, maintenant);
+                shop.ile(ile);
                 // le coffre a pu être cassé, ou un autre shop posé dessus, pendant l'enregistrement
                 if (bloque.getType() != Material.CHEST || CoffreBoutique.niveauDuBloc(bloque) <= 0
                         || !this.plugin.registre().ajouter(shop)) {

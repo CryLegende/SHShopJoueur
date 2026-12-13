@@ -33,12 +33,13 @@ public final class Journal implements AutoCloseable {
             .withZone(ZoneId.of("Europe/Paris"));
 
     /**
-     * Un échange terminé. « achat » : le client a acheté au shop ; sinon il lui a vendu. Prix en centimes. « lu » : le
-     * propriétaire était connecté (il l'a vu en direct, il ne revient pas dans le résumé de son absence).
+     * Un échange terminé. « achat » : le client a acheté au shop ; sinon il lui a vendu. Prix en centimes. « proprietaire » :
+     * qui a posé le shop ; « nomShop » : le nom de son île (ou de qui l'a posé, hors d'une île) ; « ile » : son île, null
+     * hors d'une île. « lu » : qui a posé le shop était connecté.
      */
     public record Echange(long ts, String serveur, long shopId, UUID client, String nomClient, UUID proprietaire,
-                          String nomProprietaire, boolean achat, int objets, long prix, String identite, String nomObjet,
-                          CleBloc bloc, boolean lu) {
+                          String nomShop, boolean achat, int objets, long prix, String identite, String nomObjet,
+                          CleBloc bloc, boolean lu, UUID ile) {
     }
 
     private final File fichier;
@@ -64,7 +65,7 @@ public final class Journal implements AutoCloseable {
     /** « 2026/12/08 14:03:22 Fenoow a acheté 64 Terre pour 1 000 à Monfleur [superiorworld] 12, 64, -88 (shop 1532) » */
     static String ligne(Echange e) {
         return DATE.format(Instant.ofEpochMilli(e.ts())) + ' ' + e.nomClient() + (e.achat() ? " a acheté " : " a vendu ")
-                + e.objets() + ' ' + e.nomObjet() + " pour " + Prix.ecrire(e.prix()) + " à " + e.nomProprietaire()
+                + e.objets() + ' ' + e.nomObjet() + " pour " + Prix.ecrire(e.prix()) + " à " + e.nomShop()
                 + " [" + e.bloc().monde() + "] " + e.bloc().x() + ", " + e.bloc().y() + ", " + e.bloc().z()
                 + " (shop " + e.shopId() + ")";
     }
@@ -78,7 +79,7 @@ public final class Journal implements AutoCloseable {
         this.filBase.execute(() -> {
             try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("INSERT INTO "
                     + this.base.table("echanges") + " (ts, serveur, shop_id, client, proprietaire, sens, objets, prix, "
-                    + "identite, nom, lu) VALUES (?,?,?,?,?,?,?,?,?,?,?)")) {
+                    + "identite, nom, lu, ile) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")) {
                 s.setTimestamp(1, new Timestamp(e.ts()));
                 s.setString(2, e.serveur());
                 s.setLong(3, e.shopId());
@@ -90,6 +91,7 @@ public final class Journal implements AutoCloseable {
                 s.setString(9, tronquer(e.identite()));
                 s.setString(10, tronquer(e.nomObjet()));
                 s.setBoolean(11, e.lu());
+                s.setString(12, e.ile() == null ? null : e.ile().toString());
                 s.executeUpdate();
             } catch (Exception ex) {
                 this.logger.log(Level.WARNING, "Échange non noté en base (il reste dans ventes.log) : " + ex.getMessage());

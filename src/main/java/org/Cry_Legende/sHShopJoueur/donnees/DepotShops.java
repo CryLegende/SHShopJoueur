@@ -87,6 +87,14 @@ public final class DepotShops implements EcritureEnAttente.Cible {
                 r.getTimestamp("cree_le").getTime(), r.getTimestamp("modifie_le").getTime());
         shop.connus(r.getInt("stock_connu"), r.getInt("place_connue"));
         shop.limiteRachatChargee(r.getInt("limite_rachat"));
+        String ile = r.getString("ile");
+        if (ile != null) {
+            try {
+                shop.ile(UUID.fromString(ile));
+            } catch (IllegalArgumentException e) {
+                // numéro illisible : retrouvé d'après la position au démarrage
+            }
+        }
         shop.nettoyer();
         return shop;
     }
@@ -168,10 +176,17 @@ public final class DepotShops implements EcritureEnAttente.Cible {
     public long inserer(UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
                         int lot, long prixVente, long prixRachat, int niveau, Shop.Type type, String origine)
             throws SQLException {
+        return inserer(proprietaire, null, bloc, bloc2, face, objet, identite, lot, prixVente, prixRachat, niveau, type, origine);
+    }
+
+    /** Enregistre un nouveau shop posé sur cette île (null hors d'une île) et rend son numéro. */
+    public long inserer(UUID proprietaire, UUID ile, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
+                        int lot, long prixVente, long prixRachat, int niveau, Shop.Type type, String origine)
+            throws SQLException {
         Timestamp maintenant = new Timestamp(System.currentTimeMillis());
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("INSERT INTO "
                 + this.base.table("shops") + " (serveur, monde, x, y, z, x2, y2, z2, face, proprietaire, objet, identite, lot, "
-                + "prix_vente, prix_rachat, niveau, type, origine, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                + "prix_vente, prix_rachat, niveau, type, origine, cree_le, modifie_le, ile) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 Statement.RETURN_GENERATED_KEYS)) {
             s.setString(1, this.serveur);
             s.setString(2, bloc.monde());
@@ -199,6 +214,7 @@ public final class DepotShops implements EcritureEnAttente.Cible {
             s.setString(18, origine);
             s.setTimestamp(19, maintenant);
             s.setTimestamp(20, maintenant);
+            s.setString(21, ile == null ? null : ile.toString());
             s.executeUpdate();
             try (ResultSet cles = s.getGeneratedKeys()) {
                 if (!cles.next()) {
@@ -207,6 +223,64 @@ public final class DepotShops implements EcritureEnAttente.Cible {
                 return cles.getLong(1);
             }
         }
+    }
+
+    /** L'île de chaque shop retrouvée d'après sa position (démarrage) : écrite une fois, un shop ne change pas d'île. */
+    public void ecrireIles(java.util.Map<Long, UUID> iles) throws SQLException {
+        if (iles.isEmpty()) {
+            return;
+        }
+        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("UPDATE " + this.base.table("shops")
+                + " SET ile = ? WHERE id = ? AND ile IS NULL")) {
+            for (java.util.Map.Entry<Long, UUID> e : iles.entrySet()) {
+                s.setString(1, e.getValue().toString());
+                s.setLong(2, e.getKey());
+                s.addBatch();
+            }
+            s.executeBatch();
+        }
+    }
+
+    /**
+     * Les échanges notés avant que les shops aient une île la reçoivent, une fois : celle de leur shop, sinon (shop retiré
+     * depuis) celle où est aujourd'hui le joueur qui l'avait posé (« ileDuJoueur », null s'il n'en a pas). Rend le nombre
+     * d'échanges complétés.
+     */
+    public int completerIlesDesEchanges(java.util.function.Function<UUID, UUID> ileDuJoueur) throws SQLException {
+        String echanges = this.base.table("echanges");
+        int total;
+        try (Connection c = this.base.connexion()) {
+            try (PreparedStatement s = c.prepareStatement("UPDATE " + echanges + " e JOIN " + this.base.table("shops")
+                    + " sh ON sh.id = e.shop_id SET e.ile = sh.ile WHERE e.ile IS NULL AND sh.ile IS NOT NULL")) {
+                total = s.executeUpdate();
+            }
+            java.util.List<String> poseurs = new java.util.ArrayList<>();
+            String retires = echanges + " e LEFT JOIN " + this.base.table("shops") + " sh ON sh.id = e.shop_id";
+            try (PreparedStatement s = c.prepareStatement("SELECT DISTINCT e.proprietaire FROM " + retires
+                    + " WHERE e.ile IS NULL AND sh.id IS NULL");
+                 ResultSet r = s.executeQuery()) {
+                while (r.next()) {
+                    poseurs.add(r.getString(1));
+                }
+            }
+            try (PreparedStatement s = c.prepareStatement("UPDATE " + retires + " SET e.ile = ? WHERE e.ile IS NULL AND sh.id IS NULL "
+                    + "AND e.proprietaire = ?")) {
+                for (String poseur : poseurs) {
+                    UUID ile;
+                    try {
+                        ile = ileDuJoueur.apply(UUID.fromString(poseur));
+                    } catch (IllegalArgumentException e) {
+                        continue;
+                    }
+                    if (ile != null) {
+                        s.setString(1, ile.toString());
+                        s.setString(2, poseur);
+                        total += s.executeUpdate();
+                    }
+                }
+            }
+        }
+        return total;
     }
 
     @Override

@@ -3,6 +3,7 @@ package org.Cry_Legende.sHShopJoueur.boutique;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -59,15 +60,17 @@ class RegistreTest {
     }
 
     @Test
-    void changerDeProprietaireSuitDansLIndex() {
+    void lesShopsDUneIle() {
         Registre r = new Registre();
         Shop s = shop(1, ALICE, a, null, "i", 1, 100, -1);
+        Shop t = shop(2, BOB, a2, null, "j", 1, 100, -1);
+        UUID ile = UUID.randomUUID();
+        s.ile(ile);
+        t.ile(ile);
         r.ajouter(s);
-        r.changerProprietaire(s, BOB);
-        assertTrue(r.deProprietaire(ALICE).isEmpty());
-        assertEquals(1, r.deProprietaire(BOB).size());
-        assertEquals(BOB, s.proprietaire());
-        assertTrue(s.estSale());
+        r.ajouter(t);
+        assertEquals(2, r.deIle(ile).size());
+        assertTrue(r.deIle(UUID.randomUUID()).isEmpty());
     }
 
     @Test
@@ -106,7 +109,6 @@ class RegistreTest {
         Shop s = shop(1, ALICE, a, null, "i", 1, 100, -1);
         r.ajouter(s);
         r.retirer(s);
-        r.changerProprietaire(s, BOB);
         r.changerIdentite(s, "autre");
         assertTrue(s.retire());
         assertTrue(r.deProprietaire(BOB).isEmpty());

@@ -17,9 +17,9 @@ class RegroupementTest {
     @Test
     void troisAchatsDuMemeClientDonnentUnSeulMessage() {
         Regroupement r = new Regroupement();
-        assertTrue(r.ajouter(7, PROPRIETAIRE, "Fenoow", true, "Terre", 64, 100_000));
-        assertFalse(r.ajouter(7, PROPRIETAIRE, "Fenoow", true, "Terre", 64, 100_000));
-        assertFalse(r.ajouter(7, PROPRIETAIRE, "Fenoow", true, "Terre", 10, 15_625));
+        assertTrue(r.ajouter(7, PROPRIETAIRE, "Fenoow", true, true, "Terre", 64, 100_000));
+        assertFalse(r.ajouter(7, PROPRIETAIRE, "Fenoow", true, true, "Terre", 64, 100_000));
+        assertFalse(r.ajouter(7, PROPRIETAIRE, "Fenoow", true, true, "Terre", 10, 15_625));
         List<Regroupement.Groupe> groupes = r.vider();
         assertEquals(1, groupes.size());
         Regroupement.Groupe g = groupes.getFirst();
@@ -32,10 +32,21 @@ class RegroupementTest {
     @Test
     void unAutreClientOuLAutreSensFontUnAutreMessage() {
         Regroupement r = new Regroupement();
-        r.ajouter(7, PROPRIETAIRE, "Fenoow", true, "Terre", 64, 100_000);
-        assertTrue(r.ajouter(7, PROPRIETAIRE, "Monfleur", true, "Terre", 64, 100_000));
-        assertTrue(r.ajouter(7, PROPRIETAIRE, "Fenoow", false, "Terre", 64, 50_000));
+        r.ajouter(7, PROPRIETAIRE, "Fenoow", true, true, "Terre", 64, 100_000);
+        assertTrue(r.ajouter(7, PROPRIETAIRE, "Monfleur", true, true, "Terre", 64, 100_000));
+        assertTrue(r.ajouter(7, PROPRIETAIRE, "Fenoow", false, false, "Terre", 64, 50_000));
         assertEquals(3, r.vider().size());
+    }
+
+    @Test
+    void uneVenteVerseeAuPorteMonnaieNeSeRegroupePasAvecLaBanque() {
+        Regroupement r = new Regroupement();
+        assertTrue(r.ajouter(7, PROPRIETAIRE, "Fenoow", true, true, "Terre", 64, 100_000));
+        assertTrue(r.ajouter(7, PROPRIETAIRE, "Fenoow", true, false, "Terre", 64, 100_000));
+        List<Regroupement.Groupe> groupes = r.vider();
+        assertEquals(2, groupes.size());
+        assertTrue(groupes.get(0).banque());
+        assertFalse(groupes.get(1).banque());
     }
 
     @Test

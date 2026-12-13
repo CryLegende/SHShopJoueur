@@ -12,7 +12,6 @@ import org.Cry_Legende.sHShopJoueur.stock.Piles;
 import org.Cry_Legende.sHShopJoueur.stock.Stock;
 import org.Cry_Legende.sHShopJoueur.stock.Stocks;
 import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -20,8 +19,10 @@ import org.bukkit.inventory.PlayerInventory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongPredicate;
 import java.util.logging.Logger;
 
 import static org.Cry_Legende.sHShopJoueur.echanges.CalculEchange.Raison;
@@ -30,13 +31,64 @@ import static org.Cry_Legende.sHShopJoueur.echanges.CalculEchange.Raison;
  * Achats et ventes. Chaque échange se fait sur le fil du serveur, sous le verrou du shop (décision et exécution avec
  * les mêmes lot et prix), dans cet ordre : l'argent de celui qui paie d'abord, puis les objets, puis l'argent de celui
  * qui est payé. La place se compte pour les objets réellement échangés (plusieurs variantes d'une même famille), ce qui
- * ne trouve quand même pas de place revient d'où il venait et le prix suit la quantité réellement passée.
+ * ne trouve quand même pas de place revient d'où il venait et le prix suit la quantité réellement passée. L'argent du
+ * shop est celui de la banque de son île (voir {@link Caisse}) : un achat y est versé, un rachat y est pris. Les membres
+ * et coops de l'île n'échangent pas avec ses shops.
  */
 public final class ServiceEchanges {
 
-    /** Prévenu après chaque échange réussi (notifications, étiquette). */
+    /**
+     * Prévenu après chaque échange réussi (notifications, étiquette). « banque » : l'argent est allé dans la banque de
+     * l'île (achat) ou en est sorti (rachat).
+     */
     public interface Ecouteur {
-        void apres(Shop shop, Journal.Echange echange);
+        void apres(Shop shop, Journal.Echange echange, boolean banque);
+    }
+
+    /**
+     * L'argent d'un shop : la banque de son île, ou le porte-monnaie de celui qui l'a posé pour un shop hors d'une île.
+     * En centimes, sur le fil du serveur.
+     */
+    public interface Caisse {
+        /** Ce que le shop peut dépenser en rachats. */
+        long solde(Shop shop);
+
+        /** Verse l'argent d'une vente du shop et dit où il est allé. */
+        Encaisse encaisser(Shop shop, long centimes);
+
+        /** Prend de quoi payer un rachat ; faux si l'argent manque (rien n'est pris). */
+        boolean payer(Shop shop, long centimes);
+
+        /** L'argent de ce shop est celui de la banque de son île (et non un porte-monnaie). */
+        boolean banque(Shop shop);
+    }
+
+    /** Membre ou coop de l'île d'un shop : il n'échange pas avec lui. */
+    public interface DeLIle {
+        boolean test(UUID joueur, Shop shop);
+    }
+
+    /** Où est allé l'argent qu'un shop encaisse. */
+    public enum Encaisse {
+        BANQUE,
+        PORTE_MONNAIE,
+        /** Ni l'un ni l'autre : écrit au journal du serveur, à rembourser à la main. */
+        AUCUN
+    }
+
+    /**
+     * L'argent qu'un shop encaisse : banque de son île, sinon porte-monnaie de qui l'a posé. Une banque qui lève une erreur
+     * compte comme un refus : l'argent va alors au porte-monnaie, il n'est jamais perdu.
+     */
+    public static Encaisse encaisser(LongPredicate banque, LongPredicate porteMonnaie, long centimes, Logger logger) {
+        try {
+            if (banque.test(centimes)) {
+                return Encaisse.BANQUE;
+            }
+        } catch (RuntimeException | LinkageError e) {
+            logger.warning("Banque de l'île indisponible (" + e + ") : " + centimes + " centimes versés au porte-monnaie.");
+        }
+        return porteMonnaie.test(centimes) ? Encaisse.PORTE_MONNAIE : Encaisse.AUCUN;
     }
 
     /**
@@ -59,26 +111,32 @@ public final class ServiceEchanges {
     }
 
     private final Economie economie;
+    private final Caisse caisse;
+    private final DeLIle deLIle;
     private final Stocks stocks;
     private final LecteurObjet lecteur;
     private final Journal journal;
     private final Noms noms;
     private final String serveur;
     private final java.util.function.Function<Shop, String> nomObjet;
+    private final java.util.function.Function<Shop, String> nomShop;
     private final Logger logger;
     private final List<Ecouteur> ecouteurs = new CopyOnWriteArrayList<>();
     private volatile boolean pause;
 
-    public ServiceEchanges(Economie economie, Stocks stocks, LecteurObjet lecteur, Journal journal, Noms noms,
-                           String serveur, java.util.function.Function<Shop, String> nomObjet,
-                           Logger logger) {
+    public ServiceEchanges(Economie economie, Caisse caisse, DeLIle deLIle, Stocks stocks, LecteurObjet lecteur, Journal journal,
+                           Noms noms, String serveur, java.util.function.Function<Shop, String> nomObjet,
+                           java.util.function.Function<Shop, String> nomShop, Logger logger) {
         this.economie = economie;
+        this.caisse = caisse;
+        this.deLIle = deLIle;
         this.stocks = stocks;
         this.lecteur = lecteur;
         this.journal = journal;
         this.noms = noms;
         this.serveur = serveur;
         this.nomObjet = nomObjet;
+        this.nomShop = nomShop;
         this.logger = logger;
     }
 
@@ -95,9 +153,14 @@ public final class ServiceEchanges {
         return this.pause;
     }
 
-    /** Ce qui limite les échanges d'un client avec un shop à cet instant (boutons du menu). */
+    /** Ce qui limite les échanges d'un client avec un shop à cet instant (boutons du menu). « soldeShop » : la caisse du shop. */
     public record Entrees(int stock, int placeClient, long soldeClient, int objetsClient, int placeShop,
-                          long soldeProprietaire) {
+                          long soldeShop) {
+    }
+
+    /** Ce que la caisse du shop (banque de son île) peut dépenser en rachats, en centimes. Sur le fil du serveur. */
+    public long soldeShop(Shop shop) {
+        return this.caisse.solde(shop);
     }
 
     /** Raison qui empêche tout échange de ce client avec ce shop, ou null s'il peut essayer. */
@@ -112,9 +175,9 @@ public final class ServiceEchanges {
             if (shop.retire() || shop.enFermeture()) {
                 return Raison.SHOP_FERME;
             }
-            if (client.getUniqueId().equals(shop.proprietaire())) {
-                return Raison.PROPRE_SHOP;
-            }
+        }
+        if (this.deLIle.test(client.getUniqueId(), shop)) {
+            return Raison.PROPRE_SHOP;
         }
         return null;
     }
@@ -126,11 +189,11 @@ public final class ServiceEchanges {
             Stock stock = this.stocks.stock(shop);
             List<Pile> objetsDuStock = stock.ordreDeRetrait(shop.identite());
             List<Pile> objetsDuClient = piles(client.getInventory(), shop.identite());
-            long soldeProprietaire = shop.rachete() ? this.economie.solde(Bukkit.getOfflinePlayer(shop.proprietaire())) : 0;
+            long soldeShop = shop.rachete() ? this.caisse.solde(shop) : 0;
             return new Entrees(total(objetsDuStock), Piles.combienRentrent(cases(client.getInventory()), objetsDuStock),
                     // la réserve compte à l'unité : tout ce qui tient dans sa place rentre, quelle que soit la variante
                     this.economie.solde(client), total(objetsDuClient), Math.min(total(objetsDuClient), stock.place()),
-                    soldeProprietaire);
+                    soldeShop);
         }
     }
 
@@ -150,7 +213,7 @@ public final class ServiceEchanges {
             if (vu != null && (vu.lot() != shop.lot() || vu.prixLot() != shop.prixVente())) {
                 return Resultat.refus(Raison.PRIX_CHANGE);
             }
-            if (client.getUniqueId().equals(shop.proprietaire())) {
+            if (this.deLIle.test(client.getUniqueId(), shop)) {
                 return Resultat.refus(Raison.PROPRE_SHOP);
             }
             Stock stock = this.stocks.stock(shop);
@@ -182,13 +245,13 @@ public final class ServiceEchanges {
             if (prix < d.prix()) {
                 this.economie.deposer(client, d.prix() - prix);
             }
-            OfflinePlayer proprietaire = Bukkit.getOfflinePlayer(shop.proprietaire());
-            if (!this.economie.deposer(proprietaire, prix)) {
-                this.logger.severe("Argent non versé au propriétaire du shop " + shop.id() + " (" + prix
+            Encaisse encaisse = this.caisse.encaisser(shop, prix);
+            if (encaisse == Encaisse.AUCUN) {
+                this.logger.severe("Argent non versé au shop " + shop.id() + " (" + prix
                         + " centimes) après un achat de " + client.getName() + " : à rembourser à la main.");
             }
             this.stocks.marquer(shop);
-            terminer(shop, client, true, donnes, prix, modele);
+            terminer(shop, client, true, donnes, prix, modele, encaisse == Encaisse.BANQUE);
             return new Resultat(Raison.OK, donnes, prix);
         }
     }
@@ -209,12 +272,11 @@ public final class ServiceEchanges {
             if (vu != null && (vu.lot() != shop.lot() || vu.prixLot() != shop.prixRachat())) {
                 return Resultat.refus(Raison.PRIX_CHANGE);
             }
-            if (client.getUniqueId().equals(shop.proprietaire())) {
+            if (this.deLIle.test(client.getUniqueId(), shop)) {
                 return Resultat.refus(Raison.PROPRE_SHOP);
             }
             Stock stock = this.stocks.stock(shop);
             ItemStack modele = modele(shop);
-            OfflinePlayer proprietaire = Bukkit.getOfflinePlayer(shop.proprietaire());
             List<Pile> objetsDuClient = piles(client.getInventory(), shop.identite());
             int objetsClient = total(objetsDuClient);
             if (vu != null) {
@@ -222,11 +284,12 @@ public final class ServiceEchanges {
                 objetsClient = Math.min(objetsClient, vu.objetsMax());
             }
             int placeShop = Math.min(total(objetsDuClient), stock.place());
-            CalculEchange.Decision d = CalculEchange.venteObjets(shop, objets, objetsClient, placeShop, this.economie.solde(proprietaire));
+            CalculEchange.Decision d = CalculEchange.venteObjets(shop, objets, objetsClient, placeShop, this.caisse.solde(shop));
             if (!d.ok()) {
                 return Resultat.refus(d.raison());
             }
-            if (!this.economie.retirer(proprietaire, d.prix())) {
+            // la caisse du shop paie d'abord ; ce qui n'a pas trouvé de place lui est rendu
+            if (!this.caisse.payer(shop, d.prix())) {
                 return Resultat.refus(Raison.ARGENT_PROPRIETAIRE);
             }
             List<ItemStack> pris = retirer(client.getInventory(), shop.identite(), d.objets());
@@ -239,8 +302,9 @@ public final class ServiceEchanges {
                 }
             }
             long prix = ranges == d.objets() ? d.prix() : Lots.prixRachat(shop.prixRachat(), shop.lot(), ranges);
-            if (prix < d.prix()) {
-                this.economie.deposer(proprietaire, d.prix() - prix);
+            if (prix < d.prix() && this.caisse.encaisser(shop, d.prix() - prix) == Encaisse.AUCUN) {
+                this.logger.severe("Reste d'un rachat non rendu au shop " + shop.id() + " (" + (d.prix() - prix)
+                        + " centimes) : à rembourser à la main.");
             }
             if (!this.economie.deposer(client, prix)) {
                 this.logger.severe("Argent non versé à " + client.getName() + " après une vente au shop " + shop.id()
@@ -249,22 +313,22 @@ public final class ServiceEchanges {
             // ce qui a été racheté compte dans la limite fixée par le propriétaire
             shop.consommerRachat(ranges);
             this.stocks.marquer(shop);
-            terminer(shop, client, false, ranges, prix, modele);
+            terminer(shop, client, false, ranges, prix, modele, this.caisse.banque(shop));
             return new Resultat(Raison.OK, ranges, prix);
         }
     }
 
-    private void terminer(Shop shop, Player client, boolean achat, int objets, long prix, ItemStack modele) {
+    private void terminer(Shop shop, Player client, boolean achat, int objets, long prix, ItemStack modele, boolean banque) {
         if (objets <= 0) {
             return;
         }
         Journal.Echange echange = new Journal.Echange(System.currentTimeMillis(), this.serveur, shop.id(),
-                client.getUniqueId(), client.getName(), shop.proprietaire(), this.noms.nom(shop.proprietaire()), achat,
+                client.getUniqueId(), client.getName(), shop.proprietaire(), this.nomShop.apply(shop), achat,
                 objets, prix, shop.identite(), this.nomObjet.apply(shop),
-                shop.bloc(), Bukkit.getPlayer(shop.proprietaire()) != null);
+                shop.bloc(), Bukkit.getPlayer(shop.proprietaire()) != null, shop.ile());
         this.journal.echange(echange);
         for (Ecouteur ecouteur : this.ecouteurs) {
-            ecouteur.apres(shop, echange);
+            ecouteur.apres(shop, echange, banque);
         }
     }
 

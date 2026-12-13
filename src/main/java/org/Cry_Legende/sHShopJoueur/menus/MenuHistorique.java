@@ -252,21 +252,25 @@ public final class MenuHistorique extends Menu {
         construire();
     }
 
-    /** Lit l'historique en arrière-plan puis ouvre le menu. */
+    /** L'historique des shops de l'île dont ce joueur gère les coffres, lu en arrière-plan puis ouvert. */
     public static void ouvrir(SHShopJoueur plugin, Player joueur) {
-        ouvrir(plugin, joueur, joueur.getUniqueId());
+        lancer(plugin, joueur, plugin.acces().ileGeree(joueur.getUniqueId()).orElse(null), joueur.getUniqueId(), true);
     }
 
-    /** L'historique des shops de ce propriétaire, montré à ce joueur (le staff pour /shshopjoueur history). */
-    public static void ouvrir(SHShopJoueur plugin, Player joueur, UUID proprietaire) {
+    /** L'historique des shops de l'île de ce joueur, montré à un membre du staff (/shshopjoueur history). */
+    public static void ouvrir(SHShopJoueur plugin, Player joueur, UUID cible) {
+        lancer(plugin, joueur, plugin.acces().numeroIleDuJoueur(cible).orElse(null), cible, joueur.getUniqueId().equals(cible));
+    }
+
+    /** « ile » null : les shops que « proprietaire » a posés hors d'une île. */
+    private static void lancer(SHShopJoueur plugin, Player joueur, UUID ile, UUID proprietaire, boolean siens) {
         long ecart = plugin.settings().historiqueRegroupementMinutes() * 60_000L;
-        boolean siens = joueur.getUniqueId().equals(proprietaire);
         if (!EN_LECTURE.add(joueur.getUniqueId())) {
             return;
         }
         plugin.arrierePlan().execute(() -> {
             try {
-                lire(plugin, joueur, proprietaire, siens, ecart);
+                lire(plugin, joueur, ile, proprietaire, siens, ecart);
             } finally {
                 EN_LECTURE.remove(joueur.getUniqueId());
             }
@@ -274,10 +278,10 @@ public final class MenuHistorique extends Menu {
     }
 
     /** Sur le fil d'arrière-plan : l'historique et le bilan lus en base, puis le menu ouvert sur le fil du serveur. */
-    private static void lire(SHShopJoueur plugin, Player joueur, UUID proprietaire, boolean siens, long ecart) {
+    private static void lire(SHShopJoueur plugin, Player joueur, UUID ile, UUID proprietaire, boolean siens, long ecart) {
         List<LignesHistorique.Ligne> lignes;
         try {
-            lignes = LignesHistorique.regrouper(plugin.depotStats().historique(proprietaire, plugin.noms().tous(), LUS), ecart);
+            lignes = LignesHistorique.regrouper(plugin.depotStats().historique(ile, proprietaire, plugin.noms().tous(), LUS), ecart);
         } catch (Exception e) {
             plugin.getLogger().log(Level.WARNING, "Historique de " + joueur.getName() + " illisible : " + e.getMessage());
             plugin.getServer().getScheduler().runTask(plugin, () -> plugin.messages().envoyer(joueur, "erreur.base"));
@@ -287,7 +291,7 @@ public final class MenuHistorique extends Menu {
         try {
             ZonedDateTime minuit = ZonedDateTime.now(ZoneId.systemDefault()).truncatedTo(ChronoUnit.DAYS);
             long maintenant = System.currentTimeMillis();
-            bilan = plugin.depotStats().bilan(proprietaire, minuit.toInstant().toEpochMilli(), maintenant - 7L * 86_400_000L,
+            bilan = plugin.depotStats().bilan(ile, proprietaire, minuit.toInstant().toEpochMilli(), maintenant - 7L * 86_400_000L,
                     maintenant - 30L * 86_400_000L);
         } catch (Exception e) {
             // l'historique s'ouvre quand même, le bilan le dit

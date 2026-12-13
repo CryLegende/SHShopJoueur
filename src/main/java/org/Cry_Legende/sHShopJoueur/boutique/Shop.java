@@ -8,7 +8,8 @@ import java.util.UUID;
 /**
  * Un shop. Les champs qui changent se lisent et s'écrivent sous le verrou du shop (synchronized) : sur Opale, les
  * évènements arrivent de plusieurs fils à la fois. Chaque changement marque le shop « sale » pour l'enregistrement
- * suivant. Propriétaire et identité de l'objet se changent par le Registre, qui tient ses index à jour.
+ * suivant. L'identité de l'objet se change par le Registre, qui tient ses index à jour. « proprietaire » : le joueur qui
+ * a posé le shop ; le shop appartient à son île (« ile »), qui en a les droits et l'argent.
  */
 public final class Shop {
 
@@ -23,7 +24,7 @@ public final class Shop {
     private final Type type;
     private final long creeLe;
 
-    private UUID proprietaire;
+    private final UUID proprietaire;
     private byte[] objet;
     private String identite;
     private int lot;
@@ -43,7 +44,7 @@ public final class Shop {
     private boolean fermeture;
     /** Où se noter quand le shop devient « sale » (les shops à enregistrer du registre), null hors du registre. */
     private java.util.Set<Long> aEnregistrer;
-    /** Numéro de l'île où le shop est posé, une fois retrouvé (jamais écrit en base) ; null tant qu'il est inconnu. */
+    /** Numéro de l'île où le shop est posé (gardé en base), null hors d'une île ou tant qu'il est inconnu. */
     private volatile UUID ile;
 
     public Shop(long id, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
@@ -87,7 +88,7 @@ public final class Shop {
     public Material conteneur() { return this.conteneur; }
     public Type type() { return this.type; }
     public long creeLe() { return this.creeLe; }
-    /** Numéro de l'île (SuperiorSkyblock2) où le shop est posé, null s'il n'est pas encore connu : un shop ne change pas d'île. */
+    /** Numéro de l'île (SuperiorSkyblock2) où le shop est posé, null hors d'une île ou pas encore connu : un shop ne change pas d'île. */
     public UUID ile() { return this.ile; }
     public void ile(UUID numero) { this.ile = numero; }
 
@@ -110,7 +111,6 @@ public final class Shop {
     public synchronized int placeConnue() { return this.placeConnue; }
     public synchronized boolean estSale() { return this.sale; }
 
-    synchronized void proprietaire(UUID nouveau) { this.proprietaire = nouveau; marquer(); }
     synchronized void identite(String nouvelle) { this.identite = nouvelle; marquer(); }
 
     public synchronized void objet(byte[] nouvelObjet) { this.objet = nouvelObjet; marquer(); }

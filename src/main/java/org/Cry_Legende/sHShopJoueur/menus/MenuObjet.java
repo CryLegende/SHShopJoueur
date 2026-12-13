@@ -151,7 +151,8 @@ public final class MenuObjet extends Menu {
         ItemStack icone = ServiceEchanges.modele(shop);
         icone.setAmount(1);
         org.bukkit.inventory.meta.ItemMeta meta = icone.getItemMeta();
-        nommer(meta, m.texte("menus.objet.shop-nom", Map.of("proprietaire", this.plugin.noms().nom(shop.proprietaire()))));
+        String nom = this.plugin.nomDuShop(shop);
+        nommer(meta, m.texte("menus.objet.shop-nom", Map.of("ile", nom, "proprietaire", nom)));
         meta.lore(description);
         icone.setItemMeta(meta);
         montrerDescription(icone);

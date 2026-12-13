@@ -30,6 +30,7 @@ import org.Cry_Legende.sHShopJoueur.stock.Stocks;
 import org.Cry_Legende.sHShopJoueur.objets.LecteurObjet;
 import org.Cry_Legende.sHShopJoueur.objets.MoteurIdentite;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -372,6 +373,74 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.acces;
     }
 
+    /**
+     * Le nom d'un shop pour les joueurs : celui de son île (« Île de <chef> » quand le chef ne lui en a pas donné), ou de
+     * qui l'a posé pour un shop hors d'une île.
+     */
+    public String nomDuShop(Shop shop) {
+        AccesIle.NomIle ile = this.acces == null ? null : this.acces.nomIle(shop);
+        return ile == null ? this.noms.nom(shop.proprietaire()) : nomIle(ile);
+    }
+
+    /**
+     * Les shops que ce joueur gère : ceux de l'île dont il a le droit d'ouvrir les coffres, plus ceux qu'il a posés hors
+     * d'une île.
+     */
+    public List<Shop> shopsGeres(Player joueur) {
+        List<Shop> shops = new java.util.ArrayList<>();
+        this.acces.ileGeree(joueur.getUniqueId()).ifPresent(ile -> shops.addAll(this.registre.deIle(ile)));
+        for (Shop shop : this.registre.deProprietaire(joueur.getUniqueId())) {
+            if (!this.acces.aUneIle(shop) && !shops.contains(shop)) {
+                shops.add(shop);
+            }
+        }
+        return shops;
+    }
+
+    /** Le nom d'une île : celui donné par son chef (sans codes ni commandes), sinon « Île de <chef> ». */
+    public String nomIle(AccesIle.NomIle ile) {
+        String nom = ile.nom().replace("&", "").replace("§", "").replace('[', '(').replace(']', ')').trim();
+        if (!nom.isEmpty()) {
+            return nom;
+        }
+        return this.messages.brut("textes.ile-sans-nom", Map.of("chef", ile.chef() == null ? "?" : this.noms.nom(ile.chef())));
+    }
+
+    /**
+     * Chaque shop appartient à l'île où il est posé : celle des shops qui n'en ont pas encore est retrouvée d'après leur
+     * position puis écrite en base, et les échanges notés avant la reçoivent (une fois, sans effet ensuite).
+     */
+    private void rattacherAuxIles(AccesIle acces) {
+        if (!acces.superiorSkyblock()) {
+            return;
+        }
+        java.util.Map<Long, java.util.UUID> iles = new java.util.HashMap<>();
+        for (Shop shop : this.registre.tous()) {
+            if (shop.ile() != null) {
+                continue;
+            }
+            org.bukkit.World monde = getServer().getWorld(shop.bloc().monde());
+            if (monde == null) {
+                continue;
+            }
+            acces.numeroIleDe(new org.bukkit.Location(monde, shop.bloc().x(), shop.bloc().y(), shop.bloc().z())).ifPresent(ile -> {
+                shop.ile(ile);
+                iles.put(shop.id(), ile);
+            });
+        }
+        this.arrierePlan.execute(() -> {
+            try {
+                this.depot.ecrireIles(iles);
+                int echanges = this.depot.completerIlesDesEchanges(joueur -> acces.numeroIleDuJoueur(joueur).orElse(null));
+                if (!iles.isEmpty() || echanges > 0) {
+                    getLogger().info(iles.size() + " shop(s) rattaché(s) à leur île, " + echanges + " échange(s) complété(s).");
+                }
+            } catch (Exception e) {
+                getLogger().log(Level.WARNING, "Îles des shops non écrites en base (nouvel essai au prochain démarrage) : " + e.getMessage());
+            }
+        });
+    }
+
     /** Limite de shops par île (limites.shops-par-ile) et compte des shops d'une île. */
     public org.Cry_Legende.sHShopJoueur.ile.LimiteShops limiteShops() {
         return this.limiteShops;
@@ -454,8 +523,13 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.stocks.ecrivain(this.ecrivain);
         this.ecrivain.demarrer(this.settings.ecritureSecondes());
         this.economie = Economie.depuis(getServer());
-        this.echanges = new ServiceEchanges(this.economie, this.stocks, this.lecteur, this.journal, this.noms,
-                this.settings.serveur(), this::nomObjet, getLogger());
+        AccesIle acces = new AccesIle(getServer());
+        this.acces = acces;
+        // un shop appartient à l'île où il est posé : son argent est celui de la banque de l'île
+        this.echanges = new ServiceEchanges(this.economie, new org.Cry_Legende.sHShopJoueur.echanges.CaisseShop(acces, this.economie,
+                getServer(), getLogger()), acces::deLIle, this.stocks, this.lecteur, this.journal, this.noms,
+                this.settings.serveur(), this::nomObjet, this::nomDuShop, getLogger());
+        rattacherAuxIles(acces);
         getServer().getPluginManager().registerEvents(this, this);
         this.commandeAdmin = new CommandeAdmin(this);
         getCommand("shshopjoueur").setExecutor(this.commandeAdmin);
@@ -472,8 +546,6 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.vueStock = new VueStock(this);
         getServer().getPluginManager().registerEvents(this.dialogueConfirmation, this);
         getServer().getPluginManager().registerEvents(this.vueStock, this);
-        AccesIle acces = new AccesIle(getServer());
-        this.acces = acces;
         // sans PlaceholderAPI le texte reste tel quel : un nombre écrit en clair fonctionne, un placeholder est signalé
         boolean placeholders = getServer().getPluginManager().isPluginEnabled("PlaceholderAPI");
         this.limiteShops = new org.Cry_Legende.sHShopJoueur.ile.LimiteShops(this, new org.Cry_Legende.sHShopJoueur.ile.LimiteIle(
@@ -507,7 +579,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.etiquettes = new org.Cry_Legende.sHShopJoueur.etiquette.Etiquettes(this);
         getServer().getPluginManager().registerEvents(this.etiquettes, this);
         getServer().getPluginManager().registerEvents(this.coffresEnAttente, this);
-        this.echanges.ecouter((shop, echange) -> this.etiquettes.redessiner(shop));
+        this.echanges.ecouter((shop, echange, banque) -> this.etiquettes.redessiner(shop));
         this.stocks.surChangement(shop -> {
             this.etiquettes.redessiner(shop);
             this.vueStock.rafraichir(shop);

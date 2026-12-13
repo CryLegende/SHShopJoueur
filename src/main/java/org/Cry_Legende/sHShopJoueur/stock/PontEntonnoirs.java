@@ -163,7 +163,7 @@ public final class PontEntonnoirs implements Listener {
         }
         Block dessus = evenement.getBlockPlaced().getRelative(BlockFace.UP);
         this.plugin.registre().parBloc(CleBloc.de(dessus)).ifPresent(shop -> {
-            if (this.acces.peutOuvrirLeStock(evenement.getPlayer(), shop, dessus.getLocation())) {
+            if (this.acces.gere(evenement.getPlayer(), shop)) {
                 shop.sortieBas(true);
             }
         });
@@ -312,9 +312,9 @@ public final class PontEntonnoirs implements Listener {
         }
     }
 
-    /** Objets étrangers au shop : aux objets à récupérer de son propriétaire ; refus de la base : remis dans le coffre. */
+    /** Objets étrangers au shop : aux objets à récupérer du chef de son île ; refus de la base : remis dans le coffre. */
     private void mettreDeCote(Shop shop, Inventory duMonde, List<ItemStack> objets) {
-        java.util.UUID proprietaire = shop.proprietaire();
+        java.util.UUID proprietaire = this.plugin.acces().destinataire(null, shop);
         byte[] octets = ItemStack.serializeItemsAsBytes(objets.toArray(ItemStack[]::new));
         this.plugin.arrierePlan().execute(() -> {
             try {

@@ -173,13 +173,13 @@ public final class MenuReserve extends Menu {
         return true;
     }
 
-    /** Le joueur gère ce shop (propriétaire, membre de l'île avec les coffres, staff) et se tient près du coffre. */
+    /** Le joueur gère ce shop (gérant de son île, staff) et se tient près du coffre. */
     public static boolean peutManier(SHShopJoueur plugin, Player joueur, Shop shop, Block bloc) {
         org.bukkit.Location centre = bloc.getLocation().add(0.5, 0.5, 0.5);
         if (!joueur.getWorld().equals(centre.getWorld()) || joueur.getLocation().distanceSquared(centre) > PORTEE * PORTEE) {
             return false;
         }
-        return plugin.acces() != null && plugin.acces().peutOuvrirLeStock(joueur, shop, bloc.getLocation());
+        return plugin.acces() != null && plugin.acces().gere(joueur, shop);
     }
 
     /** Dépose les objets du shop de ces cases de l'inventaire du joueur, tant que la réserve a de la place. */

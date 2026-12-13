@@ -1,5 +1,5 @@
 # ======================================================================== #
-# « Mon shop » : menu du propriétaire (accroupi + clic droit sur son shop).
+# « Mon shop » : menu de qui gère le shop, membre de son île avec le droit d'en ouvrir les coffres (accroupi + clic droit).
 # Les textes sont dans messages.yml (menus.mon-shop). Cases de 0 (en haut à gauche) à 26 (en bas à droite).
 # Au milieu, à gauche ce que fait le shop (prix, objet, limite de rachat), à droite ses interrupteurs et son niveau ;
 # la réserve dessous, et « Retirer le shop » seul dans le coin, loin des autres boutons.
@@ -19,7 +19,7 @@ boutons:
   prix:
     case: 10
     objet: NAME_TAG
-  # Changer l'objet vendu ou racheté (la réserve revient au propriétaire)
+  # Changer l'objet vendu ou racheté (la réserve revient à qui le change)
   changer-objet:
     case: 11
     objet: ITEM_FRAME

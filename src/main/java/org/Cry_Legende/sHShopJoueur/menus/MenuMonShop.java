@@ -2,7 +2,6 @@ package org.Cry_Legende.sHShopJoueur.menus;
 
 import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHShopJoueur.Messages;
-import org.Cry_Legende.sHShopJoueur.Permissions;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.Settings;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
@@ -28,8 +27,9 @@ import java.util.Map;
 /**
  * « Mon shop » : changer les prix ou l'objet, mettre les échanges en pause, la sortie par le bas, améliorer le coffre,
  * retirer le shop (en gardant ses réglages ou en coffre vierge), ouvrir le stock. La fiche montre aussi les visites par
- * « Shops joueurs ». Les interrupteurs prennent la couleur de leur état et basculent sans fermer le menu. Un membre de
- * l'île qui range le stock voit le menu sans pouvoir changer les réglages.
+ * « Shops joueurs ». Les interrupteurs prennent la couleur de leur état et basculent sans fermer le menu. Le shop est à
+ * l'île : ses gérants (droit d'ouvrir les coffres de l'île) le règlent, retirer le shop demande en plus le droit d'y
+ * casser, et l'amélioration est payée par celui qui la fait.
  */
 public final class MenuMonShop extends Menu {
 
@@ -54,7 +54,7 @@ public final class MenuMonShop extends Menu {
     }
 
     private boolean reglable() {
-        return this.joueur.getUniqueId().equals(this.shop.proprietaire()) || this.joueur.hasPermission(Permissions.BYPASS);
+        return this.plugin.acces().gere(this.joueur, this.shop);
     }
 
     private void construire() {
@@ -164,6 +164,11 @@ public final class MenuMonShop extends Menu {
         poser(config.caseDe("fermer"), bouton(config.objet("fermer", "objet"), m.texte("menus.mon-shop.fermer-nom", Map.of()),
                 avec(m.lignes("menus.mon-shop.fermer-description", Map.of()), lecture)), clic -> {
             if (verifier()) {
+                if (!this.plugin.acces().peut(this.joueur, this.shop, org.Cry_Legende.sHShopJoueur.ile.AccesIle.Droit.RETIRER)) {
+                    this.plugin.settings().sonRefus().jouer(this.joueur);
+                    this.plugin.messages().envoyer(this.joueur, "info.retrait-droit-ile");
+                    return;
+                }
                 demanderFermeture(nomObjet, niveau);
             }
         });
@@ -214,7 +219,7 @@ public final class MenuMonShop extends Menu {
 
     private void poserAmelioration(ConfigMenu config, Messages m, Settings settings, int niveau, Settings.Niveau actuel,
                                    List<Component> lecture) {
-        long solde = this.plugin.economie().solde(proprietaire());
+        long solde = this.plugin.economie().solde(payeur());
         Amelioration.Decision d = Amelioration.decider(settings.niveaux(), niveau, solde);
         if (d.raison() == Amelioration.Raison.MAXIMUM) {
             poser(config.caseDe("ameliorer"), bouton(config.objet("ameliorer", "objet-maximum"),
@@ -236,19 +241,19 @@ public final class MenuMonShop extends Menu {
         });
     }
 
-    /** Le propriétaire paie l'amélioration, même quand le staff la fait pour lui. */
-    private org.bukkit.OfflinePlayer proprietaire() {
-        return this.plugin.getServer().getOfflinePlayer(this.shop.proprietaire());
+    /** Celui qui améliore le coffre la paie, de son porte-monnaie. */
+    private org.bukkit.OfflinePlayer payeur() {
+        return this.joueur;
     }
 
-    /** Seuls le propriétaire et le staff changent les réglages ; les autres entendent le refus. */
+    /** Seuls les gérants de l'île et le staff changent les réglages ; les autres entendent le refus. */
     private boolean verifier() {
         if (reglable() && !this.shop.retire() && !this.shop.enFermeture()) {
             return true;
         }
         this.plugin.settings().sonRefus().jouer(this.joueur);
         if (!reglable()) {
-            this.plugin.messages().envoyer(this.joueur, "info.reglage-proprietaire-seul");
+            this.plugin.messages().envoyer(this.joueur, "info.reglage-droit-ile");
         }
         return false;
     }
@@ -261,7 +266,7 @@ public final class MenuMonShop extends Menu {
 
     private void ameliorer() {
         Settings settings = this.plugin.settings();
-        long solde = this.plugin.economie().solde(proprietaire());
+        long solde = this.plugin.economie().solde(payeur());
         Amelioration.Decision d = Amelioration.decider(settings.niveaux(), this.shop.niveau(), solde);
         if (!d.ok()) {
             settings.sonRefus().jouer(this.joueur);
@@ -273,7 +278,7 @@ public final class MenuMonShop extends Menu {
             return;
         }
         Settings.Niveau suivant = d.suivant();
-        if (suivant.coutCentimes() > 0 && !this.plugin.economie().retirer(proprietaire(), suivant.coutCentimes())) {
+        if (suivant.coutCentimes() > 0 && !this.plugin.economie().retirer(payeur(), suivant.coutCentimes())) {
             settings.sonRefus().jouer(this.joueur);
             construire();
             return;
@@ -323,7 +328,7 @@ public final class MenuMonShop extends Menu {
     }
 
     private void fermer(Player qui, boolean garderReglages) {
-        if (reglable() && !this.shop.retire()) {
+        if (this.plugin.acces().peut(qui, this.shop, org.Cry_Legende.sHShopJoueur.ile.AccesIle.Droit.RETIRER) && !this.shop.retire()) {
             this.plugin.fermeture().fermer(qui, this.shop, "fermeture", garderReglages);
         }
     }

@@ -58,7 +58,10 @@ public final class RachatsInterdits implements Listener {
             } catch (RuntimeException e) {
                 nom = shop.identite();
             }
-            avis.computeIfAbsent(shop.proprietaire(), u -> new ArrayList<>()).add((vend ? "+" : "-") + nom);
+            // prévenus : les gérants de l'île du shop
+            for (UUID gerant : this.plugin.acces().gerants(shop)) {
+                avis.computeIfAbsent(gerant, u -> new ArrayList<>()).add((vend ? "+" : "-") + nom);
+            }
             if (this.plugin.etiquettes() != null) {
                 this.plugin.etiquettes().redessiner(shop);
             }
@@ -67,7 +70,7 @@ public final class RachatsInterdits implements Listener {
             return 0;
         }
         this.plugin.getLogger().info("Rachat interdit : " + coupes + " shop(s) ne rachètent plus leur objet ("
-                + avis.size() + " propriétaire(s) prévenus).");
+                + avis.size() + " gérant(s) prévenus).");
         YamlConfiguration attente = lire();
         for (Map.Entry<UUID, List<String>> e : avis.entrySet()) {
             List<String> lignes = new ArrayList<>(attente.getStringList(e.getKey().toString()));

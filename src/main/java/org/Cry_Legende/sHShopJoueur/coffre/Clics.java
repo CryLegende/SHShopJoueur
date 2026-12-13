@@ -68,8 +68,8 @@ public final class Clics implements Listener {
             evenement.setCancelled(true);
             return;
         }
-        Routage.Role role = this.acces.peutOuvrirLeStock(joueur, shop, bloc.getLocation())
-                ? Routage.Role.GESTIONNAIRE : Routage.Role.VISITEUR;
+        // les gérants de l'île du shop (droit d'ouvrir ses coffres) et le staff le gèrent, les autres sont des clients
+        Routage.Role role = this.acces.gere(joueur, shop) ? Routage.Role.GESTIONNAIRE : Routage.Role.VISITEUR;
         if (role == Routage.Role.GESTIONNAIRE && action == Action.RIGHT_CLICK_BLOCK && !joueur.isSneaking()
                 && this.plugin.batonsDeVente() != null
                 && this.plugin.batonsDeVente().estUnBatonDeVente(joueur.getInventory().getItemInMainHand())) {
@@ -160,7 +160,7 @@ public final class Clics implements Listener {
         ServiceEchanges.Resultat r = achat ? this.plugin.echanges().acheter(joueur, shop, 1, null)
                 : this.plugin.echanges().vendre(joueur, shop, 1, null);
         Retours.annoncer(joueur, shop, achat, r, this.plugin.nomObjet(shop), true, this.plugin.messages(),
-                this.plugin.settings(), this.plugin.noms());
+                this.plugin.settings(), this.plugin.nomDuShop(shop));
     }
 
     @EventHandler

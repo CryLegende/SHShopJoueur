@@ -451,7 +451,7 @@ public final class Etiquettes implements Listener {
             Composition.Cote coteVente = new Composition.Cote(EtatShop.vente(shop, stock.compter(shop.identite())),
                     vente >= 0 ? Lots.prixAchat(vente, lot, 1) : vente);
             Composition.Cote coteRachat = rachat >= 0
-                    ? new Composition.Cote(EtatShop.rachat(shop, stock.place(), solde(shop.proprietaire())), Lots.prixRachat(rachat, lot, 1))
+                    ? new Composition.Cote(EtatShop.rachat(shop, stock.place(), solde(shop)), Lots.prixRachat(rachat, lot, 1))
                     : new Composition.Cote(EtatShop.ABSENT, -1);
             Entrees entrees = new Entrees(objet, niveau, coteVente, coteRachat, settings, this.plugin.textesEtiquettes(),
                     this.plugin.nomsFrancais(), this.plugin.largeurs(), this.plugin.icones(), this.plugin.lecteur().moteur());
@@ -542,14 +542,14 @@ public final class Etiquettes implements Listener {
             capacite = stock.capacite();
         }
         Composition.Role role = role(joueur, shop);
-        CalculEchange.Rachats possibles = rachat >= 0 ? CalculEchange.rachats(shop, place, solde(shop.proprietaire())) : null;
+        CalculEchange.Rachats possibles = rachat >= 0 ? CalculEchange.rachats(shop, place, solde(shop)) : null;
         int rachats = possibles == null ? -1 : possibles.objets();
         String cause = possibles == null ? null : switch (possibles.cause()) {
             case LIMITE -> "limite";
             case PLEIN -> "place";
             default -> "argent";
         };
-        Composition.Details details = new Composition.Details(this.plugin.noms().nom(shop.proprietaire()),
+        Composition.Details details = new Composition.Details(this.plugin.nomDuShop(shop),
                 role == Composition.Role.CLIENT && vente < 0 ? -1 : enStock, capacite, rachats, limite,
                 -1, -1, role, cause, 1, vente >= 0, rachat >= 0, accroupi);
         Component texte = Composition.visee(vue.contenu, details, this.plugin.textesEtiquettes(),
@@ -588,17 +588,10 @@ public final class Etiquettes implements Listener {
                 ? vue.apparitionMembre : vue.apparition;
     }
 
-    /** Propriétaire, membre de l'île qui gère le shop, ou client (le staff voit le shop comme un client). */
+    /** Gérant du shop (membre ou coop de son île qui en ouvre les coffres), ou client (le staff le voit comme un client). */
     private Composition.Role role(Player joueur, Shop shop) {
-        if (joueur.getUniqueId().equals(shop.proprietaire())) {
-            return Composition.Role.PROPRIETAIRE;
-        }
-        World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
-        if (monde != null && this.plugin.acces() != null
-                && this.plugin.acces().membreGerant(joueur, new Location(monde, shop.bloc().x(), shop.bloc().y(), shop.bloc().z()))) {
-            return Composition.Role.MEMBRE;
-        }
-        return Composition.Role.CLIENT;
+        return this.plugin.acces() != null && this.plugin.acces().gerant(joueur, shop) ? Composition.Role.PROPRIETAIRE
+                : Composition.Role.CLIENT;
     }
 
     private TextDisplay entite(World monde, Placement placement, Component texte, float echelle, int largeurLigne) {
@@ -646,14 +639,16 @@ public final class Etiquettes implements Listener {
         return e == null || !e.isJsonPrimitive() ? null : e.getAsString();
     }
 
-    private long solde(UUID proprietaire) {
+    /** Ce que la caisse du shop (banque de son île) peut payer, relu au plus toutes les SOLDE_MS par île. */
+    private long solde(Shop shop) {
+        UUID cle = shop.ile() != null ? shop.ile() : shop.proprietaire();
         long maintenant = System.currentTimeMillis();
-        Solde connu = this.soldes.get(proprietaire);
+        Solde connu = this.soldes.get(cle);
         if (connu != null && connu.jusqua() > maintenant) {
             return connu.centimes();
         }
-        long centimes = this.plugin.economie().solde(this.plugin.getServer().getOfflinePlayer(proprietaire));
-        this.soldes.put(proprietaire, new Solde(centimes, maintenant + SOLDE_MS));
+        long centimes = this.plugin.echanges().soldeShop(shop);
+        this.soldes.put(cle, new Solde(centimes, maintenant + SOLDE_MS));
         return centimes;
     }
 

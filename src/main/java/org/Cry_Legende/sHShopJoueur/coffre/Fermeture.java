@@ -19,10 +19,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Fermer un shop : tout ce qui revient au propriétaire (le stock et le Coffre boutique avec son niveau et ses réglages)
- * est mis de côté en base dans la même transaction que la suppression du shop, puis le coffre disparaît du monde et
- * les objets sont rendus (tout de suite si le propriétaire est là, sinon à sa connexion). Pendant l'enregistrement,
- * plus aucun échange ne passe ; si la base refuse, le shop rouvre tel quel.
+ * Fermer un shop : tout ce qu'il rend (le stock et le Coffre boutique avec son niveau et ses réglages) va au gérant de
+ * l'île qui le retire, sinon (staff, île supprimée) au chef de l'île ; il est mis de côté en base dans la même transaction
+ * que la suppression du shop, puis le coffre disparaît du monde et les objets sont rendus (tout de suite si le joueur est
+ * là, sinon à sa connexion). Pendant l'enregistrement, plus aucun échange ne passe ; si la base refuse, le shop rouvre
+ * tel quel.
  */
 public final class Fermeture {
 
@@ -32,7 +33,7 @@ public final class Fermeture {
         this.plugin = plugin;
     }
 
-    /** « qui » : le joueur qui ferme (propriétaire, staff, chef d'île), prévenu du résultat ; « raison » pour les retours. */
+    /** « qui » : le joueur qui ferme (gérant de l'île, staff), prévenu du résultat ; null : personne ; « raison » pour les retours. */
     public void fermer(Player qui, Shop shop, String raison) {
         fermer(qui, shop, raison, true);
     }
@@ -55,7 +56,7 @@ public final class Fermeture {
             rendu.add(objet.clone());
             objetsDuStock += objet.getAmount();
         }
-        // ce qu'un autre plugin a laissé dans le coffre du monde revient aussi au propriétaire
+        // ce qu'un autre plugin a laissé dans le coffre du monde revient aussi
         List<ItemStack> duMonde = viderCoffreDuMonde(shop, false);
         rendu.addAll(duMonde);
         ItemStack modele = ServiceEchanges.modele(shop);
@@ -73,7 +74,7 @@ public final class Fermeture {
         rendu.add(garderReglages ? CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, reglages, nomObjet, ile, compteAvant)
                 : CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile, compteAvant));
         byte[] octets = ItemStack.serializeItemsAsBytes(rendu.toArray(ItemStack[]::new));
-        UUID proprietaire = shop.proprietaire();
+        UUID proprietaire = this.plugin.acces().destinataire(qui, shop);
         int compte = objetsDuStock;
         this.plugin.ecrivain().fermer(shop.id(), proprietaire, octets, raison, retour ->
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
@@ -149,7 +150,7 @@ public final class Fermeture {
         }
     }
 
-    /** Le coffre du monde disparaît ; ce qui y serait arrivé entre-temps va aux retours du propriétaire. */
+    /** Le coffre du monde disparaît ; ce qui y serait arrivé entre-temps va aux retours du chef de l'île. */
     private void retirerBloc(Shop shop) {
         World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
         if (monde == null) {
@@ -167,7 +168,7 @@ public final class Fermeture {
                     }
                     if (!restes.isEmpty()) {
                         byte[] octets = ItemStack.serializeItemsAsBytes(restes.toArray(ItemStack[]::new));
-                        UUID proprietaire = shop.proprietaire();
+                        UUID proprietaire = this.plugin.acces().destinataire(null, shop);
                         this.plugin.arrierePlan().execute(() -> {
                             try {
                                 this.plugin.retours().ajouter(proprietaire, octets, "coffre-du-monde");

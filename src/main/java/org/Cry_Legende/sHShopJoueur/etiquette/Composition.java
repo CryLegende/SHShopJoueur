@@ -115,7 +115,7 @@ public final class Composition {
     public static Component visee(Contenu c, Details d, Textes t, boolean jauge) {
         TextComponent.Builder texte = Component.text();
         Visee visee = d.role() == Role.CLIENT ? t.client() : t.gerant();
-        Map<String, String> v = Map.of("proprietaire", d.proprietaire(), "stock", insecable(Prix.ecrireEntier(Math.max(0, d.stock()))),
+        Map<String, String> v = Map.of("ile", d.proprietaire(), "proprietaire", d.proprietaire(), "stock", insecable(Prix.ecrireEntier(Math.max(0, d.stock()))),
                 "capacite", insecable(Prix.ecrireEntier(d.capacite())), "rachats", insecable(Prix.ecrireEntier(Math.max(0, d.rachats()))),
                 "limite", insecable(Prix.ecrireEntier(Math.max(0, d.limite()))));
         List<String> lignes = new ArrayList<>();

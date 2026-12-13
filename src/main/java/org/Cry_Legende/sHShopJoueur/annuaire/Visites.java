@@ -44,8 +44,8 @@ public final class Visites {
 
     /** Ce joueur vient d'arriver devant ce shop par « Shops joueurs ». Sur le fil du serveur. */
     public void arrivee(Player visiteur, Shop shop) {
-        UUID proprietaire = shop.proprietaire();
-        if (visiteur.getUniqueId().equals(proprietaire)) {
+        // les membres de l'île du shop ne comptent pas comme visiteurs
+        if (this.plugin.acces().deLIle(visiteur.getUniqueId(), shop)) {
             return;
         }
         long maintenant = System.currentTimeMillis();
@@ -61,9 +61,11 @@ public final class Visites {
                 this.plugin.getLogger().log(Level.WARNING, "Visite du shop " + shopId + " non enregistrée : " + e.getMessage());
             }
         });
-        Player present = this.plugin.getServer().getPlayer(proprietaire);
-        if (present != null && this.plugin.notifications().reglages(proprietaire).visites()) {
-            this.plugin.messages().envoyer(present, "info.visite", Map.of("joueur", visiteur.getName(), "objet", this.plugin.nomObjet(shop)));
+        for (UUID gerant : this.plugin.acces().gerants(shop)) {
+            Player present = this.plugin.getServer().getPlayer(gerant);
+            if (present != null && this.plugin.notifications().reglages(gerant).visites()) {
+                this.plugin.messages().envoyer(present, "info.visite", Map.of("joueur", visiteur.getName(), "objet", this.plugin.nomObjet(shop)));
+            }
         }
     }
 
