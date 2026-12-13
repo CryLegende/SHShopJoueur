@@ -228,8 +228,8 @@ menus:
     titre: "&8Shop · {ile}"
     infos-nom: "&fShop · {ile}"
     # Tout s'échange à l'unité : prix d'un objet, le client choisit sa quantité
-    infos-vend: "&7Vend &f{objet} &7à &a{prix} SHC &7l'unité"
-    infos-rachete: "&7Rachète &f{objet} &7à &b{prix} SHC &7l'unité"
+    infos-vend: "&aAcheter &7pour &a{prix} SHC &7l'unité"
+    infos-rachete: "&bVendre &7pour &b{prix} SHC &7l'unité"
     infos-stock: "&7En stock &f{stock}"
     infos-possedes: "&7Sur vous &f{possedes}"
     infos-accroupi: "&8Accroupi, clic droit en achète 1 et clic gauche en vend 1"
@@ -268,13 +268,13 @@ menus:
     titre: "&8Shops joueurs"
     titre-categorie: "&8Shops joueurs, {categorie}"
     titre-recherche: "&8Recherche « {texte} »"
-    ligne-vente: "&7Vend dès &a{prix} SHC &7l'unité &8({shops})"
-    ligne-rachat: "&7Rachète jusqu'à &b{prix} SHC &7l'unité &8({shops})"
+    ligne-vente: "&aAcheter &7dès &a{prix} SHC &7l'unité &8({shops})"
+    ligne-rachat: "&bVendre &7jusqu'à &b{prix} SHC &7l'unité &8({shops})"
     shops: "{n} shops"
     shops-un: "1 shop"
     # Le même objet au /shop, pour comparer ; aucune ligne s'il n'y est pas
-    ligne-shop-achat: "&7Au /shop, il s'achète &a{prix} SHC"
-    ligne-shop-vente: "&7Au /shop, il se vend &b{prix} SHC"
+    ligne-shop-achat: "&aAcheter &7au /shop &a{prix} SHC &7l'unité"
+    ligne-shop-vente: "&bVendre &7au /shop &b{prix} SHC &7l'unité"
     ligne-aucun: "&8Aucun shop ouvert pour l'instant"
     ligne-joueurs: "&7Échangé par &f{joueurs} &7joueurs ces 30 jours"
     ligne-joueurs-un: "&7Échangé par &f1 &7joueur ces 30 jours"
@@ -322,23 +322,23 @@ menus:
   objet:
     titre: "&8Les shops de cet objet"
     shop-nom: "&fShop · {ile}"
-    shop-vend: "&7Vend à &a{prix} SHC &7l'unité"
-    shop-rachete: "&7Rachète à &b{prix} SHC &7l'unité"
+    shop-vend: "&aAcheter &7pour &a{prix} SHC &7l'unité"
+    shop-rachete: "&bVendre &7pour &b{prix} SHC &7l'unité"
     shop-rupture: "&cRupture de stock"
-    shop-plein: "&6Ne rachète plus pour l'instant"
+    shop-plein: "&6Vente fermée pour l'instant"
     shop-pause: "&7En pause"
     shop-clic: "&7&o(( &e&oCliquez pour y aller &7&o))"
     shop-clic-gauche: "&7&o(( &e&oClic gauche &7&opour y aller &7&o))"
     shop-clic-ile: "&7&o(( &e&oClic droit &7&opour tous les shops de son île &7&o))"
     aucun: "&7Plus aucun shop pour cet objet"
-    tri-achat-nom: "&aLe moins cher d'abord"
+    tri-achat-nom: "&aAcheter : le moins cher d'abord"
     tri-achat-description:
       - ""
       - "&8&l« &7Pour acheter cet objet. &8&l»"
       - ""
       - "&7&o(( &e&oCliquez pour voir d'abord"
-      - "&e&oles meilleurs rachats &7&o))"
-    tri-rachat-nom: "&bLe meilleur rachat d'abord"
+      - "&e&oles shops qui paient le mieux &7&o))"
+    tri-rachat-nom: "&bVendre : le mieux payé d'abord"
     tri-rachat-description:
       - ""
       - "&8&l« &7Pour vendre cet objet. &8&l»"
@@ -506,8 +506,8 @@ menus:
     famille: "&7Les shops acceptent toutes les &f{famille}"
     exact: "&7Les shops acceptent exactement cet objet"
     aucun-shop: "&8Aucun shop pour cet objet"
-    personne-ne-vend: "&8Personne ne le vend pour l'instant"
-    personne-ne-rachete: "&8Personne ne le rachète pour l'instant"
+    personne-ne-vend: "&8Achat : personne ne le vend pour l'instant"
+    personne-ne-rachete: "&8Vente : personne ne le rachète pour l'instant"
     clic: "&7&o(( &e&oCliquez pour voir les offres &7&o))"
   categories:
     titre: "&8Par catégorie"
@@ -710,12 +710,12 @@ dialogues:
     mode-les-deux: "Les deux"
     # Première étape : ce que fait le shop (trois boutons), puis seulement les champs utiles
     question-mode: "&fQue fait ce shop ?"
-    bouton-vend: "&a&lVendre"
-    bouton-rachete: "&b&lRacheter"
-    bouton-les-deux: "&e&lLes deux"
-    aide-vend: "&7Les joueurs achètent votre objet"
-    aide-rachete: "&7Les joueurs vous vendent cet objet"
-    aide-les-deux: "&7Vous vendez et rachetez cet objet"
+    bouton-vend: "&a&lMon shop vend"
+    bouton-rachete: "&b&lMon shop rachète"
+    bouton-les-deux: "&e&lVend et rachète"
+    aide-vend: "&7Les joueurs achètent chez vous"
+    aide-rachete: "&7Les joueurs vous vendent leur objet"
+    aide-les-deux: "&7Les joueurs achètent chez vous et vous vendent"
     mode-choisi-vend: "&7Ce shop &avend &7aux joueurs."
     mode-choisi-rachete: "&7Ce shop &brachète &7aux joueurs."
     mode-choisi-les-deux: "&7Ce shop &avend &7et &brachète&7."
@@ -786,13 +786,13 @@ dialogues:
 
 # Raisons d'un échange refusé : sous le viseur (achat ou vente accroupi), dans le chat et sur les boutons du menu.
 raisons:
-  ne-vend-pas: "&cCe shop ne vend pas"
-  ne-rachete-pas: "&cCe shop ne rachète pas"
+  ne-vend-pas: "&cAchat impossible : ce shop ne vend pas"
+  ne-rachete-pas: "&cVente impossible : ce shop ne rachète pas"
   en-pause: "&cShop en pause"
   rupture: "&cRupture de stock"
-  plein: "&cLe stock de ce shop est plein"
+  plein: "&cVente impossible : le stock de ce shop est plein"
   argent-client: "&cIl vous manque des SHCoins"
-  argent-proprietaire: "&cLa banque de l'île n'a plus de quoi racheter"
+  argent-proprietaire: "&cVente impossible : la banque de l'île n'a plus de quoi payer"
   inventaire-plein: "&cVotre inventaire est plein"
   objets-manquants: "&cPas assez de {objet} sur vous"
   propre-shop: "&cC'est un shop de votre île"
@@ -800,7 +800,7 @@ raisons:
   quantite-invalide: "&cQuantité invalide"
   shop-ferme: "&cCe shop vient de fermer"
   prix-change: "&cLe prix vient de changer, regardez-le à nouveau"
-  limite: "&cCe shop a fini ses rachats"
+  limite: "&cVente impossible : ce shop ne rachète plus rien"
 
 # Résultat d'un échange accroupi, sous le viseur.
 sous-titres:
@@ -815,21 +815,21 @@ protections:
 # Étiquette d'un shop (collée sur le coffre). Le prix suit le mot, la visée ajoute ses lignes au-dessus.
 etiquettes:
   # Lignes de prix de l'étiquette ({prix} : le prix d'un lot)
-  vend: "&aVend {prix} SHC"
-  rachete: "&bRachète {prix} SHC"
+  vend: "&aAcheter {prix} SHC"
+  rachete: "&bVendre {prix} SHC"
   rupture: "&cRupture"
   plein: "&6Plein"
   sans-argent: "&6Plus de SHCoins"
   pause: "&7En pause"
   # Les gérants de l'île ont fixé une limite de rachat et elle est atteinte
-  limite: "&6Rachat terminé"
+  limite: "&6Vente terminée"
   unitaire: "&7{unitaire} SHC l'unité"
   # Visée d'un client : le stock seulement si le shop vend, ce qu'il rachète encore s'il rachète
   visee-client:
     titre: "&fShop · {ile}"
     stock: "&7En stock &f{stock}"
-    rachats: "&7Rachète encore &f{rachats}"
-    rachats-limite: "&7Rachète encore &f{rachats}"
+    rachats: "&7Vous pouvez vendre &f{rachats}"
+    rachats-limite: "&7Vous pouvez vendre &f{rachats}"
     # Ce qui arrête le rachat à ce nombre ({cause}, à mettre dans « rachats » pour le montrer aux clients)
     causes:
       place: "place dans la réserve"
