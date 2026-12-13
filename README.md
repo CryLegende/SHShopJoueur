@@ -41,9 +41,9 @@ Utilisé sur : **Opale**.
   « coffre vierge » (même niveau, à régler) ; la fiche montre les visites reçues par « Shops joueurs ».
 - En visant son shop, le propriétaire lit ce qu'il rachète encore et ce qui l'arrête là : la place de la réserve, ses
   SHCoins, ou sa limite.
-- Un bâton de vente de WildTools (SellStick) en main, un clic droit sur la réserve la vend au shop du serveur, comme un
-  coffre : prix de SHShop, multiplicateur et utilisations du bâton (propriétaire et membres de l'île qui ont accès
-  aux coffres seulement ; un visiteur ouvre le menu du shop).
+- Un bâton de vente de la boutique (SellStick, SHShop) en main, un clic droit sur la réserve la vend au shop du serveur,
+  comme un coffre : prix de SHShop, multiplicateur et utilisations du bâton (propriétaire et membres de l'île qui ont
+  accès aux coffres seulement ; un visiteur ouvre le menu du shop). Seul ce qui sort vraiment de la réserve est payé.
 - Un entonnoir au-dessus remplit la réserve tant qu'elle a de la place ; un entonnoir dessous la vide quand la sortie
   par le bas est allumée.
 - `/shopsjoueurs` : les objets qu'un shop vend ou rachète en ce moment, des plus échangés aux moins échangés (joueurs
@@ -112,7 +112,7 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 
 ## Dépendances
 
-- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île, shops d'une île), `PlaceholderAPI` (placeholders), `SHShop` (prix de référence du `/shop`), `ChestShop` (lecture des shops à reprendre), `SHCoffres` et `AdvancedChests` (reconnaître les coffres améliorés), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique), `WildTools` (les bâtons de vente vendent la réserve d'un shop, par son API de contenants)
+- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île, shops d'une île), `PlaceholderAPI` (placeholders), `SHShop` (prix de référence du `/shop`), `ChestShop` (lecture des shops à reprendre), `SHCoffres` et `AdvancedChests` (reconnaître les coffres améliorés), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique) ; `SHShop` sert aussi aux bâtons de vente, qui vendent la réserve d'un shop (service `ConteneurVente`)
 
 HikariCP et le pilote MariaDB sont chargés par `libraries:` de `plugin.yml`.
 

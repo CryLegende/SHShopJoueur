@@ -600,12 +600,12 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new org.Cry_Legende.sHShopJoueur.integration.Placeholders(this).register();
         }
-        if (getServer().getPluginManager().isPluginEnabled("WildTools")) {
+        if (getServer().getPluginManager().isPluginEnabled("SHShop")) {
             try {
-                this.batonsDeVente = org.Cry_Legende.sHShopJoueur.integration.LienWildTools.relier(this);
-                getLogger().info("Bâtons de vente de WildTools reliés : ils vendent la réserve d'un shop.");
+                this.batonsDeVente = org.Cry_Legende.sHShopJoueur.integration.LienBatons.relier(this);
+                getLogger().info("Bâtons de vente de SHShop reliés : ils vendent la réserve d'un shop.");
             } catch (RuntimeException | LinkageError e) {
-                getLogger().log(Level.WARNING, "Bâtons de vente de WildTools non reliés : " + e.getMessage());
+                getLogger().log(Level.WARNING, "Bâtons de vente de SHShop non reliés (SHShop 1.1 ou plus attendu) : " + e);
             }
         }
         demarrerMigration();

@@ -37,6 +37,24 @@ class MoteurIdentiteTest {
     }
 
     @Test
+    void unBatonDeVenteGardeSonIdentiteEnPassantAuFormatDeLaBoutique() {
+        FaitsObjet ancien = FaitsObjet.depuis(JsonParser.parseString("{\"id\":\"minecraft:golden_hoe\",\"count\":1,\"components\":"
+                + "{\"minecraft:custom_data\":\"{\\\"tool-type\\\":\\\"sellstick_box2\\\",\\\"tool-uses\\\":25}\"}}").getAsJsonObject());
+        FaitsObjet nouveau = FaitsObjet.depuis(JsonParser.parseString("{\"id\":\"minecraft:golden_hoe\",\"count\":1,\"components\":"
+                + "{\"minecraft:custom_data\":\"{PublicBukkitValues:{\\\"shshop:apparence\\\":-12,\\\"shshop:baton\\\":\\\"sellstick_box2\\\","
+                + "\\\"shshop:utilisations\\\":25}}\",\"minecraft:enchantment_glint_override\":true}}").getAsJsonObject());
+        FaitsObjet entame = FaitsObjet.depuis(JsonParser.parseString("{\"id\":\"minecraft:golden_hoe\",\"count\":1,\"components\":"
+                + "{\"minecraft:custom_data\":\"{PublicBukkitValues:{\\\"shshop:baton\\\":\\\"sellstick_box2\\\",\\\"shshop:utilisations\\\":24}}\"}}")
+                .getAsJsonObject());
+        Identite a = this.moteur.identifier(ancien);
+        Identite n = this.moteur.identifier(nouveau);
+        assertEquals("sellsticks", n.famille());
+        assertEquals("sellsticks|minecraft:golden_hoe|sellstick_box2|25", n.cle());
+        assertEquals(n.cle(), a.cle(), "l'ancien bâton et le bâton de la boutique sont le même objet pour un shop");
+        assertNotEquals(n.cle(), this.moteur.identifier(entame).cle(), "les utilisations restantes comptent");
+    }
+
+    @Test
     void unCoffreBoutiqueSeReconnaitASonNiveau() {
         Identite trois = id("coffre-boutique-3");
         assertEquals("coffres-boutique", trois.famille());

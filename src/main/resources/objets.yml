@@ -91,10 +91,14 @@ familles:
   sellsticks:
     nom: "SellStick"
     si:
-      "components/minecraft:custom_data/tool-type": "*"
+      "components/minecraft:custom_data/PublicBukkitValues/shshop:baton": "*"
     identite:
-      - "components/minecraft:custom_data/tool-type"
-      - "components/minecraft:custom_data/tool-uses"
+      - "components/minecraft:custom_data/PublicBukkitValues/shshop:baton"
+      - "components/minecraft:custom_data/PublicBukkitValues/shshop:utilisations"
+    # Un bâton pas encore refait par la boutique garde son id et ses utilisations à la racine de ses données
+    anciens-chemins:
+      "components/minecraft:custom_data/PublicBukkitValues/shshop:baton": "components/minecraft:custom_data/tool-type"
+      "components/minecraft:custom_data/PublicBukkitValues/shshop:utilisations": "components/minecraft:custom_data/tool-uses"
 
   bons:
     nom: "Bon"
