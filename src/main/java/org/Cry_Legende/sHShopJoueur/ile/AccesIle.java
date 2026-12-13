@@ -341,7 +341,9 @@ public final class AccesIle {
                 }
                 t = null;
             }
-            if (t != null && t.getAction() != BankAction.WITHDRAW_COMPLETED) {
+            // passé = sans raison d'échec : le SSB2 d'origine écrit DEPOSIT_COMPLETED pour un retrait d'administration réussi
+            if (t != null && ((t.getFailureReason() != null && !t.getFailureReason().isEmpty())
+                    || t.getAction() == BankAction.WITHDRAW_FAILED || t.getAction() == BankAction.DEPOSIT_FAILED)) {
                 return false;
             }
             if (ile.getIslandBank().getBalance().signum() < 0) {
