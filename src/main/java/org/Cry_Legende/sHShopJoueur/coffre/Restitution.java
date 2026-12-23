@@ -228,9 +228,11 @@ public final class Restitution implements Listener {
         int rendus = 0;
         int coffres = 0;
         List<ItemStack> pasRentres = new ArrayList<>();
+        // isOnline() ne compare que l'identifiant : après une reconnexion, il répond vrai pour l'ancien objet, dont l'inventaire n'est plus à personne
+        boolean present = this.plugin.getServer().getPlayer(id) == joueur;
         for (Plan plan : ecrits) {
             for (ItemStack objet : plan.donnes()) {
-                if (!joueur.isOnline()) {
+                if (!present) {
                     pasRentres.add(objet);
                     continue;
                 }
