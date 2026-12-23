@@ -34,7 +34,7 @@ boutons:
   retour:
     case: 49
     objet: PAPER
-  # Les objets que les joueurs attendent et que personne ne vend : quoi produire
+  # Les objets que les joueurs attendent et qu'aucun shop ne vend : quoi produire
   demandes:
     case: 51
     objet: SPYGLASS

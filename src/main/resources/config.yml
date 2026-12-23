@@ -208,7 +208,7 @@ migration:
   # Jours d'échanges ChestShop repris dans l'historique et le classement (0 = aucun)
   historique-jours: 30
 
-# « Prévenez-moi » : un joueur demande un message dès qu'un shop vend un objet que personne ne vend (bouton de la réponse à
+# « Prévenez-moi » : un joueur demande un message dès qu'un shop vend un objet qu'aucun shop ne vend (bouton de la réponse à
 # « qui vend … ? », d'une recherche sans vendeur et de la page d'un objet épuisé). L'alerte sert une fois puis s'efface ; un
 # joueur hors ligne reçoit le message à sa connexion si l'objet est encore en vente. Les shops de son île ne comptent pas.
 alertes-objets:

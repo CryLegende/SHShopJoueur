@@ -118,9 +118,10 @@ info:
     titre-un: "&e1 &7shop vend &f{objet}&7."
     ligne: " &8• &f{ile}&7, &a{prix} SHC &7l'unité &8({stock}) {bouton}"
     fin: " &8• {bouton}"
-    # Personne n'en vend ({bouton} : bouton-prevenir), ou le joueur attend déjà cet objet
-    aucun: "&7Personne ne vend &f{objet}&7. {bouton}"
-    aucun-attendu: "&7Personne ne vend &f{objet}&7, alerte active."
+    # Aucun shop n'en vend ({bouton} : bouton-prevenir), ou le joueur attend déjà cet objet. Un joueur peut en vendre sans
+    # shop : ne jamais écrire « personne ».
+    aucun: "&7Aucun shop joueur ne vend &f{objet}&7.\n &8• {bouton}"
+    aucun-attendu: "&7Aucun shop joueur ne vend &f{objet}&7.\n &8• &7Votre alerte est &aactive&7, un message vous préviendra."
     # Les boutons, et ce que dit la souris dessus (-survol)
     bouton-aller: "&e[Y aller]"
     bouton-aller-survol: "&7Clic pour aller devant ce shop"
@@ -358,7 +359,7 @@ menus:
       - " &8• &eCliquez un objet &7pour voir ses shops,"
       - "   &7le moins cher d'abord"
       - " &8• &eChercher &7trouve tous les objets,"
-      - "   &7même ceux que personne ne vend"
+      - "   &7même ceux sans shop ouvert"
       - " &8• &7Devant un shop, &eclic droit &7ouvre son menu"
       - "   &7et &eaccroupi &7achète ou vend directement"
     vide: "&7Aucun shop ouvert ici pour l'instant."
@@ -375,7 +376,7 @@ menus:
     shop-clic-gauche: "&7&o(( &e&oClic gauche &7&opour y aller &7&o))"
     shop-clic-ile: "&7&o(( &e&oClic droit &7&opour tous les shops de son île &7&o))"
     aucun: "&7Plus aucun shop pour cet objet"
-    # Personne ne vend cet objet : le joueur demande un message dès qu'un shop en vend (la description sert aussi dans une
+    # Aucun shop ne vend cet objet : le joueur demande un message dès qu'un shop en vend (la description sert aussi dans une
     # recherche, sous un objet qu'aucun shop n'a)
     prevenir-nom: "&ePrévenez-moi"
     prevenir-description:
@@ -618,8 +619,8 @@ menus:
     famille: "&7Les shops acceptent toutes les &f{famille}"
     exact: "&7Les shops acceptent exactement cet objet"
     aucun-shop: "&8Aucun shop pour cet objet"
-    personne-ne-vend: "&8Achat : personne ne le vend pour l'instant"
-    personne-ne-rachete: "&8Vente : personne ne le rachète pour l'instant"
+    personne-ne-vend: "&8Aucun shop ne le vend pour l'instant"
+    personne-ne-rachete: "&8Aucun shop ne le rachète pour l'instant"
     clic: "&7&o(( &e&oCliquez pour voir les offres &7&o))"
   categories:
     titre: "&8Par catégorie"
@@ -785,6 +786,14 @@ menus:
       - ""
       - "&8&l« &7Range dans la réserve tous les objets"
       - "&7du shop que vous avez sur vous. &8&l»"
+      - ""
+      - "&7&o(( &e&oCliquez pour tout déposer &7&o))"
+    # La même quand le joueur a d'autres pages d'inventaire : le bouton les prend aussi
+    deposer-description-pages:
+      - ""
+      - "&8&l« &7Range dans la réserve tous les objets du"
+      - "&7shop que vous avez &esur vous &7et &edans vos"
+      - "&eautres pages &7d'inventaire. &8&l»"
       - ""
       - "&7&o(( &e&oCliquez pour tout déposer &7&o))"
     retirer-pile-nom: "&eRetirer une pile"

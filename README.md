@@ -55,7 +55,9 @@ Utilisé sur : **Opale**.
   jamais perdu, même quand un autre plugin ramasse les objets tombés.
 - Un gérant (membre ou coop de l'île avec `CHEST_ACCESS`) ouvre la réserve par un clic droit : son contenu
   sur sa capacité, « Tout déposer », « Retirer une pile », « Retirer ce qui rentre », « Retirer un nombre précis », un
-  clic sur un objet de son inventaire le dépose. « Mon shop » accroupi : prix, changer l'objet (la réserve revient à qui
+  clic sur un objet de son inventaire le dépose. « Tout déposer » prend l'objet du shop sur lui, puis dans ses autres pages
+  d'inventaire (SHInventoryPages), jamais dans une page qu'il s'est réservée et jamais plus que la place de la réserve ; un
+  seul message donne le total. « Mon shop » accroupi : prix, changer l'objet (la réserve revient à qui
   le change, même objet : elle reste), limite de rachat, pause, sortie par le bas, amélioration (payée par qui la fait),
   la réserve dessous,
   et seul dans le coin le retrait du shop au choix « garder les réglages » (reposé, le coffre rouvre le même shop) ou
@@ -82,7 +84,7 @@ Utilisé sur : **Opale**.
   joueurs »), et « Voir tous les shops ». Le plugin ne répond que s'il reconnaît l'objet sans doute possible, jamais avec les
   shops de l'île du joueur, en pause, vides ou où il ne peut pas aller, et au plus une fois toutes les 30 secondes
   (`qui-vend.yml`). Le chat n'est pas touché.
-- « Prévenez-moi » : quand personne ne vend un objet (cette réponse, une recherche dans « Shops joueurs », la page d'un objet
+- « Prévenez-moi » : quand aucun shop ne vend un objet (cette réponse, une recherche dans « Shops joueurs », la page d'un objet
   épuisé), le joueur peut demander un message dès qu'un shop en vend. Présent, il le reçoit en quelques secondes avec un son
   et « Y aller » ; absent, à sa connexion si l'objet est encore en vente. Une alerte sert une fois, dure 30 jours, et un
   joueur en a 5 au plus (`alertes-objets` de config.yml). Il les voit et les retire dans « Mes alertes ».
@@ -156,7 +158,7 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 
 ## Dépendances
 
-- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île, shops d'une île), `PlaceholderAPI` (placeholders), `SHShop` (prix de référence du `/shop`), `ChestShop` (lecture des shops à reprendre), `SHCoffres` et `AdvancedChests` (reconnaître les coffres améliorés), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique) ; `SHShop` sert aussi aux bâtons de vente, qui vendent la réserve d'un shop (service `ConteneurVente`)
+- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île, shops d'une île), `PlaceholderAPI` (placeholders), `SHShop` (prix de référence du `/shop`), `ChestShop` (lecture des shops à reprendre), `SHCoffres` et `AdvancedChests` (reconnaître les coffres améliorés), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique), `SHInventoryPages` (« Tout déposer » prend aussi dans les autres pages, service `ISHInventoryPagesAPI`) ; `SHShop` sert aussi aux bâtons de vente, qui vendent la réserve d'un shop (service `ConteneurVente`)
 
 HikariCP et le pilote MariaDB sont chargés par `libraries:` de `plugin.yml`.
 

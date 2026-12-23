@@ -33,7 +33,7 @@ import java.util.logging.Level;
 
 /**
  * « Qui vend du miel ? » dans le chat public : le joueur reçoit en privé, juste après sa ligne, combien de shops vendent
- * l'objet, les moins chers avec un bouton pour y aller, et la page de l'objet dans « Shops joueurs » ; si personne n'en vend,
+ * l'objet, les moins chers avec un bouton pour y aller, et la page de l'objet dans « Shops joueurs » ; si aucun shop n'en vend,
  * « Prévenez-moi ». Le chat est seulement écouté, une fois que plus aucun plugin ne peut le retenir. La phrase se lit et
  * l'objet se cherche en arrière-plan ; seuls les shops se regardent sur le fil du serveur. Au moindre doute, rien n'est dit :
  * un objet deviné (un mot de son nom, une faute) ne compte que si un shop le vend.

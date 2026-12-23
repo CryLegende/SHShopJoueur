@@ -100,7 +100,7 @@ class MessagesTest {
         assertEquals(java.util.List.of("[Y aller] > /shopsjoueurs aller 7"), clics);
         net.kyori.adventure.text.Component aucun = m.chatAvec("info.vendeurs.aucun", Map.of("objet", "Terre"),
                 m.bouton("info.vendeurs.bouton-prevenir", "/shopsjoueurs alerte 1"));
-        assertEquals("« SH » Personne ne vend Terre. [Prévenez-moi]",
+        assertEquals("« SH » Aucun shop joueur ne vend Terre.\n • [Prévenez-moi]",
                 net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(aucun));
     }
 

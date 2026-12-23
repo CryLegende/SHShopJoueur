@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 /**
- * « Prévenez-moi » : un joueur attend un objet que personne ne vend. Les objets attendus par les joueurs présents sont
+ * « Prévenez-moi » : un joueur attend un objet qu'aucun shop ne vend. Les objets attendus par les joueurs présents sont
  * regardés toutes les quelques secondes (alertes-objets de config.yml) : quoi qu'il se soit passé (shop créé, prix posé,
  * réserve remplie, pause levée, île rouverte), le premier shop où le joueur peut acheter l'objet lui vaut un message, un son
  * et la fin de son alerte. Un joueur absent garde la sienne et l'apprend à sa connexion si l'objet est encore en vente. Les

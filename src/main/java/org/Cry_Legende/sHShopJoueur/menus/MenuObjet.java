@@ -27,7 +27,7 @@ import java.util.Map;
  * gauche : aller devant le shop, son menu ouvert ; clic droit : tous les shops de son île. L'objet lui-même (sa
  * description, ses meilleurs prix) est au milieu de la ligne de vitre, à la case de l'aide des autres pages ; les
  * boutons du bas sont ceux de toutes les pages de « Shops joueurs », plus le tri, et « Prévenez-moi » à la place de « Mes
- * alertes » quand personne n'en vend.
+ * alertes » quand aucun shop n'en vend.
  */
 public final class MenuObjet extends Menu {
 

@@ -1,10 +1,13 @@
 package org.Cry_Legende.sHShopJoueur.menus;
 
 import net.kyori.adventure.text.Component;
+import org.Cry_Legende.sHShopJoueur.Dons;
 import org.Cry_Legende.sHShopJoueur.Messages;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.coffre.Niveaux;
+import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
+import org.Cry_Legende.sHShopJoueur.integration.Pages;
 import org.Cry_Legende.sHShopJoueur.prix.Prix;
 import org.Cry_Legende.sHShopJoueur.stock.Pile;
 import org.Cry_Legende.sHShopJoueur.stock.Reserve;
@@ -18,15 +21,17 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 
 /**
  * La réserve d'un shop vue par qui la gère : son contenu sur sa capacité, ses variantes (une pile retirée d'un clic),
- * « Tout déposer », « Retirer une pile », « Retirer ce qui rentre » et « Retirer un nombre précis ». Un clic sur un
- * objet de l'inventaire du joueur le dépose. Le menu se redessine quand le stock change (échange, entonnoir, autre
- * gérant). Chaque dépôt ou retrait est noté pour le staff.
+ * « Tout déposer » (ses autres pages d'inventaire comprises), « Retirer une pile », « Retirer ce qui rentre » et
+ * « Retirer un nombre précis ». Un clic sur un objet de l'inventaire du joueur le dépose. Le menu se redessine quand le
+ * stock change (échange, entonnoir, autre gérant). Chaque dépôt ou retrait est noté pour le staff.
  */
 public final class MenuReserve extends Menu {
 
@@ -111,7 +116,8 @@ public final class MenuReserve extends Menu {
             }
         }
         poser(config.caseDe("deposer"), bouton(config.objet("deposer", "objet"), m.texte("menus.reserve.deposer-nom", Map.of()),
-                m.lignes("menus.reserve.deposer-description", Map.of())), clic -> deposer(IntStream.range(0, 36).boxed().toList(), true));
+                m.lignes(this.plugin.pages().ouvertes(this.joueur) ? "menus.reserve.deposer-description-pages"
+                        : "menus.reserve.deposer-description", Map.of())), clic -> deposer(IntStream.range(0, 36).boxed().toList(), true));
         poser(config.caseDe("retirer-pile"), bouton(config.objet("retirer-pile", "objet"),
                 m.texte("menus.reserve.retirer-pile-nom", Map.of()), m.lignes("menus.reserve.retirer-pile-description", Map.of())),
                 clic -> retirerUnePile());
@@ -182,7 +188,10 @@ public final class MenuReserve extends Menu {
         return plugin.acces() != null && plugin.acces().gere(joueur, shop);
     }
 
-    /** Dépose les objets du shop de ces cases de l'inventaire du joueur, tant que la réserve a de la place. */
+    /**
+     * Dépose les objets du shop de ces cases de l'inventaire du joueur, puis (« tout ») ceux de ses autres pages, tant que la
+     * réserve a de la place.
+     */
     private void deposer(List<Integer> casesJoueur, boolean tout) {
         if (!ouvert()) {
             return;
@@ -213,6 +222,18 @@ public final class MenuReserve extends Menu {
                     break;
                 }
             }
+            Pages pages = this.plugin.pages();
+            if (tout && !pleine && pages.ouvertes(this.joueur)) {
+                Map<String, ItemStack> formes = formesConnues(stock);
+                deposes += deposerDesPages(stock, pages, formes.values());
+                // une clé, une fiole, un spawner… se reconnaît à sa marque : ses autres formes (nom, description) sont à lire
+                if (stock.place() > 0 && this.plugin.lecteur().identite(ServiceEchanges.modele(this.shop)).famille() != null) {
+                    Map<String, ItemStack> autres = autresFormes(pages, formes);
+                    deposes += deposerDesPages(stock, pages, autres.values());
+                    formes.putAll(autres);
+                }
+                pleine = stock.place() == 0 && formes.values().stream().anyMatch(f -> pages.compter(this.joueur, f) > 0);
+            }
         }
         String nomObjet = this.plugin.nomObjet(this.shop);
         if (deposes > 0) {
@@ -231,6 +252,55 @@ public final class MenuReserve extends Menu {
             this.plugin.messages().envoyer(this.joueur, "erreur.rien-a-deposer", Map.of("objet", nomObjet));
         }
         construire();
+    }
+
+    /** Les formes exactes de l'objet du shop déjà connues : son modèle et celles en réserve. */
+    private Map<String, ItemStack> formesConnues(Stock stock) {
+        Map<String, ItemStack> formes = new LinkedHashMap<>();
+        ItemStack modele = ServiceEchanges.modele(this.shop);
+        formes.put(this.plugin.lecteur().exacte(modele), modele);
+        for (Reserve.Ligne<ItemStack> ligne : stock.lignes()) {
+            if (ligne.identite().equals(this.shop.identite())) {
+                formes.putIfAbsent(ligne.exacte(), ligne.exemplaire());
+            }
+        }
+        return formes;
+    }
+
+    /** Les autres formes de l'objet du shop que le joueur a dans ses pages. */
+    private Map<String, ItemStack> autresFormes(Pages pages, Map<String, ItemStack> connues) {
+        Map<String, ItemStack> formes = new LinkedHashMap<>();
+        for (ItemStack objet : pages.objets(this.joueur)) {
+            String exacte = this.plugin.lecteur().exacte(objet);
+            if (!connues.containsKey(exacte) && this.plugin.lecteur().identite(objet).cle().equals(this.shop.identite())) {
+                formes.putIfAbsent(exacte, objet);
+            }
+        }
+        return formes;
+    }
+
+    /** Range dans la réserve ce que les autres pages du joueur ont de ces objets ; rend le nombre rangé. */
+    private int deposerDesPages(Stock stock, Pages pages, Collection<ItemStack> formes) {
+        int deposes = 0;
+        for (ItemStack forme : formes) {
+            for (int place = stock.place(); place > 0; place = stock.place()) {
+                ItemStack pris = pages.prendre(this.joueur, forme, place);
+                if (pris.isEmpty()) {
+                    break;
+                }
+                int reste = pris.getAmount();
+                try {
+                    reste = stock.ajouter(pris.clone());
+                } finally {
+                    // déjà retiré des pages : ce que la réserve ne prend pas revient au joueur, même si elle échoue
+                    if (reste > 0) {
+                        Dons.donner(this.joueur, pris.asQuantity(reste));
+                    }
+                }
+                deposes += pris.getAmount() - reste;
+            }
+        }
+        return deposes;
     }
 
     /** Une pile pleine de la dernière variante arrivée, ou ce qu'il en reste. */

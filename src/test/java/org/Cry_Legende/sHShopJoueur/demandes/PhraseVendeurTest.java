@@ -171,6 +171,27 @@ class PhraseVendeurTest {
         assertNull(objet(message));
     }
 
+    /**
+     * Objets spéciaux qu'aucun shop n'a (ancre de téléportation, livre d'enchantement maison, clé, œuf, tête) : un joueur peut en
+     * vendre sans shop, le plugin ne dit rien.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"qui vend une ancre de téléportation ?", "qui vend une ancre de tp ?", "je cherche une ancre",
+            "qui vend un livre fluid ?", "qui vend livre Fluid 3 ?", "qui vend un livre boucher 2 ?", "qui vend un livre mystère ?",
+            "qui vend une clé ?", "qui vend une clé de vote ?", "qui vend une clé noel ?", "j'achète des clés rares",
+            "qui vend des oeufs de spawn ?", "qui vend un œuf de paques ?", "qui vend un oeuf de compagnon ?",
+            "qui vend une tête ?", "qui vend des têtes de mob ?", "qui vend une tete de cry ?"})
+    void silencePourUnObjetSpecialQuAucunShopNA(String message) {
+        assertNull(objet(message));
+    }
+
+    /** « une ancre » fait penser à celle du jeu, sans certitude : rien ne part si aucun shop ne la vend. */
+    @Test
+    void uneAncreResteUneSupposition() {
+        assertEquals("respawn_anchor", objet("qui vend une ancre ?"));
+        assertTrue(!trouver("qui vend une ancre ?").sur());
+    }
+
     /** « tere » se comprend quand la phrase parle d'acheter ; « je cherche… » peut parler de tout : le nom doit être juste. */
     @Test
     void chercherDemandeUnNomExact() {

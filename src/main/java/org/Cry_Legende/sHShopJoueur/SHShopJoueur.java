@@ -204,6 +204,12 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.batonsDeVente;
     }
 
+    /** Les autres pages d'inventaire des joueurs, ou {@link org.Cry_Legende.sHShopJoueur.integration.Pages#SANS} sans SHInventoryPages. */
+    public org.Cry_Legende.sHShopJoueur.integration.Pages pages() {
+        return getServer().getPluginManager().isPluginEnabled("SHInventoryPages")
+                ? org.Cry_Legende.sHShopJoueur.integration.LienPages.LIEN : org.Cry_Legende.sHShopJoueur.integration.Pages.SANS;
+    }
+
     public ConfigMenu configMesShops() {
         return this.configMesShops;
     }

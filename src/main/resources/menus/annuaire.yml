@@ -23,7 +23,7 @@ boutons:
   chercher:
     case: 46
     objet: OAK_SIGN
-  # Mes alertes (les objets que le joueur attend). Sur la page d'un objet que personne ne vend, ce bouton devient
+  # Mes alertes (les objets que le joueur attend). Sur la page d'un objet qu'aucun shop ne vend, ce bouton devient
   # « Prévenez-moi » (objet-prevenir, puis objet-prevenir-active une fois l'alerte posée) ; sur la page de ses alertes, il
   # mène aux objets demandés par les joueurs (objet-demandes).
   alertes:
