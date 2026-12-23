@@ -49,7 +49,7 @@ succes:
   # « Prévenez-moi » : l'alerte est posée, puis un shop vend l'objet ({prix} : le moins cher, {ile} : chez qui, {bouton} :
   # info.vendeurs.bouton-aller)
   alerte-posee: "&7Vous aurez un message dès qu'un shop en vend."
-  alerte-en-vente: "&a{objet} &7en vente à &a{prix} SHC &7l'unité {bouton}"
+  alerte-en-vente: "&a{objet} &7en vente à &a{prix} SHC {bouton}"
   reserve-depot: "&7Vous déposez &a{n} {objet} &7dans la réserve."
   reserve-retrait: "&7Vous retirez &a{n} {objet} &7de la réserve."
 
@@ -119,8 +119,8 @@ info:
     ligne: " &8• &f{ile}&7, &a{prix} SHC &7l'unité &8({stock}) {bouton}"
     fin: " &8• {bouton}"
     # Personne n'en vend ({bouton} : bouton-prevenir), ou le joueur attend déjà cet objet
-    aucun: "&7Aucun shop ne vend &f{objet}&7. {bouton}"
-    aucun-attendu: "&7Aucun shop ne vend &f{objet}&7, alerte active."
+    aucun: "&7Personne ne vend &f{objet}&7. {bouton}"
+    aucun-attendu: "&7Personne ne vend &f{objet}&7, alerte active."
     # Les boutons, et ce que dit la souris dessus (-survol)
     bouton-aller: "&e[Y aller]"
     bouton-aller-survol: "&7Clic pour aller devant ce shop"
@@ -204,7 +204,7 @@ erreur:
   reserve-acces: "&7Vous ne pouvez plus ouvrir cette réserve &c(trop loin du coffre, ou plus le droit)&7."
   reserve-vide: "&7La réserve est &cvide&7."
   # Réserve abîmée en base : le shop est bloqué jusqu'à ce que le staff la répare, rien n'est effacé
-  reserve-illisible: "&7Ce shop est &cbloqué&7, rien n'est perdu. Prévenez le staff."
+  reserve-illisible: "&7Shop &cbloqué&7, rien n'est perdu. Prévenez le staff."
   rien-a-deposer: "&7Vous n'avez pas de &c{objet} &7sur vous."
   reserve-nombre-invalide: "&c« {texte} » &7n'est pas un nombre d'objets (exemple : 64, 500 ou 2k)."
   boutique-nombre-invalide: "&c« {texte} » &7n'est pas un nombre d'objets (exemple : 1, 64 ou 2k)."
@@ -229,12 +229,12 @@ textes:
   # Résumé de l'absence en une ligne, sans préfixe, pour un autre message de connexion : %shshopjoueur_absence_ventes% et
   # %shshopjoueur_absence_rachats% (vides s'il ne s'est rien passé). « -banque » : l'argent est celui de la banque de l'île.
   absence:
-    ventes-banque: "&e{n} &7ventes dans vos shops &8• &a+{prix} SHCoins &7à la banque"
-    ventes-banque-un: "&e1 &7vente dans vos shops &8• &a+{prix} SHCoins &7à la banque"
+    ventes-banque: "&e{n} &7ventes dans vos shops &8• &a+{prix} SHCoins &7en banque"
+    ventes-banque-un: "&e1 &7vente dans vos shops &8• &a+{prix} SHCoins &7en banque"
     ventes: "&e{n} &7ventes dans vos shops &8• &a+{prix} SHCoins"
     ventes-un: "&e1 &7vente dans vos shops &8• &a+{prix} SHCoins"
-    rachats-banque: "&e{n} &7rachats par vos shops &8• &c-{prix} SHCoins &7de la banque"
-    rachats-banque-un: "&e1 &7rachat par vos shops &8• &c-{prix} SHCoins &7de la banque"
+    rachats-banque: "&e{n} &7rachats par vos shops &8• &c-{prix} SHCoins &7en banque"
+    rachats-banque-un: "&e1 &7rachat par vos shops &8• &c-{prix} SHCoins &7en banque"
     rachats: "&e{n} &7rachats par vos shops &8• &c-{prix} SHCoins"
     rachats-un: "&e1 &7rachat par vos shops &8• &c-{prix} SHCoins"
   # Nom d'une île dont le chef n'a pas donné de nom ({chef} : son pseudo)
