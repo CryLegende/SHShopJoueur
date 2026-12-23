@@ -80,9 +80,10 @@ public final class Protections implements Listener {
 
     /**
      * Coffre boutique pas encore réglé cassé : le coffre ordinaire qui tombe redevient le Coffre boutique de son niveau ;
-     * ce que des entonnoirs y avaient mis tombe aussi, rien n'est perdu.
+     * ce que des entonnoirs y avaient mis tombe aussi, rien n'est perdu. Avant tous les autres plugins (LOWEST) : un
+     * ramassage automatique ou un enchantement qui prend le butin à la place du sol prend déjà le bon objet.
      */
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void objetsDuCoffreNonRegle(org.bukkit.event.block.BlockDropItemEvent evenement) {
         if (!(evenement.getBlockState() instanceof org.bukkit.block.TileState etat)) {
             return;
@@ -97,19 +98,36 @@ public final class Protections implements Listener {
         java.util.UUID ile = this.plugin.limiteShops().ileDuBloc(cle);
         int compteAvant = ile == null ? 0 : this.plugin.limiteShops().compter(ile)
                 + (this.plugin.coffresEnAttente().attente(cle).isPresent() ? 0 : 1);
+        Component nom = etat instanceof org.bukkit.Nameable nomme ? nomme.customName() : null;
         for (org.bukkit.entity.Item objet : evenement.getItems()) {
             ItemStack pile = objet.getItemStack();
-            if (pile.getType() == Material.CHEST && !pile.hasItemMeta()) {
-                if (pile.getAmount() > 1) {
-                    objet.setItemStack(pile.asQuantity(pile.getAmount() - 1));
-                    bloc(evenement).getWorld().dropItemNaturally(bloc(evenement).getLocation().add(0.5, 0.5, 0.5),
-                            CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile, compteAvant));
-                } else {
-                    objet.setItemStack(CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile, compteAvant));
-                }
-                return;
+            if (!coffreDuBloc(pile, nom)) {
+                continue;
             }
+            ItemStack rendu = CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile, compteAvant);
+            if (nom != null) {
+                rendu.editMeta(meta -> meta.customName(nom));
+            }
+            if (pile.getAmount() > 1) {
+                objet.setItemStack(pile.asQuantity(pile.getAmount() - 1));
+                bloc(evenement).getWorld().dropItemNaturally(bloc(evenement).getLocation().add(0.5, 0.5, 0.5), rendu);
+            } else {
+                objet.setItemStack(rendu);
+            }
+            return;
         }
+    }
+
+    /** L'objet du coffre cassé lui-même : un coffre sans rien d'autre que le nom donné au bloc (enclume), jamais son contenu. */
+    private static boolean coffreDuBloc(ItemStack pile, Component nom) {
+        if (pile.getType() != Material.CHEST) {
+            return false;
+        }
+        if (!pile.hasItemMeta()) {
+            return nom == null;
+        }
+        org.bukkit.inventory.meta.ItemMeta meta = pile.getItemMeta();
+        return nom != null && nom.equals(meta.customName()) && meta.getPersistentDataContainer().isEmpty();
     }
 
     private static Block bloc(org.bukkit.event.block.BlockDropItemEvent evenement) {

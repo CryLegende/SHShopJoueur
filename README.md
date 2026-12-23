@@ -51,6 +51,8 @@ Utilisé sur : **Opale**.
 - Clic droit : le menu du shop (1, 64, un nombre précis tapé dans une fenêtre, ou tout). Accroupi + clic droit : 1 objet
   acheté tout de suite ; accroupi + clic gauche : 1 objet vendu tout de suite. Un shop repris d'une pancarte « 64 pour
   1 000 » garde son prix exact au prorata (64 objets coûtent 1 000, 1 objet 15,63).
+- Un Coffre boutique posé mais pas encore réglé (sans objet) se casse et revient comme objet, à son niveau : il n'est
+  jamais perdu, même quand un autre plugin ramasse les objets tombés.
 - Un gérant (membre ou coop de l'île avec `CHEST_ACCESS`) ouvre la réserve par un clic droit : son contenu
   sur sa capacité, « Tout déposer », « Retirer une pile », « Retirer ce qui rentre », « Retirer un nombre précis », un
   clic sur un objet de son inventaire le dépose. « Mon shop » accroupi : prix, changer l'objet (la réserve revient à qui
