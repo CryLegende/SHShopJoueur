@@ -5,7 +5,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -34,18 +33,8 @@ public final class LienPages implements Pages {
 
     @Override
     public List<ItemStack> objets(Player joueur) {
-        List<ItemStack> objets = new ArrayList<>();
         ISHInventoryPagesAPI api = api(joueur);
-        if (api != null) {
-            api.applyToStoredPages(joueur, "shop-lecture", page -> {
-                for (ItemStack objet : joueur.getInventory().getStorageContents()) {
-                    if (objet != null && !objet.isEmpty()) {
-                        objets.add(objet.clone());
-                    }
-                }
-            });
-        }
-        return objets;
+        return api == null ? List.of() : api.storedItems(joueur);
     }
 
     @Override
