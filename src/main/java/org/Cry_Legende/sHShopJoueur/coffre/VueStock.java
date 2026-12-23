@@ -42,6 +42,11 @@ public final class VueStock implements Listener {
             this.plugin.messages().envoyer(joueur, "erreur.reserve-acces");
             return null;
         }
+        if (this.plugin.stocks().stock(shop).illisible()) {
+            this.plugin.settings().sonRefus().jouer(joueur);
+            this.plugin.messages().envoyer(joueur, "erreur.reserve-illisible");
+            return null;
+        }
         MenuReserve menu = new MenuReserve(this.plugin, joueur, shop, bloc);
         this.ouverts.computeIfAbsent(shop.id(), id -> ConcurrentHashMap.newKeySet()).add(menu);
         menu.ouvrir(joueur);

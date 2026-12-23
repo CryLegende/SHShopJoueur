@@ -175,6 +175,9 @@ public final class ServiceEchanges {
             if (shop.retire() || shop.enFermeture()) {
                 return Raison.SHOP_FERME;
             }
+            if (this.stocks.stock(shop).illisible()) {
+                return Raison.SHOP_BLOQUE;
+            }
         }
         if (this.deLIle.test(client.getUniqueId(), shop)) {
             return Raison.PROPRE_SHOP;
@@ -217,6 +220,9 @@ public final class ServiceEchanges {
                 return Resultat.refus(Raison.PROPRE_SHOP);
             }
             Stock stock = this.stocks.stock(shop);
+            if (stock.illisible()) {
+                return Resultat.refus(Raison.SHOP_BLOQUE);
+            }
             ItemStack modele = modele(shop);
             List<Pile> objetsDuStock = stock.ordreDeRetrait(shop.identite());
             int stockObjets = total(objetsDuStock);
@@ -276,6 +282,9 @@ public final class ServiceEchanges {
                 return Resultat.refus(Raison.PROPRE_SHOP);
             }
             Stock stock = this.stocks.stock(shop);
+            if (stock.illisible()) {
+                return Resultat.refus(Raison.SHOP_BLOQUE);
+            }
             ItemStack modele = modele(shop);
             List<Pile> objetsDuClient = piles(client.getInventory(), shop.identite());
             int objetsClient = total(objetsDuClient);

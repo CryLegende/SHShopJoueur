@@ -12,7 +12,7 @@ class MessagesTest {
     @Test
     void lesFichiersLivresSontLisibles() throws Exception {
         for (String fichier : java.util.List.of("/messages.yml", "/config.yml", "/objets.yml", "/menus/boutique.yml", "/menus/mon-shop.yml",
-                "/menus/annuaire.yml", "/menus/mes-shops.yml", "/menus/historique.yml", "/categories.yml")) {
+                "/menus/annuaire.yml", "/menus/mes-shops.yml", "/menus/historique.yml", "/categories.yml", "/recherche.yml", "/qui-vend.yml")) {
             String texte = new String(MessagesTest.class.getResourceAsStream(fichier).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             new org.bukkit.configuration.file.YamlConfiguration().loadFromString(texte);
         }
@@ -79,6 +79,31 @@ class MessagesTest {
         assertEquals("/ventes", ((net.kyori.adventure.text.event.ClickEvent.Payload.Text) clics.getFirst().payload()).value());
     }
 
+    /** « Y aller » dans une ligne de la réponse à « qui vend ? » : le bouton est à sa place et lance sa commande. */
+    @Test
+    void unBoutonSeGlisseDansSaLigne() throws Exception {
+        java.io.File fichier = java.io.File.createTempFile("messages", ".yml");
+        fichier.deleteOnExit();
+        java.nio.file.Files.write(fichier.toPath(), MessagesTest.class.getResourceAsStream("/messages.yml").readAllBytes());
+        Messages m = Messages.charger(fichier, null);
+        net.kyori.adventure.text.Component ligne = m.texteAvec("info.vendeurs.ligne", Map.of("ile", "Île de Test", "prix", "12", "stock", "340"),
+                "bouton", m.bouton("info.vendeurs.bouton-aller", "/shopsjoueurs aller 7"));
+        assertEquals(" • Île de Test, 12 SHC l'unité (340) [Y aller]",
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(ligne));
+        java.util.List<String> clics = new java.util.ArrayList<>();
+        ligne.iterable(net.kyori.adventure.text.ComponentIteratorType.DEPTH_FIRST).forEach(c -> {
+            if (c.clickEvent() != null) {
+                clics.add(((net.kyori.adventure.text.TextComponent) c).content() + " > "
+                        + ((net.kyori.adventure.text.event.ClickEvent.Payload.Text) c.clickEvent().payload()).value());
+            }
+        });
+        assertEquals(java.util.List.of("[Y aller] > /shopsjoueurs aller 7"), clics);
+        net.kyori.adventure.text.Component aucun = m.chatAvec("info.vendeurs.aucun", Map.of("objet", "Terre"),
+                m.bouton("info.vendeurs.bouton-prevenir", "/shopsjoueurs alerte 1"));
+        assertEquals("« SH » Aucun shop ne vend Terre. [Prévenez-moi]",
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(aucun));
+    }
+
     @Test
     void remplaceLesVariablesConnues() {
         assertEquals("Prix 1 500 SHCoins", Messages.remplacer("Prix {prix} SHCoins", Map.of("prix", "1 500")));
@@ -143,7 +168,8 @@ class MessagesTest {
         org.bukkit.configuration.file.YamlConfiguration yml = new org.bukkit.configuration.file.YamlConfiguration();
         yml.loadFromString(texte);
         for (String cle : java.util.List.of("info.absence.ventes", "alerte.shops-a-voir", "menus.annuaire.shops", "menus.categories.description",
-                "succes.objets-rendus", "info.objets-en-attente")) {
+                "succes.objets-rendus", "info.objets-en-attente", "info.vendeurs.titre", "menus.demandes.attendu", "menus.alertes.reste",
+                "textes.absence.ventes", "textes.absence.ventes-banque", "textes.absence.rachats", "textes.absence.rachats-banque")) {
             org.junit.jupiter.api.Assertions.assertTrue(yml.contains(cle + "-un"), cle + "-un manque");
         }
     }

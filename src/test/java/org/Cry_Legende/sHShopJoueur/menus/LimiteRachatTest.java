@@ -22,7 +22,22 @@ class LimiteRachatTest {
     void milliersEtMillions() {
         assertEquals(2000, LimiteRachat.lire("2k"));
         assertEquals(2500, LimiteRachat.lire("2,5k"));
+        assertEquals(10_000, LimiteRachat.lire("10k"));
         assertEquals(1_000_000, LimiteRachat.lire("1M"));
+    }
+
+    /** Avec k ou m le point est une décimale, comme la virgule ; sans suffixe il sépare les milliers. */
+    @Test
+    void unPointAvecSuffixeEstUneDecimale() {
+        assertEquals(2500, LimiteRachat.lire("2.5k"));
+        assertEquals(1_500_000, LimiteRachat.lire("1.5m"));
+        assertEquals(1_500_000, LimiteRachat.lire("1,5 M"));
+        assertEquals(1000, LimiteRachat.lire("1.000"));
+        assertEquals(1000, LimiteRachat.lire("1 000"));
+        assertEquals(1000, LimiteRachat.lire("1\u00a0000"));
+        assertEquals(1000, LimiteRachat.lire("1\u202f000"));
+        assertEquals(1_250_000, LimiteRachat.lire("1.250.000"));
+        assertNull(LimiteRachat.lire("1.2.5k"));
     }
 
     @Test

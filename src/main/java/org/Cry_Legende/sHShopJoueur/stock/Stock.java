@@ -72,13 +72,15 @@ public final class Stock {
     }
 
     private final long shopId;
+    private final boolean illisible;
     private final LecteurObjet lecteur;
     private final Reserve<ItemStack> reserve;
     private final Inventory entree;
     private final Inventory sortie;
 
-    private Stock(long shopId, int capacite, LecteurObjet lecteur) {
+    private Stock(long shopId, int capacite, LecteurObjet lecteur, boolean illisible) {
         this.shopId = shopId;
+        this.illisible = illisible;
         this.lecteur = lecteur;
         this.reserve = new Reserve<>(capacite);
         this.entree = new Guichet(this, true).getInventory();
@@ -86,36 +88,49 @@ public final class Stock {
     }
 
     public static Stock vide(long shopId, int capacite, LecteurObjet lecteur) {
-        return new Stock(shopId, capacite, lecteur);
+        return new Stock(shopId, capacite, lecteur, false);
+    }
+
+    /** À la place d'une réserve illisible : rien n'y entre, rien n'en sort. */
+    static Stock bloque(long shopId, LecteurObjet lecteur) {
+        return new Stock(shopId, 0, lecteur, true);
     }
 
     /**
      * Stock relu depuis la base : une réserve, ou un ancien stock en cases (coffre repris, stock d'avant la réserve) dont
-     * les objets identiques se regroupent. Ce qui dépasse la capacité est gardé.
+     * les objets identiques se regroupent. Ce qui dépasse la capacité est gardé. Lève une exception si une seule partie ne se
+     * lit pas.
      */
     public static Stock depuis(long shopId, byte[] donnees, int capacite, LecteurObjet lecteur) {
-        Stock stock = new Stock(shopId, capacite, lecteur);
+        Stock stock = vide(shopId, capacite, lecteur);
         if (donnees == null || donnees.length == 0) {
             return stock;
         }
         if (FormatReserve.estReserve(donnees)) {
             FormatReserve.Lu lu = FormatReserve.lire(donnees);
-            ItemStack[] exemplaires = lu.exemplaires().length == 0 ? new ItemStack[0] : ItemStack.deserializeItemsFromBytes(lu.exemplaires());
+            ItemStack[] exemplaires = lu.exemplaires().length == 0 ? new ItemStack[0] : objets(lu.exemplaires());
             if (exemplaires.length != lu.quantites().length) {
-                throw new IllegalArgumentException("réserve du shop " + shopId + " : " + exemplaires.length + " objets pour "
-                        + lu.quantites().length + " quantités");
+                throw new IllegalArgumentException(exemplaires.length + " objets pour " + lu.quantites().length + " quantités");
             }
             for (int i = 0; i < exemplaires.length; i++) {
+                if (exemplaires[i] == null || exemplaires[i].isEmpty()) {
+                    throw new IllegalArgumentException("objet " + (i + 1) + " sur " + exemplaires.length + " inconnu du jeu");
+                }
                 charger(stock.reserve, stock.lecteur, exemplaires[i], lu.quantites()[i]);
             }
         } else {
-            for (ItemStack objet : ItemStack.deserializeItemsFromBytes(donnees)) {
+            for (ItemStack objet : objets(donnees)) {
                 if (objet != null && !objet.isEmpty()) {
                     charger(stock.reserve, stock.lecteur, objet, objet.getAmount());
                 }
             }
         }
         return stock;
+    }
+
+    private static ItemStack[] objets(byte[] octets) {
+        FormatReserve.verifierObjets(octets);
+        return ItemStack.deserializeItemsFromBytes(octets);
     }
 
     private static void charger(Reserve<ItemStack> reserve, LecteurObjet lecteur, ItemStack objet, int quantite) {
@@ -127,6 +142,11 @@ public final class Stock {
 
     public long shopId() {
         return this.shopId;
+    }
+
+    /** La réserve de ce shop est abîmée en base : le shop est bloqué, et ce stock (vide) n'est jamais enregistré. */
+    public boolean illisible() {
+        return this.illisible;
     }
 
     public Inventory entree() {
@@ -143,7 +163,7 @@ public final class Stock {
 
     /** Nouvelle capacité (amélioration) : rien de ce qui est déjà là ne bouge. */
     public synchronized void capacite(int capacite) {
-        this.reserve.capacite(capacite);
+        this.reserve.capacite(this.illisible ? 0 : capacite);
     }
 
     public synchronized int total() {

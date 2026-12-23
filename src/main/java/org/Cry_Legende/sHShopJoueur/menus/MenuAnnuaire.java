@@ -6,6 +6,8 @@ import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.annuaire.Categories;
 import org.Cry_Legende.sHShopJoueur.annuaire.Marche;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.sHShopJoueur.objets.IndexObjets;
+import org.Cry_Legende.sHShopJoueur.objets.Recherche;
 import org.Cry_Legende.sHShopJoueur.prix.Lots;
 import org.Cry_Legende.sHShopJoueur.prix.Prix;
 import org.bukkit.Material;
@@ -20,20 +22,22 @@ import java.util.Map;
  * « Shops joueurs » : une ligne par objet que des shops vendent ou rachètent en ce moment, des plus échangés (joueurs
  * différents sur 30 jours) aux moins échangés, avec le meilleur prix de chaque côté. Un clic ouvre la page de l'objet
  * (tous ses shops, le meilleur d'abord). « Par catégorie » range les objets par type ; « Chercher » trouve un objet
- * par son nom, y compris ceux qu'aucun shop n'échange pour l'instant. 4 lignes d'objets, une ligne de vitre, puis les
- * boutons.
+ * par son nom, y compris ceux qu'aucun shop n'échange pour l'instant, et ceux du jeu qu'aucun shop n'a (un clic : être
+ * prévenu dès qu'un shop en vend). 4 lignes d'objets, une ligne de vitre, puis les boutons.
  */
 public final class MenuAnnuaire extends Menu {
 
     public enum Mode { POPULAIRE, CATEGORIE, RECHERCHE }
 
     public static final List<String> BOUTONS = List.of("precedent", "suivant", "categories", "chercher", "coffre", "retour",
-            "mes-shops", "tri", "aide");
+            "mes-shops", "tri", "alertes", "aide");
 
     private final SHShopJoueur plugin;
     private final Player joueur;
     private final Mode mode;
     private final String filtre;
+    /** Recherche : ce qu'elle trouve dans le jeu et qu'aucun shop n'a, montré en premier (cherché une fois). */
+    private List<ItemStack> sansVendeur;
     private int page;
 
     public MenuAnnuaire(SHShopJoueur plugin, Player joueur, Mode mode, String filtre, int page) {
@@ -70,15 +74,28 @@ public final class MenuAnnuaire extends Menu {
         Messages m = this.plugin.messages();
         poserCadreDeListe(config);
         List<Marche.Ligne> lignes = filtrer(this.plugin.annuaire().lignes());
-        int pages = Math.max(1, (lignes.size() + PAR_PAGE - 1) / PAR_PAGE);
+        if (this.sansVendeur == null) {
+            this.sansVendeur = this.mode == Mode.RECHERCHE ? sansVendeur(lignes) : List.of();
+        }
+        int absents = this.sansVendeur.size();
+        int total = absents + lignes.size();
+        int pages = Math.max(1, (total + PAR_PAGE - 1) / PAR_PAGE);
         this.page = Math.min(this.page, pages - 1);
         int debut = this.page * PAR_PAGE;
-        if (lignes.isEmpty()) {
+        if (total == 0) {
             poser(22, objetSimple(Material.GRAY_DYE, m.texte(this.mode == Mode.RECHERCHE ? "menus.annuaire.rien-trouve" : "menus.annuaire.vide",
                     Map.of()), List.of()), null);
         }
-        for (int i = 0; i < PAR_PAGE && debut + i < lignes.size(); i++) {
-            Marche.Ligne ligne = lignes.get(debut + i);
+        for (int i = 0; i < PAR_PAGE && debut + i < total; i++) {
+            if (debut + i < absents) {
+                ItemStack objet = this.sansVendeur.get(debut + i);
+                poser(total == 1 ? 22 : i, iconeSansVendeur(objet), clic -> {
+                    this.plugin.alertesObjets().basculer(this.joueur, objet);
+                    construire();
+                });
+                continue;
+            }
+            Marche.Ligne ligne = lignes.get(debut + i - absents);
             ItemStack modele = this.plugin.annuaire().modele(ligne);
             if (modele == null) {
                 continue;
@@ -128,6 +145,11 @@ public final class MenuAnnuaire extends Menu {
             plugin.settings().sonNavigation().jouer(joueur);
             new MenuMesShops(plugin, joueur).ouvrir(joueur);
         });
+        menu.poser(config.caseDe("alertes"), objetSimple(config.objet("alertes", "objet"), m.texte("menus.alertes.bouton-nom", Map.of()),
+                m.lignes("menus.alertes.bouton-description", Map.of())), clic -> {
+            plugin.settings().sonNavigation().jouer(joueur);
+            new MenuAlertes(plugin, joueur).ouvrir(joueur);
+        });
         String commande = config.option("retour", "commande-liste").replaceFirst("^/", "");
         if (retour == null && commande.isEmpty()) {
             return;
@@ -170,6 +192,40 @@ public final class MenuAnnuaire extends Menu {
             }
         }
         return lignes;
+    }
+
+    /**
+     * Ce que la recherche trouve dans le jeu et qu'aucun shop n'a : l'objet dont le texte est le nom, ou, si aucun shop n'a
+     * rien qui ressemble, les objets du jeu les plus proches. Le joueur peut demander à être prévenu.
+     */
+    private List<ItemStack> sansVendeur(List<Marche.Ligne> lignes) {
+        String texte = this.filtre == null ? "" : this.filtre;
+        List<ItemStack> objets = IndexObjets.reconnaissance(this.plugin, this.plugin.configQuiVend()).reconnaitre(texte, lignes.isEmpty()).objets();
+        if (!objets.isEmpty()) {
+            // le même objet sous une autre forme est déjà dans la liste : rien à ajouter
+            for (ItemStack objet : objets) {
+                String identite = this.plugin.lecteur().identite(objet).cle();
+                if (lignes.stream().anyMatch(l -> l.identite().equals(identite))) {
+                    return List.of();
+                }
+            }
+            return List.of(objets.getFirst());
+        }
+        if (!lignes.isEmpty()) {
+            return List.of();
+        }
+        Recherche.Resultat<ItemStack> trouves = IndexObjets.construire(this.plugin).chercher(texte, PAR_PAGE);
+        return trouves.exact() != null ? List.of(trouves.exact()) : trouves.candidats();
+    }
+
+    private ItemStack iconeSansVendeur(ItemStack objet) {
+        Messages m = this.plugin.messages();
+        List<Component> description = new ArrayList<>();
+        description.add(m.texte("menus.annuaire.ligne-aucun", Map.of()));
+        description.addAll(this.plugin.prixDuShop().lignes(m, this.joueur, objet));
+        description.addAll(m.lignes(this.plugin.alertesObjets().attend(this.joueur, this.plugin.lecteur().identite(objet).cle())
+                ? "menus.objet.prevenir-active-description" : "menus.objet.prevenir-description", Map.of()));
+        return vitrine(objet, this.plugin.nomColore(objet), description, 1);
     }
 
     private ItemStack icone(Marche.Ligne ligne, ItemStack modele) {

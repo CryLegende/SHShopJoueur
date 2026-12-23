@@ -17,6 +17,8 @@ public final class CalculEchange {
     public enum Raison {
         OK, NE_VEND_PAS, NE_RACHETE_PAS, EN_PAUSE, RUPTURE, PLEIN, ARGENT_CLIENT, ARGENT_PROPRIETAIRE, INVENTAIRE_PLEIN,
         OBJETS_MANQUANTS, PROPRE_SHOP, ECONOMIE_ABSENTE, QUANTITE_INVALIDE, SHOP_FERME, PRIX_CHANGE,
+        /** La réserve du shop est illisible : rien n'y passe. */
+        SHOP_BLOQUE,
         /** La limite de rachat fixée par le propriétaire est atteinte. */
         LIMITE
     }

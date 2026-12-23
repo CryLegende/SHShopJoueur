@@ -10,6 +10,7 @@ import net.kyori.adventure.text.object.PlayerHeadObjectContents;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.Settings;
 import org.Cry_Legende.sHShopJoueur.boutique.Attente;
+import org.Cry_Legende.sHShopJoueur.boutique.ChunksDuMonde;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.CleChunk;
 import org.Cry_Legende.sHShopJoueur.boutique.EtatShop;
@@ -407,11 +408,11 @@ public final class Etiquettes implements Listener {
         Location lieu = joueur.getLocation();
         int cx = lieu.getBlockX() >> 4;
         int cz = lieu.getBlockZ() >> 4;
-        String monde = joueur.getWorld().getName();
+        ChunksDuMonde chunks = this.plugin.registre().chunksDe(joueur.getWorld());
         boolean proche = false;
         for (int dx = -1; dx <= 1 && !proche; dx++) {
             for (int dz = -1; dz <= 1 && !proche; dz++) {
-                proche = this.plugin.registre().aDesShops(new CleChunk(monde, cx + dx, cz + dz));
+                proche = chunks.contient(cx + dx, cz + dz);
             }
         }
         if (!proche) {
@@ -448,10 +449,12 @@ public final class Etiquettes implements Listener {
             }
             Stock stock = this.plugin.stocks().stock(shop);
             // les prix à l'unité : tout s'échange à l'unité (un shop repris d'une pancarte garde son prix exact au prorata)
-            Composition.Cote coteVente = new Composition.Cote(EtatShop.vente(shop, stock.compter(shop.identite())),
-                    vente >= 0 ? Lots.prixAchat(vente, lot, 1) : vente);
+            // un shop bloqué (réserve illisible) se montre en pause : personne n'y échange
+            boolean bloque = stock.illisible();
+            Composition.Cote coteVente = new Composition.Cote(bloque && vente >= 0 ? EtatShop.PAUSE
+                    : EtatShop.vente(shop, stock.compter(shop.identite())), vente >= 0 ? Lots.prixAchat(vente, lot, 1) : vente);
             Composition.Cote coteRachat = rachat >= 0
-                    ? new Composition.Cote(EtatShop.rachat(shop, stock.place(), solde(shop)), Lots.prixRachat(rachat, lot, 1))
+                    ? new Composition.Cote(bloque ? EtatShop.PAUSE : EtatShop.rachat(shop, stock.place(), solde(shop)), Lots.prixRachat(rachat, lot, 1))
                     : new Composition.Cote(EtatShop.ABSENT, -1);
             Entrees entrees = new Entrees(objet, niveau, coteVente, coteRachat, settings, this.plugin.textesEtiquettes(),
                     this.plugin.nomsFrancais(), this.plugin.largeurs(), this.plugin.icones(), this.plugin.lecteur().moteur());

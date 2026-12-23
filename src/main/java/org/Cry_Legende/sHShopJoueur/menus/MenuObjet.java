@@ -26,7 +26,8 @@ import java.util.Map;
  * plus cher, puis les autres (rupture, en pause) ; un bouton passe à « pour vendre », le meilleur rachat d'abord. Clic
  * gauche : aller devant le shop, son menu ouvert ; clic droit : tous les shops de son île. L'objet lui-même (sa
  * description, ses meilleurs prix) est au milieu de la ligne de vitre, à la case de l'aide des autres pages ; les
- * boutons du bas sont ceux de toutes les pages de « Shops joueurs », plus le tri.
+ * boutons du bas sont ceux de toutes les pages de « Shops joueurs », plus le tri, et « Prévenez-moi » à la place de « Mes
+ * alertes » quand personne n'en vend.
  */
 public final class MenuObjet extends Menu {
 
@@ -95,9 +96,12 @@ public final class MenuObjet extends Menu {
                 this.plugin.teleportation().envoyer(this.joueur, shop);
             });
         }
-        poserObjet(config.caseDe("aide"));
+        ItemStack modele = poserObjet(config.caseDe("aide"));
         MenuAnnuaire.poserBarre(this, this.plugin, this.joueur, this.page, pages, this::tourner, () -> new MenuAnnuaire(this.plugin,
                 this.joueur, this.retourMode, this.retourFiltre, this.retourPage).ouvrir(this.joueur));
+        if (modele != null && this.plugin.annuaire().vendeurs(this.joueur, this.identite).isEmpty()) {
+            poserPrevenir(config, m, modele);
+        }
         String tri = this.rachat ? "rachat" : "achat";
         poser(config.caseDe("tri"), objetSimple(config.objet("tri", "objet-" + tri), m.texte("menus.objet.tri-" + tri + "-nom", Map.of()),
                 m.lignes("menus.objet.tri-" + tri + "-description", Map.of())), clic -> {
@@ -108,18 +112,25 @@ public final class MenuObjet extends Menu {
         });
     }
 
-    /** L'objet de la page, avec sa propre description et ses meilleurs prix. */
-    private void poserObjet(int caseObjet) {
+    /** « Prévenez-moi », à la place de « Mes alertes » : aucun shop ne vend cet objet à ce joueur en ce moment. */
+    private void poserPrevenir(ConfigMenu config, Messages m, ItemStack modele) {
+        String cle = this.plugin.alertesObjets().attend(this.joueur, this.identite) ? "prevenir-active" : "prevenir";
+        poser(config.caseDe("alertes"), objetSimple(config.objet("alertes", "objet-" + cle), m.texte("menus.objet." + cle + "-nom", Map.of()),
+                m.lignes("menus.objet." + cle + "-description", Map.of())), clic -> {
+            this.plugin.alertesObjets().basculer(this.joueur, modele);
+            construire();
+        });
+    }
+
+    /** L'objet de la page, avec sa propre description et ses meilleurs prix ; rend un exemplaire, null si plus aucun shop n'en a. */
+    private ItemStack poserObjet(int caseObjet) {
         Marche.Ligne ligne = this.plugin.annuaire().lignes().stream().filter(l -> l.identite().equals(this.identite)).findFirst().orElse(null);
-        if (ligne == null) {
-            return;
+        ItemStack modele = ligne == null ? null : this.plugin.annuaire().modele(ligne);
+        if (modele != null) {
+            poser(caseObjet, vitrine(modele, this.plugin.annuaire().nom(this.identite, modele), MenuAnnuaire.lignesDuMarche(this.plugin, this.joueur, ligne, modele), 1),
+                    null);
         }
-        ItemStack modele = this.plugin.annuaire().modele(ligne);
-        if (modele == null) {
-            return;
-        }
-        poser(caseObjet, vitrine(modele, this.plugin.annuaire().nom(this.identite, modele), MenuAnnuaire.lignesDuMarche(this.plugin, this.joueur, ligne, modele), 1),
-                null);
+        return modele;
     }
 
     private void tourner(int nouvelle) {

@@ -21,7 +21,8 @@ import java.util.Set;
 public final class NomUtile {
 
     private static final String BLANC = "white";
-    private static final String CRAYON = " ✎";
+    /** Fin du nom d'un objet renommé à l'enclume. */
+    public static final String RENOMME = " ✎";
     /** Enchantements à un seul niveau : leur nom se lit sans chiffre romain. */
     private static final Set<String> NIVEAU_UNIQUE = Set.of("mending", "infinity", "silk_touch", "aqua_affinity", "channeling",
             "flame", "multishot", "binding_curse", "vanishing_curse");
@@ -45,7 +46,7 @@ public final class NomUtile {
                     Segment dernier = segments.getLast();
                     ajouter(segments, " " + Niveaux.romain(niveau), dernier.couleur(), dernier.gras());
                 } else if (nomPerso != null && !reconnu && !italiqueRetire(nomPerso)) {
-                    segments.add(new Segment(CRAYON, "gray", false));
+                    segments.add(new Segment(RENOMME, "gray", false));
                 }
                 return List.copyOf(segments);
             }
@@ -88,16 +89,17 @@ public final class NomUtile {
             return null;
         }
         int niveau = premier.getValue().isJsonPrimitive() ? premier.getValue().getAsInt() : 1;
-        StringBuilder texte = new StringBuilder(nom);
-        if (!NIVEAU_UNIQUE.contains(id) || niveau > 1) {
-            texte.append(' ').append(Niveaux.romain(niveau));
-        }
         int autres = enchantements.getAsJsonObject().size() - 1;
-        List<Segment> segments = new ArrayList<>(List.of(new Segment(texte.toString(), BLANC, false)));
+        List<Segment> segments = new ArrayList<>(List.of(new Segment(nom + niveau(id, niveau), BLANC, false)));
         if (autres > 0) {
             segments.add(new Segment(" +" + autres, "gray", false));
         }
         return List.copyOf(segments);
+    }
+
+    /** Le niveau d'un enchantement après son nom (« III »), vide quand il n'en a qu'un. */
+    public static String niveau(String enchantement, int niveau) {
+        return NIVEAU_UNIQUE.contains(enchantement) && niveau <= 1 ? "" : " " + Niveaux.romain(niveau);
     }
 
     private static String potion(FaitsObjet faits, NomsObjets noms, String genre) {

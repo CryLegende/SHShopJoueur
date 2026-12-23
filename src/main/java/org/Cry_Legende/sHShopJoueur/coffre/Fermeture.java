@@ -23,7 +23,7 @@ import java.util.UUID;
  * l'île qui le retire, sinon (staff, île supprimée) au chef de l'île ; il est mis de côté en base dans la même transaction
  * que la suppression du shop, puis le coffre disparaît du monde et les objets sont rendus (tout de suite si le joueur est
  * là, sinon à sa connexion). Pendant l'enregistrement, plus aucun échange ne passe ; si la base refuse, le shop rouvre
- * tel quel.
+ * tel quel. Un shop dont la réserve est illisible ne se ferme pas.
  */
 public final class Fermeture {
 
@@ -43,10 +43,21 @@ public final class Fermeture {
      * sinon c'est un coffre vierge du même niveau.
      */
     public void fermer(Player qui, Shop shop, String raison, boolean garderReglages) {
-        if (!shop.commencerFermeture()) {
+        if (shop.retire() || shop.enFermeture()) {
             return;
         }
         Stock stock = this.plugin.stocks().stock(shop);
+        if (stock.illisible()) {
+            // fermer effacerait sa réserve de la base : elle y reste jusqu'à ce que le staff la répare
+            if (qui != null && qui.isOnline()) {
+                this.plugin.settings().sonRefus().jouer(qui);
+                this.plugin.messages().envoyer(qui, "erreur.reserve-illisible");
+            }
+            return;
+        }
+        if (!shop.commencerFermeture()) {
+            return;
+        }
         this.plugin.vueStock().fermerPour(shop);
         // le stock et sa copie mise de côté n'existent jamais en même temps : rien à prendre pendant la fermeture
         List<ItemStack> copieStock = stock.vider();

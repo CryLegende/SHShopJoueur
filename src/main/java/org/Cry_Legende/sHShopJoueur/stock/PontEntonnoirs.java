@@ -51,6 +51,8 @@ public final class PontEntonnoirs implements Listener {
     /** Objets entrés et sortis par entonnoir, par shop, notés une fois par minute. */
     private final Map<Long, AtomicIntegerArray> mouvements = new ConcurrentHashMap<>();
     private Iterator<Long> balayage = List.<Long>of().iterator();
+    /** Mondes déjà trouvés pendant ce tour de balayage, par leur nom. */
+    private final Map<String, World> mondesDuTour = new java.util.HashMap<>();
     private int parTick = SHOPS_PAR_TICK_MIN;
     /** Shops dont le stock a bougé par entonnoir ce tick-ci, à marquer au tick suivant. */
     private final java.util.Set<Long> aMarquer = ConcurrentHashMap.newKeySet();
@@ -79,8 +81,7 @@ public final class PontEntonnoirs implements Listener {
     public void recherche(HopperInventorySearchEvent evenement) {
         Block cherche = evenement.getSearchBlock();
         // chaque entonnoir du serveur cherche à chaque essai : hors des chunks qui portent un shop, rien d'autre n'est lu
-        if (!this.plugin.registre().aDesShops(new org.Cry_Legende.sHShopJoueur.boutique.CleChunk(cherche.getWorld().getName(),
-                cherche.getX() >> 4, cherche.getZ() >> 4))) {
+        if (!this.plugin.registre().chunksDe(cherche.getWorld()).contient(cherche.getX() >> 4, cherche.getZ() >> 4)) {
             return;
         }
         if (!org.Cry_Legende.sHShopJoueur.coffre.Blocs.porteShop(cherche.getType())) {
@@ -98,6 +99,10 @@ public final class PontEntonnoirs implements Listener {
             return;
         }
         Stock stock = this.plugin.stocks().stock(shop);
+        if (stock.illisible()) {
+            evenement.setInventory(null);
+            return;
+        }
         if (sens == Sens.VIDER) {
             stock.garnirSortie(shop.identite());
             evenement.setInventory(stock.sortie());
@@ -210,6 +215,11 @@ public final class PontEntonnoirs implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void mondeDecharge(org.bukkit.event.world.WorldUnloadEvent evenement) {
+        this.mondesDuTour.remove(evenement.getWorld().getName());
+    }
+
     /**
      * Toutes les 30 s : les shops créés ou repris depuis, et les chunks chargés avant le plugin. Un shop compte quand le
      * chunk de son bloc est chargé ; la question se pose une fois par chunk, pas une fois par shop.
@@ -244,6 +254,7 @@ public final class PontEntonnoirs implements Listener {
             }
             List<Long> tour = new ArrayList<>(this.charges);
             this.balayage = tour.iterator();
+            this.mondesDuTour.clear();
             this.parTick = Math.max(SHOPS_PAR_TICK_MIN, (tour.size() + this.plugin.settings().balayageTicks() - 1)
                     / this.plugin.settings().balayageTicks());
         }
@@ -252,7 +263,11 @@ public final class PontEntonnoirs implements Listener {
             if (shop == null || shop.retire() || shop.enFermeture()) {
                 continue;
             }
-            World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+            World monde = this.mondesDuTour.get(shop.bloc().monde());
+            if (monde == null) {
+                monde = this.plugin.getServer().getWorld(shop.bloc().monde());
+                this.mondesDuTour.put(shop.bloc().monde(), monde);
+            }
             if (monde == null || !monde.isChunkLoaded(shop.bloc().x() >> 4, shop.bloc().z() >> 4)) {
                 continue;
             }
@@ -262,17 +277,21 @@ public final class PontEntonnoirs implements Listener {
                 this.plugin.fermeture().fermer(null, shop, "coffre-disparu");
                 continue;
             }
-            for (CleBloc cle : org.Cry_Legende.sHShopJoueur.coffre.Blocs.blocs(shop)) {
-                if (!monde.isChunkLoaded(cle.x() >> 4, cle.z() >> 4)) {
-                    continue;
-                }
-                Block moitie = monde.getBlockAt(cle.x(), cle.y(), cle.z());
-                Inventory duMonde = org.Cry_Legende.sHShopJoueur.coffre.Blocs.porteShop(moitie.getType())
-                        ? org.Cry_Legende.sHShopJoueur.coffre.Blocs.inventaire(moitie) : null;
-                if (duMonde != null && !duMonde.isEmpty()) {
-                    ranger(shop, duMonde);
+            regarder(shop, bloc);
+            CleBloc autre = shop.bloc2();
+            if (autre != null && monde.isChunkLoaded(autre.x() >> 4, autre.z() >> 4)) {
+                Block moitie = monde.getBlockAt(autre.x(), autre.y(), autre.z());
+                if (org.Cry_Legende.sHShopJoueur.coffre.Blocs.porteShop(moitie.getType())) {
+                    regarder(shop, moitie);
                 }
             }
+        }
+    }
+
+    private void regarder(Shop shop, Block bloc) {
+        Inventory duMonde = org.Cry_Legende.sHShopJoueur.coffre.Blocs.inventaire(bloc);
+        if (duMonde != null && !duMonde.isEmpty() && !this.plugin.stocks().stock(shop).illisible()) {
+            ranger(shop, duMonde);
         }
     }
 

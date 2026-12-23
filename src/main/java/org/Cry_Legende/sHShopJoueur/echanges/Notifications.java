@@ -1,5 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.echanges;
 
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.sHShopJoueur.Messages;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.EtatShop;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
@@ -22,9 +24,9 @@ import java.util.logging.Level;
  * Ce que les gérants d'un shop apprennent de lui (membres de son île qui ont le droit d'en ouvrir les coffres, chef
  * compris ; hors d'une île, celui qui l'a posé), chacun avec ses réglages : les ventes et rachats en direct (regroupés sur
  * 5 secondes par client), une alerte par heure et par shop quand un shop tombe en rupture, est plein ou ne peut plus
- * racheter, et à la connexion le résumé de ce que les shops de son île ont fait depuis son départ. Chacun des trois
- * s'éteint ; /cstoggle éteint le direct. Une vente dit où est allé l'argent : banque de l'île (textes « -banque ») ou
- * porte-monnaie.
+ * racheter, et à la connexion le résumé de ce que les shops de son île ont fait depuis son départ (dans le chat si
+ * absence.message, et par les placeholders). Chacun des trois s'éteint ; /cstoggle éteint le direct. Une vente dit où est
+ * allé l'argent : banque de l'île (textes « -banque ») ou porte-monnaie.
  */
 public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
 
@@ -37,6 +39,8 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
     private final Regroupement regroupement = new Regroupement();
     private final Alertes alertes = new Alertes(PERIODE_ALERTES_MS);
     private final Map<UUID, DepotReglages.Reglages> reglages = new ConcurrentHashMap<>();
+    /** Ce que les shops ont fait pendant l'absence de chaque joueur présent, lu à sa connexion. */
+    private final Map<UUID, DepotReglages.Absence> absences = new ConcurrentHashMap<>();
 
     public Notifications(SHShopJoueur plugin, DepotReglages depot) {
         this.plugin = plugin;
@@ -124,29 +128,48 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
     public void connexion(PlayerJoinEvent evenement) {
         Player joueur = evenement.getPlayer();
         UUID id = joueur.getUniqueId();
-        this.plugin.getServer().getScheduler().runTaskLater(this.plugin, () -> {
-            if (!joueur.isOnline()) {
+        int arrivee = this.plugin.getServer().getCurrentTick();
+        // le résumé : les shops de l'île dont il gère les coffres, depuis son départ ; lu tout de suite (placeholders), écrit plus tard
+        UUID ile = this.plugin.acces().ileGeree(id).orElse(null);
+        this.plugin.arrierePlan().execute(() -> {
+            DepotReglages.Reglages siens;
+            DepotReglages.Absence absence;
+            try {
+                siens = this.depot.charger(id);
+                absence = siens.resume() ? this.depot.lireAbsence(id, ile) : null;
+            } catch (Exception e) {
+                this.plugin.getLogger().log(Level.WARNING, "Résumé des shops de " + joueur.getName() + " illisible : " + e.getMessage());
                 return;
             }
-            // le résumé : les shops de l'île dont il gère les coffres, depuis son départ
-            UUID ile = this.plugin.acces().ileGeree(id).orElse(null);
-            this.plugin.arrierePlan().execute(() -> {
-                DepotReglages.Reglages siens;
-                DepotReglages.Absence absence = null;
-                try {
-                    siens = this.depot.charger(id);
-                    this.reglages.put(id, siens);
-                    if (siens.resume()) {
-                        absence = this.depot.lireAbsence(id, ile);
-                    }
-                } catch (Exception e) {
-                    this.plugin.getLogger().log(Level.WARNING, "Résumé des shops de " + joueur.getName() + " illisible : " + e.getMessage());
+            this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
+                if (!joueur.isOnline()) {
                     return;
                 }
-                DepotReglages.Absence lue = absence;
-                this.plugin.getServer().getScheduler().runTask(this.plugin, () -> resumer(joueur, siens, lue));
+                this.reglages.put(id, siens);
+                if (absence != null) {
+                    this.absences.put(id, absence);
+                }
+                long reste = DELAI_CONNEXION_TICKS - (this.plugin.getServer().getCurrentTick() - arrivee);
+                this.plugin.getServer().getScheduler().runTaskLater(this.plugin, () -> resumer(joueur, siens,
+                        this.plugin.settings().absenceMessage() ? absence : null), Math.max(1, reste));
             });
-        }, DELAI_CONNEXION_TICKS);
+        });
+    }
+
+    /**
+     * Les ventes (ou les rachats) des shops pendant l'absence de ce joueur, en une ligne avec ses couleurs (textes.absence de
+     * messages.yml) ; vide s'il n'y en a pas eu, s'il a éteint son résumé ou s'il n'est pas là.
+     */
+    public String absence(UUID joueur, boolean ventes) {
+        DepotReglages.Absence absence = this.absences.get(joueur);
+        int n = absence == null ? 0 : ventes ? absence.ventes() : absence.rachats();
+        if (n == 0) {
+            return "";
+        }
+        Messages m = this.plugin.messages();
+        String cle = "textes.absence." + (ventes ? "ventes" : "rachats") + (absence.ile() ? "-banque" : "");
+        return LegacyComponentSerializer.legacySection().serialize(m.texte(m.accord(cle, n), Map.of("n", Prix.ecrireEntier(n),
+                "prix", Prix.ecrire(ventes ? absence.gainVentes() : absence.coutRachats()))));
     }
 
     private void resumer(Player joueur, DepotReglages.Reglages siens, DepotReglages.Absence absence) {
@@ -186,6 +209,7 @@ public final class Notifications implements ServiceEchanges.Ecouteur, Listener {
     public void depart(PlayerQuitEvent evenement) {
         UUID id = evenement.getPlayer().getUniqueId();
         this.reglages.remove(id);
+        this.absences.remove(id);
         // le prochain résumé part de ce départ (ce qu'il a vu en direct n'y revient pas)
         if (this.plugin.acces().ileGeree(id).isPresent()) {
             this.plugin.arrierePlan().execute(() -> {

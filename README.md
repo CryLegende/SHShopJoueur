@@ -77,6 +77,17 @@ Utilisé sur : **Opale**.
   objets qu'aucun shop n'échange en ce moment), « Shops de mon île » (les shops de son île et leurs visites, leur
   historique, ses objets à récupérer, ses messages : ventes en direct, alertes, résumé, visites).
 - `/shopsjoueurs <pseudo>` : les shops de l'île de ce joueur.
+- « Qui vend du miel ? » écrit dans le chat public : le joueur reçoit en privé, juste après sa ligne, combien de shops
+  vendent l'objet, les 3 moins chers (île, prix à l'unité, stock) avec « Y aller » (la même téléportation que « Shops
+  joueurs »), et « Voir tous les shops ». Le plugin ne répond que s'il reconnaît l'objet sans doute possible, jamais avec les
+  shops de l'île du joueur, en pause, vides ou où il ne peut pas aller, et au plus une fois toutes les 30 secondes
+  (`qui-vend.yml`). Le chat n'est pas touché.
+- « Prévenez-moi » : quand personne ne vend un objet (cette réponse, une recherche dans « Shops joueurs », la page d'un objet
+  épuisé), le joueur peut demander un message dès qu'un shop en vend. Présent, il le reçoit en quelques secondes avec un son
+  et « Y aller » ; absent, à sa connexion si l'objet est encore en vente. Une alerte sert une fois, dure 30 jours, et un
+  joueur en a 5 au plus (`alertes-objets` de config.yml). Il les voit et les retire dans « Mes alertes ».
+- « Objets demandés » (depuis « Shops de mon île » et « Mes alertes ») : ce que les joueurs attendent et combien ils sont,
+  pour savoir quoi vendre.
 - Les prix du /shop (SHShop), à l'achat et à la vente, sont montrés dans « Shops joueurs » et dans le menu d'un shop
   pour comparer, quand l'objet y est.
 - Les gérants reçoivent un message quand un joueur arrive devant un shop de l'île par « Shops joueurs » (une fois par
@@ -85,7 +96,8 @@ Utilisé sur : **Opale**.
   au plus ancien, chacun montré avec l'objet échangé (qui, combien, le prix d'un objet, où, quand) ; les échanges qui se
   suivent avec le même client ne font qu'une ligne (`historique.regroupement-minutes`), un clic emmène au shop. Au
   milieu, le bilan d'aujourd'hui, de 7 et de 30 jours ; en bas, un filtre tout / ventes / rachats. À la connexion, le
-  résumé de l'absence finit par « Le détail de vos ventes : [/ventes] », cliquable.
+  résumé de l'absence finit par « Retrouvez le détail dans [/ventes] », cliquable. `absence.message: false` dans config.yml
+  retire ce résumé du chat : deux placeholders le donnent alors à un autre message de connexion.
 - Un Coffre boutique se vend et se rachète en shop comme un objet : son niveau fait son identité (« Coffre boutique
   III »), et il entre dans la réserve comme un coffre neuf de ce niveau, sans les réglages d'un ancien shop.
 - `/iteminfo` : la fiche de l'objet en main et ses offres. `/cstoggle` : les ventes en direct dans le chat.
@@ -101,6 +113,15 @@ Utilisé sur : **Opale**.
   marque suit la limite. Texte vide ou qui ne donne pas un
   entier (un avertissement est écrit une fois dans la console) : pas de limite. Hors d'une île, sans SuperiorSkyblock2 ou
   avec `shshopjoueur.bypass.limite`, rien n'est limité. La reprise des shops ChestShop n'est jamais limitée.
+
+## Réserve illisible
+
+La réserve d'un shop est enregistrée en base (table `shopjoueur_stock`). Au démarrage, toutes sont lues hors du fil du
+serveur et la console en écrit le compte (`Réserves vérifiées : 1724, aucune illisible.`). Une réserve abîmée bloque son
+shop : ni achat, ni vente, ni dépôt, ni retrait, ni entonnoir, ni fermeture, et ses données restent telles quelles en base.
+La console nomme le shop, qui l'a posé et où il est, et `/shsj info` montre « illisible ». Pour le débloquer, réparer sa
+ligne depuis une sauvegarde, ou la supprimer pour repartir d'une réserve vide
+(`DELETE FROM shopjoueur_stock WHERE shop_id = <numéro>;`), puis redémarrer.
 
 ## Reprise des shops ChestShop
 
@@ -130,6 +151,8 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 | `%shshopjoueur_achats_semaine%` | Achats aux shops sur 7 jours, tout le serveur. |
 | `%shshopjoueur_retours%` | Objets que le joueur a à récupérer. |
 | `%shshopjoueur_ile_shops%` | Shops posés sur l'île du joueur (chef ou membre), Coffres boutique pas encore réglés compris ; 0 sans île. |
+| `%shshopjoueur_absence_ventes%` | Ce que les shops ont vendu pendant l'absence du joueur, une ligne en couleurs (`textes.absence` de messages.yml) ; vide s'il n'y a rien, s'il a éteint son résumé ou s'il n'est pas là. Connu dès la connexion, gardé jusqu'au départ. |
+| `%shshopjoueur_absence_rachats%` | La même chose pour ce que les shops ont racheté. |
 
 ## Dépendances
 
@@ -140,6 +163,7 @@ HikariCP et le pilote MariaDB sont chargés par `libraries:` de `plugin.yml`.
 ## Commandes
 
 Les commandes du staff sont des sous-commandes de `/shshopjoueur`, utilisables aussi depuis la console, chacune avec sa permission `shshopjoueur.admin.<sous-commande>`.
+Les boutons des messages du chat lancent `/shopsjoueurs aller <shop>`, `/shopsjoueurs objet <numéro>` et `/shopsjoueurs alerte <numéro>`, avec les contrôles des menus.
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
@@ -185,6 +209,7 @@ plugins/SHShopJoueur/
 ├── <a href="src/main/resources/objets.yml">objets.yml</a>       familles d'objets spéciaux
 ├── <a href="src/main/resources/categories.yml">categories.yml</a>   catégories de « Shops joueurs »
 ├── <a href="src/main/resources/recherche.yml">recherche.yml</a>    recherche d'objets par leur nom (fautes, petits mots, synonymes)
+├── <a href="src/main/resources/qui-vend.yml">qui-vend.yml</a>     réponse à « qui vend … ? » dans le chat (phrases, mots ignorés, abréviations)
 ├── <a href="src/main/resources/corrections.yml">corrections.yml</a>  noms et icônes du jeu à remplacer
 ├── menus/
 │   ├── <a href="src/main/resources/menus/annuaire.yml">annuaire.yml</a>
@@ -201,13 +226,14 @@ plugins/SHShopJoueur/
     └── <a href="src/main/resources/assets/version">version</a>
 </pre>
 
-`config.yml`, `messages.yml`, `objets.yml`, `categories.yml`, `recherche.yml`, `corrections.yml`, `menus/*.yml` et `assets/*.yml` se relisent avec `/shsj reload`, sauf la section `base-de-donnees` de `config.yml` qui demande un redémarrage.
+`config.yml`, `messages.yml`, `objets.yml`, `categories.yml`, `recherche.yml`, `qui-vend.yml`, `corrections.yml`, `menus/*.yml` et `assets/*.yml` se relisent avec `/shsj reload`, sauf la section `base-de-donnees` de `config.yml` qui demande un redémarrage.
 
 - `config.yml` : base de données, prix et limites, prix du Coffre boutique et premier coffre offert
   (`coffre.premier-offert` : un joueur qui n'a jamais eu de coffre ni de shop reçoit le premier sans payer une fois
   qu'il a `permission`, par défaut `thesearch.search.*` donnée à 4 h de jeu ; avant, le prix reste payable et le menu
   dit quand il devient offert ; un coffre payé, posé ou offert est noté en base et le suivant est payant), niveaux et
-  coûts d'amélioration, limite de shops par île (`limites.shops-par-ile`), regroupement des lignes de l'historique (`historique.regroupement-minutes`),
+  coûts d'amélioration, limite de shops par île (`limites.shops-par-ile`), « Prévenez-moi » (`alertes-objets`), résumé de
+  l'absence dans le chat (`absence.message`), regroupement des lignes de l'historique (`historique.regroupement-minutes`),
   étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs` : un clic droit donne un Coffre boutique ;
   `stand.pancartes` : le plugin y écrit `menus.stand.pancarte`), reprise ChestShop (`migration`), objets qu'aucun
   shop ne peut racheter (`rachat-interdit.objets` : une famille de `objets.yml`, une identité exacte telle que
@@ -227,6 +253,10 @@ plugins/SHShopJoueur/
   morceau (« stone ») ou mal écrit (« tere », « dert ») et les plus proches passent en premier. Le fichier règle les
   fautes acceptées selon la longueur des mots (`fautes`), les petits mots ignorés (`mots-ignores` : « de la terre »
   = « terre ») et les synonymes des joueurs (`synonymes` : « notch » = Pomme dorée enchantée).
+- `qui-vend.yml` : la réponse à une phrase du chat qui cherche un vendeur. `phrases` donne les formes reconnues (`{qui}`,
+  `{objet}`), `mots-ignores` ce qui n'a pas d'importance (« svp », « pas cher »), `silences` ce qui montre que la phrase ne
+  cherche pas un vendeur, `abreviations` (« sp » = spawner), `objets-courants` (« fer » = lingot de fer) et `trop-vagues`
+  (« spawner ») comment lire le nom de l'objet ; `actif: false` éteint le tout.
 - `menus/*.yml` : cases et objets des menus (boutique, mon-shop, mes-shops, historique, réserve, annuaire).
 - `corrections.yml` : noms français ou anglais et icônes qui remplacent ceux du jeu ; ils passent avant `assets/` et
   restent après chaque mise à jour du jeu.

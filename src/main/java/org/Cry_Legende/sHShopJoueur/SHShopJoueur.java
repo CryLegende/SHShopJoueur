@@ -56,7 +56,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
     private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml",
             "menus/mes-shops.yml", "menus/historique.yml", "menus/reserve.yml",
-            "categories.yml", "menus/annuaire.yml", "recherche.yml", "corrections.yml");
+            "categories.yml", "menus/annuaire.yml", "recherche.yml", "qui-vend.yml", "corrections.yml");
 
     private static SHShopJoueur instance;
 
@@ -72,6 +72,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile org.Cry_Legende.sHShopJoueur.integration.BatonsDeVente batonsDeVente;
     private volatile ConfigMenu configAnnuaire;
     private volatile org.Cry_Legende.sHShopJoueur.annuaire.Categories categories;
+    private volatile org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend configQuiVend;
+    private org.Cry_Legende.sHShopJoueur.demandes.QuiVend quiVend;
+    private org.Cry_Legende.sHShopJoueur.demandes.AlertesObjets alertesObjets;
     private org.Cry_Legende.sHShopJoueur.annuaire.Annuaire annuaire;
     private org.Cry_Legende.sHShopJoueur.annuaire.Teleportation teleportation;
     private org.Cry_Legende.sHShopJoueur.annuaire.Stand stand;
@@ -219,6 +222,16 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     public org.Cry_Legende.sHShopJoueur.annuaire.Categories categories() {
         return this.categories;
+    }
+
+    /** « Qui vend ? » dans le chat (qui-vend.yml). */
+    public org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend configQuiVend() {
+        return this.configQuiVend;
+    }
+
+    /** « Prévenez-moi » : les objets que les joueurs attendent. */
+    public org.Cry_Legende.sHShopJoueur.demandes.AlertesObjets alertesObjets() {
+        return this.alertesObjets;
     }
 
     /** Nom de l'objet d'un shop dans les messages : le même nom français que son étiquette et la liste des shops. */
@@ -501,6 +514,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             }
             recalculerIdentites();
             this.stocks = new Stocks(this.lecteur, niveau -> this.settings.niveau(niveau).capacite());
+            this.stocks.surIllisible(this::reserveIllisible);
             this.stocks.bruts(this.depot.chargerTousLesStocks());
             this.noms = new Noms(this.base, this.arrierePlan);
             this.noms.charger();
@@ -597,6 +611,12 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 new org.Cry_Legende.sHShopJoueur.donnees.DepotVisites(this.base, this.settings.serveur()));
         this.visites.demarrer();
         this.teleportation = new org.Cry_Legende.sHShopJoueur.annuaire.Teleportation(this);
+        this.alertesObjets = new org.Cry_Legende.sHShopJoueur.demandes.AlertesObjets(this,
+                new org.Cry_Legende.sHShopJoueur.donnees.DepotAlertes(this.base, this.settings.serveur()));
+        getServer().getPluginManager().registerEvents(this.alertesObjets, this);
+        this.alertesObjets.demarrer();
+        this.quiVend = new org.Cry_Legende.sHShopJoueur.demandes.QuiVend(this);
+        getServer().getPluginManager().registerEvents(this.quiVend, this);
         this.stand = new org.Cry_Legende.sHShopJoueur.annuaire.Stand(this);
         getServer().getPluginManager().registerEvents(this.stand, this);
         // les pancartes du stand dans les chunks déjà chargés (les autres à leur chargement)
@@ -608,6 +628,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             }
             if (!joueur.hasPermission(Permissions.USE)) {
                 this.messages.envoyer(joueur, "erreur.permission");
+                return true;
+            }
+            if (arguments.length == 2 && this.quiVend.clic(joueur, arguments[0], arguments[1])) {
+                // un bouton de la réponse à « qui vend ? » ou d'une alerte
                 return true;
             }
             if (arguments.length >= 1) {
@@ -682,12 +706,36 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             }
         }
         demarrerMigration();
+        getServer().getScheduler().runTaskAsynchronously(this, this::verifierReserves);
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
                         "economie", this.economie.disponible() ? "oui" : "non")));
-        // une fois le serveur lancé : les noms de recherche de la liste « Shops joueurs », peu à peu
+        // une fois le serveur lancé : les noms de recherche de la liste « Shops joueurs », peu à peu, et ceux de tous les objets
         getServer().getScheduler().runTaskLater(this, this.annuaire::preparerRecherche, 200L);
+        getServer().getScheduler().runTaskLaterAsynchronously(this,
+                () -> org.Cry_Legende.sHShopJoueur.objets.IndexObjets.reconnaissance(this, this.configQuiVend), 220L);
         mettreAJourFichiersDuJeu();
+    }
+
+    /** Au démarrage, hors du fil du serveur : toutes les réserves sont lues, et celles qui sont abîmées comptées. */
+    private void verifierReserves() {
+        java.util.Collection<Shop> shops = this.registre.tous();
+        int illisibles = this.stocks.verifier(shops);
+        if (illisibles == 0) {
+            getLogger().info("Réserves vérifiées : " + shops.size() + ", aucune illisible.");
+        } else {
+            getLogger().severe("Réserves vérifiées : " + shops.size() + ", " + illisibles + " illisible(s). Leurs shops sont bloqués"
+                    + " (voir les lignes « Réserve illisible »).");
+        }
+    }
+
+    private void reserveIllisible(Shop shop, Throwable erreur) {
+        getLogger().severe("Réserve illisible : shop " + shop.id() + " de " + nomDuShop(shop) + " (posé par "
+                + this.noms.nom(shop.proprietaire()) + ") en " + shop.bloc().monde() + " " + shop.bloc().x() + ", " + shop.bloc().y() + ", "
+                + shop.bloc().z() + ". Shop bloqué, ses données restent telles quelles en base (" + erreur + ").");
+        if (this.etiquettes != null) {
+            this.etiquettes.redessiner(shop);
+        }
     }
 
     /**
@@ -1022,6 +1070,17 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new Exception("recherche.yml : " + e.getMessage(), e);
         }
+        org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend nouveauQuiVend;
+        try (InputStream copie = getResource("qui-vend.yml")) {
+            YamlConfiguration fichier = new YamlConfiguration();
+            fichier.load(new File(getDataFolder(), "qui-vend.yml"));
+            if (copie != null) {
+                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
+            }
+            nouveauQuiVend = org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend.lire(fichier);
+        } catch (Exception e) {
+            throw new Exception("qui-vend.yml : " + e.getMessage(), e);
+        }
         org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration nouvelleMigration;
         try {
             nouvelleMigration = org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration.lire(config.getConfigurationSection("migration"));
@@ -1045,6 +1104,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.nomsFrancais = nouveauJeu.francais();
         this.nomsAnglais = nouveauJeu.anglais();
         this.rechercheFloue = nouvelleRecherche;
+        this.configQuiVend = nouveauQuiVend;
         this.largeurs = nouveauJeu.largeurs();
         this.icones = nouveauJeu.icones();
         this.textesEtiquettes = new org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes(
@@ -1081,6 +1141,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             recalculerIdentites();
             if (this.stocks != null) {
                 this.stocks.reidentifier();
+            }
+            if (this.alertesObjets != null) {
+                this.alertesObjets.reidentifier();
             }
         }
         if (this.rachatsInterdits != null) {

@@ -98,8 +98,8 @@ public final class MenuMonShop extends Menu {
                     org.Cry_Legende.sHShopJoueur.prix.Lots.prixRachat(rachat, lot, 1)))));
         }
         infos.add(Component.empty());
-        infos.add(m.texte("menus.mon-shop.infos-reserve", Map.of("stock", Prix.ecrireEntier(stock),
-                "capacite", Prix.ecrireEntier(capacite))));
+        infos.add(reserve.illisible() ? m.texte("menus.mes-shops.shop-bloque", Map.of())
+                : m.texte("menus.mon-shop.infos-reserve", Map.of("stock", Prix.ecrireEntier(stock), "capacite", Prix.ecrireEntier(capacite))));
         infos.add(m.texte("menus.mon-shop.infos-niveau", Map.of("romain", Niveaux.romain(niveau),
                 "jauge", Niveaux.jauge(actuel, settings.niveauMaximum()), "capacite", Prix.ecrireEntier(actuel.capacite()))));
         infos.add(MenuMesShops.ligneVisites(this.plugin, this.shop));
@@ -330,6 +330,11 @@ public final class MenuMonShop extends Menu {
     private void demanderFermeture(String nomObjet, int niveau) {
         Messages m = this.plugin.messages();
         org.Cry_Legende.sHShopJoueur.stock.Stock reserve = this.plugin.stocks().stock(this.shop);
+        if (reserve.illisible()) {
+            this.plugin.settings().sonRefus().jouer(this.joueur);
+            m.envoyer(this.joueur, "erreur.reserve-illisible");
+            return;
+        }
         int stock = reserve.total();
         boolean vide = stock == 0;
         Map<String, String> v = Map.of("objet", nomObjet, "stock", Prix.ecrireEntier(stock), "romain", Niveaux.romain(niveau));

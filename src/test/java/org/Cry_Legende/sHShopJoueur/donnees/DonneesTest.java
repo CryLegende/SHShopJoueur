@@ -14,9 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DonneesTest {
 
     @Test
-    void onzeTablesAvecLePrefixe() {
+    void douzeTablesAvecLePrefixe() {
         List<String> schema = BaseDeDonnees.schema("test_");
-        assertEquals(11, schema.size());
+        assertEquals(12, schema.size());
         for (String requete : schema) {
             assertTrue(requete.startsWith("CREATE TABLE IF NOT EXISTS test_"), requete);
         }
@@ -115,6 +115,14 @@ class DonneesTest {
         assertTrue(table.contains("PRIMARY KEY (serveur, monde, x, y, z)"), table);
         assertTrue(table.contains("proprietaire CHAR(36) NOT NULL") && table.contains("niveau TINYINT NOT NULL")
                 && table.contains("face VARCHAR(16) NOT NULL"), table);
+    }
+
+    /** « Prévenez-moi » : une alerte par joueur et par objet, avec l'objet lui-même (aucun shop ne l'a forcément). */
+    @Test
+    void lesAlertesSontGardees() {
+        String table = BaseDeDonnees.schema("p_").stream().filter(r -> r.contains("p_alertes ")).findFirst().orElseThrow();
+        assertTrue(table.contains("PRIMARY KEY (serveur, joueur, identite)"), table);
+        assertTrue(table.contains("identite VARCHAR(190) NOT NULL") && table.contains("objet MEDIUMBLOB NOT NULL"), table);
     }
 
     /** Ce que le shop rachète encore (-1 : sans limite) est gardé avec lui, aussi sur une table déjà créée. */

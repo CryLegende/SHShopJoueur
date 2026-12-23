@@ -9,7 +9,8 @@ import org.jetbrains.annotations.NotNull;
  * Placeholders (PlaceholderAPI) : %shshopjoueur_shops% (shops du joueur), %shshopjoueur_shops_serveur% (tous les shops),
  * %shshopjoueur_achats_semaine% (achats aux shops sur 7 jours, tout le serveur), %shshopjoueur_retours% (objets qui
  * attendent le joueur, rendus dès qu'il a de la place), %shshopjoueur_ile_shops% (shops posés sur l'île du joueur,
- * Coffres boutique pas encore réglés compris). Enregistré seulement avec PlaceholderAPI.
+ * Coffres boutique pas encore réglés compris), %shshopjoueur_absence_ventes% et %shshopjoueur_absence_rachats% (ce que les
+ * shops ont fait pendant son absence, une ligne en couleurs, vide s'il n'y a rien). Enregistré seulement avec PlaceholderAPI.
  */
 public final class Placeholders extends PlaceholderExpansion {
 
@@ -48,6 +49,8 @@ public final class Placeholders extends PlaceholderExpansion {
             case "ile_shops" -> joueur == null || this.plugin.limiteShops() == null ? "0"
                     : String.valueOf(this.plugin.limiteShops().compteDuJoueur(joueur.getUniqueId()));
             case "retours" -> joueur == null ? "0" : String.valueOf(this.plugin.restitution().objetsEnAttente(joueur.getUniqueId()));
+            case "absence_ventes", "absence_rachats" -> joueur == null || this.plugin.notifications() == null ? ""
+                    : this.plugin.notifications().absence(joueur.getUniqueId(), parametre.equals("absence_ventes"));
             default -> null;
         };
     }

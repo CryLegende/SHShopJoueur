@@ -107,6 +107,21 @@ public final class Messages {
                 .build());
     }
 
+    /**
+     * Un bouton à mettre dans un message de chat : le texte de « cle », celui de « cle-survol » quand la souris est dessus, et
+     * la commande que lance le clic.
+     */
+    public Component bouton(String cle, String commande) {
+        Component bouton = LEGACY.deserialize(brut(cle, Map.of())).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(commande));
+        String survol = brut(cle + "-survol", Map.of());
+        return survol.isEmpty() ? bouton : bouton.hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(LEGACY.deserialize(survol)));
+    }
+
+    /** Le message de chat de cette clé, où {bouton} devient ce bouton. */
+    public Component chatAvec(String cle, Map<String, String> variables, Component bouton) {
+        return avec(chat(cle, variables), "bouton", bouton);
+    }
+
     /** Texte sans préfixe (menus, étiquettes, fenêtres), jamais en italique par défaut (noms et descriptions d'objets). */
     public Component texte(String cle, Map<String, String> variables) {
         return droit(LEGACY.deserialize(brut(cle, variables)));
@@ -117,9 +132,12 @@ public final class Messages {
      * garde ses propres codes &.
      */
     public Component texteAvec(String cle, Map<String, String> variables, String nom, Component valeur) {
-        Component texte = LEGACY.deserialize(brut(cle, variables));
-        return droit(texte.replaceText(net.kyori.adventure.text.TextReplacementConfig.builder()
-                .matchLiteral("{" + nom + "}").replacement(valeur).build()));
+        return droit(avec(LEGACY.deserialize(brut(cle, variables)), nom, valeur));
+    }
+
+    private static Component avec(Component texte, String nom, Component valeur) {
+        return texte.replaceText(net.kyori.adventure.text.TextReplacementConfig.builder()
+                .matchLiteral("{" + nom + "}").replacement(valeur).build());
     }
 
     private static Component droit(Component texte) {

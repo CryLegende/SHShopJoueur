@@ -19,13 +19,13 @@ import java.util.Map;
 
 /**
  * « Mes shops » : les shops du joueur (état, prix, stock, niveau, visites, endroit ; un clic y emmène), 4 lignes par
- * page, une ligne de vitre, puis les boutons : son historique, les objets qui l'attendent, les messages de ses shops
- * (sous-menu d'interrupteurs) et le Coffre boutique. Cases et objets dans menus/mes-shops.yml.
+ * page, une ligne de vitre, puis les boutons : son historique, les objets qui l'attendent, ceux que les joueurs demandent,
+ * les messages de ses shops (sous-menu d'interrupteurs) et le Coffre boutique. Cases et objets dans menus/mes-shops.yml.
  */
 public final class MenuMesShops extends Menu {
 
-    public static final List<String> BOUTONS = List.of("precedent", "suivant", "retour", "historique", "retours", "messages", "coffre",
-            "aide");
+    public static final List<String> BOUTONS = List.of("precedent", "suivant", "retour", "historique", "retours", "demandes", "messages",
+            "coffre", "aide");
 
     private final SHShopJoueur plugin;
     private final Player joueur;
@@ -83,6 +83,10 @@ public final class MenuMesShops extends Menu {
             this.plugin.settings().sonClic().jouer(this.joueur);
             this.plugin.restitution().rendre(this.joueur, true, true);
         });
+        poser(this.config.caseDe("demandes"), MenuDemandes.bouton(this.plugin, this.config.objet("demandes", "objet")), clic -> {
+            this.plugin.settings().sonNavigation().jouer(this.joueur);
+            new MenuDemandes(this.plugin, this.joueur, 0, qui -> new MenuMesShops(this.plugin, qui, this.page).ouvrir(qui)).ouvrir(this.joueur);
+        });
         poser(this.config.caseDe("messages"), objetSimple(this.config.objet("messages", "objet"),
                 m.texte("menus.mes-shops.messages-nom", Map.of()), m.lignes("menus.mes-shops.messages-description", Map.of())), clic -> {
             this.plugin.settings().sonNavigation().jouer(this.joueur);
@@ -121,8 +125,9 @@ public final class MenuMesShops extends Menu {
         description.add(m.texte("menus.mes-shops.shop-niveau", Map.of("romain", Niveaux.romain(shop.niveau()),
                 "jauge", Niveaux.jauge(this.plugin.settings().niveau(shop.niveau()), this.plugin.settings().niveauMaximum()))));
         description.addAll(MenuObjet.lignesDuShop(this.plugin, shop));
-        description.add(m.texte("menus.mes-shops.shop-stock", Map.of("stock",
-                Prix.ecrireEntier(this.plugin.stocks().stock(shop).compter(shop.identite())))));
+        org.Cry_Legende.sHShopJoueur.stock.Stock reserve = this.plugin.stocks().stock(shop);
+        description.add(reserve.illisible() ? m.texte("menus.mes-shops.shop-bloque", Map.of())
+                : m.texte("menus.mes-shops.shop-stock", Map.of("stock", Prix.ecrireEntier(reserve.compter(shop.identite())))));
         description.add(ligneVisites(this.plugin, shop));
         description.add(m.texte("menus.mes-shops.shop-lieu", Map.of("x", String.valueOf(shop.bloc().x()), "y", String.valueOf(shop.bloc().y()),
                 "z", String.valueOf(shop.bloc().z()))));

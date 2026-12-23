@@ -127,6 +127,10 @@ public final class BaseDeDonnees implements AutoCloseable {
                 "CREATE TABLE IF NOT EXISTS " + p + "premiers_coffres (serveur VARCHAR(32) NOT NULL, joueur CHAR(36) NOT NULL, "
                         + "offert TINYINT NOT NULL DEFAULT 0, le DATETIME NOT NULL, PRIMARY KEY (serveur, joueur)) "
                         + "CHARACTER SET utf8mb4",
+                // « Prévenez-moi » : un joueur attend qu'un shop vende cet objet (effacée dès qu'elle a servi)
+                "CREATE TABLE IF NOT EXISTS " + p + "alertes (serveur VARCHAR(32) NOT NULL, joueur CHAR(36) NOT NULL, "
+                        + "identite VARCHAR(190) NOT NULL, objet MEDIUMBLOB NOT NULL, posee_le DATETIME NOT NULL, "
+                        + "PRIMARY KEY (serveur, joueur, identite)) CHARACTER SET utf8mb4",
                 // Coffres boutique posés pas encore réglés (leur étiquette revient après un redémarrage)
                 "CREATE TABLE IF NOT EXISTS " + p + "attente (serveur VARCHAR(32) NOT NULL, monde VARCHAR(64) NOT NULL, "
                         + "x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, proprietaire CHAR(36) NOT NULL, niveau TINYINT NOT NULL, "

@@ -1,6 +1,7 @@
 # ======================================================================== #
 # « Mes shops » : les shops du joueur sur 4 lignes (un clic y emmène), une ligne de vitre, puis la ligne des boutons :
-# son historique, ses objets à récupérer, les messages de ses shops (sous-menu ci-dessous) et le Coffre boutique.
+# son historique, ses objets à récupérer, les objets demandés par les joueurs, les messages de ses shops (sous-menu
+# ci-dessous) et le Coffre boutique.
 # Comme dans « Shops joueurs » : Retour au milieu, les flèches des pages à côté, le Coffre boutique dans le coin.
 # Au-delà d'une page de shops, les flèches tournent les pages. Les textes sont dans messages.yml (menus.mes-shops).
 # L'historique (bouton historique, /ventes) a ses propres cases dans menus/historique.yml.
@@ -33,6 +34,10 @@ boutons:
   retour:
     case: 49
     objet: PAPER
+  # Les objets que les joueurs attendent et que personne ne vend : quoi produire
+  demandes:
+    case: 51
+    objet: SPYGLASS
   # Les messages de ses shops (sous-menu « messages » ci-dessous)
   messages:
     case: 52

@@ -1,5 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.boutique;
 
+import org.bukkit.World;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -21,6 +23,9 @@ public final class Registre {
     private final ConcurrentHashMap<Long, Shop> parId = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<CleBloc, Shop> parBloc = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<CleChunk, Set<Shop>> parChunk = new ConcurrentHashMap<>();
+    /** Les mêmes chunks, monde par monde (un par nom, gardé même vide), et les mondes déjà demandés par leur UID. */
+    private final ConcurrentHashMap<String, ChunksDuMonde> chunksParMonde = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, ChunksDuMonde> chunksParUid = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Set<Shop>> parProprietaire = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Set<Shop>> parIdentite = new ConcurrentHashMap<>();
     /** Numéros des shops marqués « à enregistrer » depuis le dernier passage de l'écriture. */
@@ -48,7 +53,9 @@ public final class Registre {
             }
             this.parId.put(shop.id(), shop);
             for (CleBloc bloc : blocs(shop)) {
-                inserer(this.parChunk, bloc.chunk(), shop);
+                CleChunk chunk = bloc.chunk();
+                inserer(this.parChunk, chunk, shop);
+                suivre(chunk);
             }
             inserer(this.parProprietaire, shop.proprietaire(), shop);
             inserer(this.parIdentite, shop.identite(), shop);
@@ -65,7 +72,9 @@ public final class Registre {
             this.parId.remove(shop.id(), shop);
             for (CleBloc bloc : blocs(shop)) {
                 this.parBloc.remove(bloc, shop);
-                enlever(this.parChunk, bloc.chunk(), shop);
+                CleChunk chunk = bloc.chunk();
+                enlever(this.parChunk, chunk, shop);
+                suivre(chunk);
             }
             enlever(this.parProprietaire, shop.proprietaire(), shop);
             enlever(this.parIdentite, shop.identite(), shop);
@@ -112,9 +121,25 @@ public final class Registre {
         return shops == null ? List.of() : List.copyOf(shops);
     }
 
-    /** Vrai si un shop a un bloc dans ce chunk, sans rien copier (évènements fréquents : entonnoirs, visée). */
-    public boolean aDesShops(CleChunk chunk) {
-        return this.parChunk.containsKey(chunk);
+    /**
+     * Les chunks à shops de ce monde (évènements fréquents : entonnoirs, visée). Le monde se retrouve par son UID : son nom
+     * n'est lu que la première fois.
+     */
+    public ChunksDuMonde chunksDe(World monde) {
+        ChunksDuMonde chunks = this.chunksParUid.get(monde.getUID());
+        return chunks != null ? chunks : this.chunksParUid.computeIfAbsent(monde.getUID(), uid -> chunksDe(monde.getName()));
+    }
+
+    private ChunksDuMonde chunksDe(String monde) {
+        return this.chunksParMonde.computeIfAbsent(monde, nom -> new ChunksDuMonde());
+    }
+
+    /** Un shop vient d'entrer dans ce chunk ou d'en sortir : ChunksDuMonde suit parChunk, relu sous son verrou. */
+    private void suivre(CleChunk chunk) {
+        ChunksDuMonde chunks = chunksDe(chunk.monde());
+        synchronized (chunks) {
+            chunks.noter(chunk.x(), chunk.z(), this.parChunk.containsKey(chunk));
+        }
     }
 
     /** Les chunks qui portent au moins un shop. */

@@ -98,6 +98,21 @@ public final class RechercheFloue {
         this.synonymeMots = plusLong;
     }
 
+    private RechercheFloue(RechercheFloue vocabulaire, int uneFaute, int deuxFautes, int debutDe, int morceauDe) {
+        this.uneFaute = Math.max(1, uneFaute);
+        this.deuxFautes = Math.max(this.uneFaute, deuxFautes);
+        this.debutDe = Math.max(1, debutDe);
+        this.morceauDe = Math.max(1, morceauDe);
+        this.motsIgnores = vocabulaire.motsIgnores;
+        this.synonymes = vocabulaire.synonymes;
+        this.synonymeMots = vocabulaire.synonymeMots;
+    }
+
+    /** Le même vocabulaire (petits mots, synonymes) avec d'autres tolérances : les documents de l'un servent à l'autre. */
+    public RechercheFloue avec(int uneFaute, int deuxFautes, int debutDe, int morceauDe) {
+        return new RechercheFloue(this, uneFaute, deuxFautes, debutDe, morceauDe);
+    }
+
     /** Réglages de recherche.yml (une valeur absente prend celle du fichier du jar, puis celle-ci). */
     public static RechercheFloue lire(ConfigurationSection c) {
         Map<String, List<String>> synonymes = new LinkedHashMap<>();

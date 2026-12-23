@@ -7,7 +7,8 @@
 # plugin dans une réserve dont la place dépend du niveau, les entonnoirs la remplissent et la vident comme un
 # coffre normal. Tout s'échange à l'unité : par un menu (clic droit, le client choisit la quantité) ou
 # directement en étant accroupi (clic droit pour en acheter un, clic gauche pour en vendre un). La liste
-# « Shops joueurs » réunit toutes les offres. Un Coffre boutique se vend aussi en shop, comme un objet.
+# « Shops joueurs » réunit toutes les offres. Un Coffre boutique se vend aussi en shop, comme un objet. Un joueur qui cherche
+# un vendeur dans le chat (« qui vend du miel ? ») reçoit en privé les shops les moins chers (qui-vend.yml).
 #
 # Un shop appartient à l'île où il est posé, pas à un joueur. Son argent est celui de la banque de l'île : une vente y
 # est versée, un rachat y est pris (refusé si la banque n'a pas de quoi payer). Ses droits sont les privilèges de l'île
@@ -31,7 +32,8 @@
 #   close                   Ferme le shop visé ; son stock attend le chef de l'île dans « Shops de mon île ».
 #   pause | resume          Coupe ou rouvre tous les échanges du serveur, d'un coup.
 #   migration               État de la conversion des anciens shops ChestShop.
-#   reload                  Recharge config.yml, messages.yml, objets.yml, categories.yml, recherche.yml, menus/*.yml et assets/*.yml.
+#   reload                  Recharge config.yml, messages.yml, objets.yml, categories.yml, recherche.yml, qui-vend.yml, menus/*.yml
+#                           et assets/*.yml.
 #                           Un fichier illisible ne change rien et le message donne le fichier et l'erreur.
 #                           La section base-de-donnees demande un redémarrage.
 #   give <joueur> [niveau]  Donne un Coffre boutique (niveau 1 par défaut).
@@ -205,6 +207,23 @@ migration:
   positions: plugins/SHShopJoueur/migration/positions.txt
   # Jours d'échanges ChestShop repris dans l'historique et le classement (0 = aucun)
   historique-jours: 30
+
+# « Prévenez-moi » : un joueur demande un message dès qu'un shop vend un objet que personne ne vend (bouton de la réponse à
+# « qui vend … ? », d'une recherche sans vendeur et de la page d'un objet épuisé). L'alerte sert une fois puis s'efface ; un
+# joueur hors ligne reçoit le message à sa connexion si l'objet est encore en vente. Les shops de son île ne comptent pas.
+alertes-objets:
+  # Objets qu'un joueur peut attendre en même temps.
+  maximum: 5
+  # Jours après lesquels une alerte qui n'a pas servi s'efface.
+  jours: 30
+  # Les shops qui vendent un objet attendu sont cherchés toutes les N secondes.
+  verification-secondes: 5
+
+# Ce que les shops de l'île ont fait pendant l'absence d'un joueur, à sa connexion.
+absence:
+  # true : le résumé s'écrit dans le chat (info.absence de messages.yml). false : rien ne s'écrit ; les placeholders
+  # %shshopjoueur_absence_ventes% et %shshopjoueur_absence_rachats% le donnent à un autre message de connexion.
+  message: true
 
 ecriture:
   # Délai entre deux enregistrements des shops modifiés, en secondes.

@@ -129,6 +129,11 @@ public final class Creation {
             this.plugin.messages().envoyer(joueur, "erreur.coffre-disparu");
             return;
         }
+        if (this.plugin.stocks().stock(shop).illisible()) {
+            this.plugin.settings().sonRefus().jouer(joueur);
+            this.plugin.messages().envoyer(joueur, "erreur.reserve-illisible");
+            return;
+        }
         new MenuChoixObjet(this.plugin, pourShop(shop), joueur).ouvrir(joueur);
     }
 

@@ -28,6 +28,23 @@ class SettingsTest {
         assertEquals("%example_value%", Settings.lire(c).limiteShopsParIle());
     }
 
+    /** Un fichier du serveur d'avant ces réglages : 5 alertes de 30 jours, et le résumé d'absence reste dans le chat. */
+    @Test
+    void alertesEtResumeDAbsence() throws Exception {
+        YamlConfiguration ancien = new YamlConfiguration();
+        ancien.loadFromString("serveur: opale\n");
+        Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(ancien, livre()));
+        assertEquals(new Settings.Alertes(5, 30L * 24 * 3600 * 1000, 5), s.alertes());
+        assertTrue(s.absenceMessage());
+        ancien.set("absence.message", false);
+        ancien.set("alertes-objets.maximum", 0);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Settings.lire(ancien));
+        assertTrue(e.getMessage().startsWith("alertes-objets.maximum"), e.getMessage());
+        ancien.set("alertes-objets.maximum", 2);
+        assertEquals(false, Settings.lire(ancien).absenceMessage());
+        assertEquals(2, Settings.lire(ancien).alertes().maximum());
+    }
+
     @Test
     void sonsDeLaCharte() throws Exception {
         Settings s = Settings.lire(livre());

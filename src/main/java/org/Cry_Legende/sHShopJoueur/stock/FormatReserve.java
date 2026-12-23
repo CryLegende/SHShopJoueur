@@ -11,6 +11,8 @@ import java.nio.ByteBuffer;
 final class FormatReserve {
 
     private static final byte[] ENTETE = {'S', 'H', 'R', 1};
+    /** Version des paquets d'objets du serveur (ItemStack.serializeItemsAsBytes) dont la forme est connue ici. */
+    private static final byte VERSION_OBJETS = 1;
 
     /** Ce qu'une réserve contient : les quantités et les octets des exemplaires, dans le même ordre. */
     record Lu(int[] quantites, byte[] exemplaires) {
@@ -38,6 +40,33 @@ final class FormatReserve {
             tampon.putInt(q);
         }
         return tampon.put(exemplaires).array();
+    }
+
+    /**
+     * Vérifie la forme d'un paquet d'objets du serveur (nombre d'objets, longueur de chacun) avant de le lui donner : une
+     * longueur abîmée lui ferait demander un tableau de la taille de la mémoire. Une autre version que celle connue ici est
+     * laissée au serveur.
+     */
+    static void verifierObjets(byte[] octets) {
+        ByteBuffer tampon = ByteBuffer.wrap(octets);
+        try {
+            if (tampon.get() != VERSION_OBJETS) {
+                return;
+            }
+            int n = tampon.getInt();
+            if (n < 0 || n > tampon.remaining() / 4) {
+                throw new IllegalArgumentException("nombre d'objets illisible : " + n);
+            }
+            for (int i = 0; i < n; i++) {
+                int longueur = tampon.getInt();
+                if (longueur < 0 || longueur > tampon.remaining()) {
+                    throw new IllegalArgumentException("objet " + (i + 1) + " sur " + n + " coupé");
+                }
+                tampon.position(tampon.position() + longueur);
+            }
+        } catch (BufferUnderflowException e) {
+            throw new IllegalArgumentException("objets coupés", e);
+        }
     }
 
     static Lu lire(byte[] octets) {

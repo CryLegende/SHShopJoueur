@@ -51,7 +51,7 @@ public final class LienBatons implements ConteneurVente, BatonsDeVente {
 
     private Optional<Shop> shop(Block bloc) {
         return this.plugin.registre().parBloc(new CleBloc(bloc.getWorld().getName(), bloc.getX(), bloc.getY(), bloc.getZ()))
-                .filter(s -> s.type() == Shop.Type.JOUEUR && !s.retire() && !s.enFermeture());
+                .filter(s -> s.type() == Shop.Type.JOUEUR && !s.retire() && !s.enFermeture() && !this.plugin.stocks().stock(s).illisible());
     }
 
     @Override

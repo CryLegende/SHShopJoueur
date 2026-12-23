@@ -46,6 +46,10 @@ succes:
   coffre-donne: "&7Coffre boutique niveau &a{niveau} &7donné à &a{joueur}&7."
   limite-rachat: "&7Ce shop rachète encore &a{limite} &7objets, puis il arrête."
   limite-rachat-sans: "&7Ce shop rachète sans limite."
+  # « Prévenez-moi » : l'alerte est posée, puis un shop vend l'objet ({prix} : le moins cher, {ile} : chez qui, {bouton} :
+  # info.vendeurs.bouton-aller)
+  alerte-posee: "&7Vous aurez un message dès qu'un shop en vend."
+  alerte-en-vente: "&a{objet} &7en vente à &a{prix} SHC &7l'unité {bouton}"
   reserve-depot: "&7Vous déposez &a{n} {objet} &7dans la réserve."
   reserve-retrait: "&7Vous retirez &a{n} {objet} &7de la réserve."
 
@@ -107,6 +111,26 @@ info:
     rachats: "&7Pendant votre absence, vos shops ont racheté &e{n} &7fois &8• &c-{prix} SHCoins"
     # Après le résumé : [/commande] devient cliquable (survol : clic-commande)
     detail: "&7Retrouvez le détail dans &e[/ventes]"
+  # Réponse privée à « qui vend … ? » dans le chat (qui-vend.yml) : le titre, une ligne par shop du moins cher au plus cher
+  # ({prix} : un objet, {stock} : ce qu'il en a, {bouton} : bouton-aller), puis la fin ({bouton} : bouton-page).
+  vendeurs:
+    titre: "&e{n} &7shops vendent &f{objet}&7."
+    titre-un: "&e1 &7shop vend &f{objet}&7."
+    ligne: " &8• &f{ile}&7, &a{prix} SHC &7l'unité &8({stock}) {bouton}"
+    fin: " &8• {bouton}"
+    # Personne n'en vend ({bouton} : bouton-prevenir), ou le joueur attend déjà cet objet
+    aucun: "&7Aucun shop ne vend &f{objet}&7. {bouton}"
+    aucun-attendu: "&7Aucun shop ne vend &f{objet}&7, alerte active."
+    # Les boutons, et ce que dit la souris dessus (-survol)
+    bouton-aller: "&e[Y aller]"
+    bouton-aller-survol: "&7Clic pour aller devant ce shop"
+    bouton-page: "&e[Voir tous les shops]"
+    bouton-page-survol: "&7Clic pour ouvrir la page de cet objet"
+    bouton-prevenir: "&e[Prévenez-moi]"
+    bouton-prevenir-survol: "&7Clic pour avoir un message dès qu'un shop en vend"
+    bouton-alertes: "&e[Mes alertes]"
+    bouton-alertes-survol: "&7Clic pour voir les objets que vous attendez"
+  alerte-deja: "&7Vous attendez déjà &e{objet}&7."
   objets-en-attente: "&e{objets} &7objets mis de côté vous attendent, ils arrivent dès que vous faites de la place."
   objets-en-attente-un: "&e1 &7objet mis de côté vous attend, il arrive dès que vous faites de la place."
   objets-a-recuperer: "&e{objets} &7objets vous attendent dans « Objets à récupérer » &8(/shopsjoueurs, Shops de mon île)&7."
@@ -179,9 +203,16 @@ erreur:
   reserve-pleine: "&7La réserve est &cpleine&7, retirez des objets ou améliorez le Coffre boutique."
   reserve-acces: "&7Vous ne pouvez plus ouvrir cette réserve &c(trop loin du coffre, ou plus le droit)&7."
   reserve-vide: "&7La réserve est &cvide&7."
+  # Réserve abîmée en base : le shop est bloqué jusqu'à ce que le staff la répare, rien n'est effacé
+  reserve-illisible: "&7Ce shop est &cbloqué&7, rien n'est perdu. Prévenez le staff."
   rien-a-deposer: "&7Vous n'avez pas de &c{objet} &7sur vous."
   reserve-nombre-invalide: "&c« {texte} » &7n'est pas un nombre d'objets (exemple : 64, 500 ou 2k)."
   boutique-nombre-invalide: "&c« {texte} » &7n'est pas un nombre d'objets (exemple : 1, 64 ou 2k)."
+  # {max} : alertes-objets.maximum de config.yml, {bouton} : info.vendeurs.bouton-alertes
+  alertes-maximum: "&7Pas plus de &c{max} &7objets à la fois. {bouton}"
+  # Boutons d'un vieux message
+  shop-parti: "&7Ce shop &cn'existe plus&7."
+  bouton-ancien: "&7Ce message est &ctrop ancien&7, tapez &e[/shopsjoueurs]&7."
 
 textes:
   console-pret: "SHShopJoueur prêt (base : {base}, économie : {economie}, shops : {shops})"
@@ -193,6 +224,19 @@ textes:
     - ""
     - " &8• &7Niveau &f{niveau} {jauge}"
     - " &8• &7Réserve de &f{capacite} &7objets"
+  # À la place du stock dans /shshopjoueur info, pour un shop bloqué
+  reserve-illisible: "illisible"
+  # Résumé de l'absence en une ligne, sans préfixe, pour un autre message de connexion : %shshopjoueur_absence_ventes% et
+  # %shshopjoueur_absence_rachats% (vides s'il ne s'est rien passé). « -banque » : l'argent est celui de la banque de l'île.
+  absence:
+    ventes-banque: "&e{n} &7ventes dans vos shops &8• &a+{prix} SHCoins &7à la banque"
+    ventes-banque-un: "&e1 &7vente dans vos shops &8• &a+{prix} SHCoins &7à la banque"
+    ventes: "&e{n} &7ventes dans vos shops &8• &a+{prix} SHCoins"
+    ventes-un: "&e1 &7vente dans vos shops &8• &a+{prix} SHCoins"
+    rachats-banque: "&e{n} &7rachats par vos shops &8• &c-{prix} SHCoins &7de la banque"
+    rachats-banque-un: "&e1 &7rachat par vos shops &8• &c-{prix} SHCoins &7de la banque"
+    rachats: "&e{n} &7rachats par vos shops &8• &c-{prix} SHCoins"
+    rachats-un: "&e1 &7rachat par vos shops &8• &c-{prix} SHCoins"
   # Nom d'une île dont le chef n'a pas donné de nom ({chef} : son pseudo)
   ile-sans-nom: "Île de {chef}"
   coffre-description-reglages:
@@ -314,7 +358,7 @@ menus:
       - " &8• &eCliquez un objet &7pour voir ses shops,"
       - "   &7le moins cher d'abord"
       - " &8• &eChercher &7trouve tous les objets,"
-      - "   &7même ceux sans shop ouvert"
+      - "   &7même ceux que personne ne vend"
       - " &8• &7Devant un shop, &eclic droit &7ouvre son menu"
       - "   &7et &eaccroupi &7achète ou vend directement"
     vide: "&7Aucun shop ouvert ici pour l'instant."
@@ -331,6 +375,22 @@ menus:
     shop-clic-gauche: "&7&o(( &e&oClic gauche &7&opour y aller &7&o))"
     shop-clic-ile: "&7&o(( &e&oClic droit &7&opour tous les shops de son île &7&o))"
     aucun: "&7Plus aucun shop pour cet objet"
+    # Personne ne vend cet objet : le joueur demande un message dès qu'un shop en vend (la description sert aussi dans une
+    # recherche, sous un objet qu'aucun shop n'a)
+    prevenir-nom: "&ePrévenez-moi"
+    prevenir-description:
+      - ""
+      - "&8&l« &7Recevez un message dès"
+      - "&7qu'un shop vend cet objet. &8&l»"
+      - ""
+      - "&7&o(( &e&oCliquez pour recevoir un message &7&o))"
+    prevenir-active-nom: "&aAlerte ACTIVÉE"
+    prevenir-active-description:
+      - ""
+      - "&8&l« &aVous attendez cet objet&7, un message"
+      - "&7arrive dès qu'un shop en vend. &8&l»"
+      - ""
+      - "&7&o(( &c&oCliquez pour ne plus l'attendre &7&o))"
     tri-achat-nom: "&aAcheter : le moins cher d'abord"
     tri-achat-description:
       - ""
@@ -356,6 +416,57 @@ menus:
       - "&7&o(( &e&oCliquez un shop pour y aller &7&o))"
     aucun: "&7Aucun shop sur l'île de {chef}."
     shop-de: "&8Posé par {proprietaire}"
+  # Les objets que le joueur attend (« Prévenez-moi »)
+  alertes:
+    titre: "&8Mes alertes"
+    # Le bouton des pages de « Shops joueurs »
+    bouton-nom: "&eMes alertes"
+    bouton-description:
+      - ""
+      - "&8&l« &7Les objets que vous attendez,"
+      - "&7un message arrive dès qu'un shop en vend. &8&l»"
+      - ""
+      - "&7&o(( &e&oCliquez pour les voir &7&o))"
+    aide-nom: "&eComment ça marche ?"
+    aide-description:
+      - ""
+      - "&8&l« &7Cherchez un objet qu'aucun shop ne vend,"
+      - "&7puis cliquez sur « Prévenez-moi ». &8&l»"
+      - ""
+      - " &8• &7Un message arrive dès qu'un shop en vend,"
+      - "   &7et l'alerte s'efface"
+      - " &8• &7Vous pouvez attendre &e{max} &7objets à la fois"
+    vide: "&7Vous n'attendez aucun objet"
+    vide-description:
+      - ""
+      - "&8&l« &7Cherchez un objet qu'aucun shop ne vend,"
+      - "&7puis cliquez sur « Prévenez-moi ». &8&l»"
+    attente: "&7Aucun shop n'en vend pour l'instant"
+    reste: "&8L'alerte s'efface dans {jours} jours"
+    reste-un: "&8L'alerte s'efface demain"
+    clic: "&7&o(( &c&oCliquez pour ne plus l'attendre &7&o))"
+  # Les objets que tous les joueurs attendent
+  demandes:
+    titre: "&8Objets demandés"
+    # Le bouton de « Mes alertes » et de « Shops de mon île »
+    bouton-nom: "&6Objets demandés"
+    bouton-description:
+      - ""
+      - "&8&l« &7Ce que les joueurs veulent acheter"
+      - "&7et qu'aucun shop ne vend. &8&l»"
+      - ""
+      - "&7&o(( &e&oCliquez pour les voir &7&o))"
+    aide-nom: "&eQue vendre ?"
+    aide-description:
+      - ""
+      - "&8&l« &7Les objets que les joueurs attendent,"
+      - "&7les plus demandés en premier. &8&l»"
+      - ""
+      - " &8• &7Vendez-en un dans votre shop, ceux qui"
+      - "   &7l'attendent reçoivent un message"
+    vide: "&7Aucun objet demandé pour l'instant"
+    attendu: "&f{n} &7joueurs l'attendent"
+    attendu-un: "&f1 &7joueur l'attend"
   # Les shops de l'île du joueur (il gère ses coffres) : /shopsjoueurs, Shops de mon île
   mes-shops:
     titre: "&8Shops de mon île"
@@ -399,6 +510,7 @@ menus:
     shop-niveau: "&7Niveau &f{romain} {jauge}"
     shop-pause: "&7Échanges en pause"
     shop-stock: "&f{stock} &7en stock"
+    shop-bloque: "&cShop bloqué, prévenez le staff"
     shop-lieu: "&8{x}, {y}, {z}"
     shop-clic: "&7&o(( &e&oCliquez pour y aller &7&o))"
     historique-nom: "&eHistorique"
@@ -799,6 +911,7 @@ raisons:
   economie-absente: "&cÉchanges indisponibles pour le moment"
   quantite-invalide: "&cQuantité invalide"
   shop-ferme: "&cCe shop vient de fermer"
+  shop-bloque: "&cCe shop est bloqué, prévenez le staff"
   prix-change: "&cLe prix vient de changer, regardez-le à nouveau"
   limite: "&cVente impossible : ce shop ne rachète plus rien"
 

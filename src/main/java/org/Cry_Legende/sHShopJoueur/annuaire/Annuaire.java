@@ -13,9 +13,14 @@ import org.Cry_Legende.sHShopJoueur.etiquette.NomUtile;
 import org.Cry_Legende.sHShopJoueur.etiquette.Segment;
 import org.Cry_Legende.sHShopJoueur.objets.FaitsObjet;
 import org.Cry_Legende.sHShopJoueur.objets.Identite;
+import org.Cry_Legende.sHShopJoueur.prix.Lots;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -202,43 +207,35 @@ public final class Annuaire {
         return this.activite.achatsSemaine();
     }
 
+    /** Un shop où acheter un objet maintenant : le prix d'un objet, en centimes, et ce qu'il en a. */
+    public record Vendeur(Shop shop, long prix, int stock) {
+    }
+
     /**
-     * Le meilleur shop de cette identité où ce joueur peut aller maintenant : le moins cher pour acheter, le meilleur rachat
-     * pour vendre ; un shop sur une île qui lui est fermée passe au suivant.
+     * Les shops où ce joueur peut acheter cet objet maintenant, du moins cher au plus cher (à prix égal, le mieux garni) : ni
+     * ceux de son île, ni un shop en pause, vide ou bloqué, ni celui d'une île où il ne peut pas aller. Sur le fil du serveur.
      */
-    public java.util.Optional<Shop> meilleurPour(org.bukkit.entity.Player joueur, String identite, boolean rachat) {
-        List<OrdreShops.Offre> offres = new ArrayList<>();
-        java.util.Map<Long, Shop> parId = new java.util.HashMap<>();
+    public List<Vendeur> vendeurs(Player joueur, String identite) {
+        List<Vendeur> vendeurs = new ArrayList<>();
         for (Shop shop : this.plugin.registre().parIdentite(identite)) {
-            if (shop.retire() || shop.enFermeture() || shop.type() != Shop.Type.JOUEUR) {
-                continue;
-            }
-            Composition.Contenu c = this.plugin.etiquettes().contenu(shop.id());
-            long vente;
-            long prixRachat;
+            long prixLot;
             int lot;
             synchronized (shop) {
+                prixLot = shop.retire() || shop.enFermeture() || shop.enPause() ? -1 : shop.prixVente();
                 lot = shop.lot();
-                vente = shop.prixVente();
-                prixRachat = shop.prixRachat();
             }
-            boolean venteOuverte = vente >= 0 && (c == null || c.vente().etat() == EtatShop.OUVERT);
-            boolean rachatOuvert = prixRachat >= 0 && (c == null || c.rachat().etat() == EtatShop.OUVERT);
-            if (rachat ? !rachatOuvert : !venteOuverte) {
+            if (prixLot < 0 || shop.type() != Shop.Type.JOUEUR) {
                 continue;
             }
-            parId.put(shop.id(), shop);
-            offres.add(new OrdreShops.Offre(shop.id(), venteOuverte ? org.Cry_Legende.sHShopJoueur.prix.Lots.prixAchat(vente, lot, 1) : -1,
-                    rachatOuvert ? org.Cry_Legende.sHShopJoueur.prix.Lots.prixRachat(prixRachat, lot, 1) : -1));
-        }
-        for (Long id : OrdreShops.trier(offres, rachat)) {
-            Shop shop = parId.get(id);
-            org.bukkit.World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
-            if (monde != null && this.plugin.acces().peutVisiter(joueur,
-                    new org.bukkit.Location(monde, shop.bloc().x(), shop.bloc().y(), shop.bloc().z()))) {
-                return java.util.Optional.of(shop);
+            int stock = this.plugin.stocks().stock(shop).compter(identite);
+            World monde = stock > 0 ? this.plugin.getServer().getWorld(shop.bloc().monde()) : null;
+            if (monde != null && !this.plugin.acces().deLIle(joueur.getUniqueId(), shop) && this.plugin.acces().peutVisiter(joueur,
+                    new Location(monde, shop.bloc().x(), shop.bloc().y(), shop.bloc().z()))) {
+                vendeurs.add(new Vendeur(shop, Lots.prixAchat(prixLot, lot, 1), stock));
             }
         }
-        return java.util.Optional.empty();
+        vendeurs.sort(Comparator.comparingLong(Vendeur::prix).thenComparing(Comparator.comparingInt(Vendeur::stock).reversed())
+                .thenComparingLong(v -> v.shop().id()));
+        return vendeurs;
     }
 }

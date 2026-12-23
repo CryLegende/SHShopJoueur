@@ -116,6 +116,10 @@ public final class CommandeAdmin implements TabExecutor {
         if (shop == null) {
             return;
         }
+        if (this.plugin.stocks().stock(shop).illisible()) {
+            this.plugin.messages().envoyer(expediteur, "erreur.reserve-illisible");
+            return;
+        }
         String nom = this.plugin.nomObjet(shop);
         String ile = this.plugin.nomDuShop(shop);
         this.plugin.fermeture().fermer(null, shop, "staff");
@@ -150,6 +154,7 @@ public final class CommandeAdmin implements TabExecutor {
             return;
         }
         Shop s = shop.get();
+        org.Cry_Legende.sHShopJoueur.stock.Stock reserve = this.plugin.stocks().stock(s);
         synchronized (s) {
             this.plugin.messages().envoyer(joueur, "info.fiche-shop", Map.ofEntries(
                     Map.entry("id", String.valueOf(s.id())),
@@ -159,7 +164,8 @@ public final class CommandeAdmin implements TabExecutor {
                     Map.entry("lot", String.valueOf(s.lot())),
                     Map.entry("vente", s.vend() ? Prix.ecrire(s.prixVente()) : "-"),
                     Map.entry("rachat", s.rachete() ? Prix.ecrire(s.prixRachat()) : "-"),
-                    Map.entry("stock", String.valueOf(this.plugin.stocks().stock(s).compter(s.identite()))),
+                    Map.entry("stock", reserve.illisible() ? this.plugin.messages().brut("textes.reserve-illisible", Map.of())
+                            : String.valueOf(reserve.compter(s.identite()))),
                     Map.entry("identite", s.identite())));
         }
     }

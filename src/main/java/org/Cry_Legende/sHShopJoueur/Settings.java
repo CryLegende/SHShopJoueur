@@ -23,7 +23,7 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
                        int etiquettesDistance, double echelle, double echelleDouble, double echelleMinimum,
                        int lignesNom, int fondVisee, int ecritureSecondes, int balayageTicks, Sons sons, java.util.Set<String> standBlocs,
                        java.util.Set<String> standPancartes, List<String> rachatInterdit, int historiqueRegroupementMinutes,
-                       String limiteShopsParIle) {
+                       String limiteShopsParIle, Alertes alertes, boolean absenceMessage) {
 
     /** Un son de la charte SkyHand ; sans nom, il est coupé. */
     public record Son(Key cle, float volume, float hauteur) {
@@ -73,6 +73,10 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
     public record PremierOffert(boolean actif, String permission) {
     }
 
+    /** « Prévenez-moi » : objets qu'un joueur peut attendre, durée de vie d'une alerte, et tous les combien les shops sont regardés. */
+    public record Alertes(int maximum, long dureeMs, int verificationSecondes) {
+    }
+
     public record BaseConfig(String hote, int port, String nom, String utilisateur, String motDePasse, String prefixe) {
     }
 
@@ -109,7 +113,10 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
                 new Sons(son(c, "validation"), son(c, "refus"), son(c, "clic"), son(c, "navigation")),
                 standBlocs(c, "stand.blocs"), standBlocs(c, "stand.pancartes"), rachatInterdit(c, "rachat-interdit.objets"),
                 zeroOuPlus(c, "historique.regroupement-minutes"),
-                texte(c, "limites.shops-par-ile").trim());
+                texte(c, "limites.shops-par-ile").trim(),
+                new Alertes(positif(c, "alertes-objets.maximum"), positif(c, "alertes-objets.jours") * 86_400_000L,
+                        positif(c, "alertes-objets.verification-secondes")),
+                c.getBoolean("absence.message"));
     }
 
     /**

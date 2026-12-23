@@ -3,7 +3,7 @@ package org.Cry_Legende.sHShopJoueur.menus;
 import java.util.Locale;
 import java.util.Set;
 
-/** Lecture de la limite de rachat tapée par le propriétaire : un nombre d'objets (« 1 000 », « 2,5k », « 1M »), ou rien. */
+/** Lecture d'un nombre d'objets tapé (limite de rachat, retrait de la réserve, achat précis) : « 1 000 », « 2,5k », « 1M », ou rien. */
 public final class LimiteRachat {
 
     private static final Set<String> SANS_LIMITE = Set.of("", "aucune", "aucun", "sans", "sans limite", "illimite", "illimité", "non");
@@ -34,8 +34,10 @@ public final class LimiteRachat {
             multiple = 1_000_000;
             t = t.substring(0, t.length() - 1);
         }
-        // espaces (y compris insécables) et points séparent les milliers ; une virgule est la décimale
-        t = t.replace(" ", "").replace(" ", "").replace(" ", "").replace(".", "").replace(',', '.');
+        // les espaces (y compris insécables) séparent les milliers, la virgule est la décimale ; le point aussi avec un suffixe
+        // (« 2.5k »), sans suffixe il sépare les milliers (« 1.000 »)
+        t = t.replace(" ", "").replace("\u00a0", "").replace("\u202f", "");
+        t = (multiple > 1 ? t : t.replace(".", "")).replace(',', '.');
         if (t.isEmpty() || t.startsWith("-")) {
             return null;
         }

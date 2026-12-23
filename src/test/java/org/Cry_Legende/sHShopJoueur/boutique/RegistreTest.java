@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.boutique;
 
+import org.bukkit.World;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -236,13 +237,88 @@ class RegistreTest {
         assertEquals(199_999, dernierEcrit.get());
     }
 
+    /** Un monde comme le serveur en donne : seuls son nom et son UID sont demandés. */
+    static World monde(String nom, UUID uid) {
+        return (World) java.lang.reflect.Proxy.newProxyInstance(RegistreTest.class.getClassLoader(), new Class<?>[]{World.class},
+                (proxy, methode, arguments) -> switch (methode.getName()) {
+                    case "getName" -> nom;
+                    case "getUID" -> uid;
+                    default -> throw new UnsupportedOperationException(methode.getName());
+                });
+    }
+
+    /** Entonnoirs et regards : le chunk se cherche par l'UID du monde, que le monde ait été vu avant ou après ses shops. */
     @Test
-    void chunksDesShopsSansCopie() {
+    void chunksAShopsParMonde() {
         Registre r = new Registre();
-        r.ajouter(shop(1, ALICE, a, a2, "i", 1, 100, -1));
-        assertTrue(r.aDesShops(a.chunk()));
-        assertFalse(r.aDesShops(b.chunk()));
+        World iles = monde("superiorworld", UUID.randomUUID());
+        World ailleurs = monde("spawn", UUID.randomUUID());
+        assertFalse(r.chunksDe(iles).contient(a.x() >> 4, a.z() >> 4));
+        Shop s = shop(1, ALICE, a, a2, "i", 1, 100, -1);
+        r.ajouter(s);
+        assertTrue(r.chunksDe(iles).contient(a.x() >> 4, a.z() >> 4), "coordonnées négatives comprises");
+        assertFalse(r.chunksDe(iles).contient(b.x() >> 4, b.z() >> 4));
+        assertFalse(r.chunksDe(ailleurs).contient(a.x() >> 4, a.z() >> 4));
         assertEquals(List.of(a.chunk()), r.chunks());
+        // un monde rechargé a un autre UID et le même nom
+        assertTrue(r.chunksDe(monde("superiorworld", UUID.randomUUID())).contient(a.x() >> 4, a.z() >> 4));
+        r.retirer(s);
+        assertFalse(r.chunksDe(iles).contient(a.x() >> 4, a.z() >> 4));
+    }
+
+    /** Des îles alignées sur une grille, des deux côtés de zéro : chaque chunk noté répond, ses voisins non, retraits compris. */
+    @Test
+    void chunksAlignesSurUneGrille() {
+        ChunksDuMonde chunks = new ChunksDuMonde();
+        for (int x = -20; x < 20; x++) {
+            for (int z = -20; z < 20; z++) {
+                chunks.noter(x * 32, z * 32, true);
+            }
+        }
+        for (int x = -20; x < 20; x += 3) {
+            for (int z = -20; z < 20; z++) {
+                chunks.noter(x * 32, z * 32, false);
+            }
+        }
+        for (int x = -20; x < 20; x++) {
+            for (int z = -20; z < 20; z++) {
+                assertEquals((x + 20) % 3 != 0, chunks.contient(x * 32, z * 32), x + ", " + z);
+                assertFalse(chunks.contient(x * 32 + 1, z * 32));
+                assertFalse(chunks.contient(x * 32, z * 32 - 1));
+            }
+        }
+    }
+
+    /** Un chunk reste marqué tant qu'il lui reste un shop, et l'index suit celui des shops sous des changements simultanés. */
+    @Test
+    void lesChunksSuiventLesShopsDepuisPlusieursFils() throws Exception {
+        Registre r = new Registre();
+        World iles = monde("superiorworld", UUID.randomUUID());
+        try (ExecutorService fils = Executors.newFixedThreadPool(8)) {
+            List<Future<?>> travaux = new java.util.ArrayList<>();
+            for (int f = 0; f < 8; f++) {
+                int fil = f;
+                travaux.add(fils.submit(() -> {
+                    for (int i = 0; i < 400; i++) {
+                        // seize chunks partagés par tous les fils ; un shop sur deux est retiré
+                        long id = fil * 1000L + i;
+                        Shop s = shop(id, ALICE, new CleBloc("superiorworld", (i % 16) * 16, fil, i), null, "i", 1, 100, -1);
+                        r.ajouter(s);
+                        if (i % 2 == 0) {
+                            r.retirer(s);
+                        }
+                    }
+                }));
+            }
+            for (Future<?> travail : travaux) {
+                travail.get();
+            }
+        }
+        for (int x = -1; x <= 16; x++) {
+            for (int z = -1; z <= 25; z++) {
+                assertEquals(!r.dansChunk(new CleChunk("superiorworld", x, z)).isEmpty(), r.chunksDe(iles).contient(x, z), x + ", " + z);
+            }
+        }
     }
 
     @Test

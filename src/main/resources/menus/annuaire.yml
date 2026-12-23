@@ -1,9 +1,10 @@
 # ======================================================================== #
 # « Shops joueurs » : liste des objets que des shops vendent ou rachètent (6 lignes : 4 lignes d'objets, une ligne de
 # vitre, puis la ligne des boutons). Toutes ses pages ont les mêmes boutons aux mêmes cases : la liste, une catégorie,
-# une recherche, la page d'un objet (ses shops) et la page d'une île (/shopjoueur <pseudo>). Comme dans le /shop,
-# Retour est au milieu de la ligne du bas et les flèches des pages juste à côté.
-# Les textes sont dans messages.yml (menus.annuaire, menus.objet, menus.ile, menus.categories).
+# une recherche, la page d'un objet (ses shops), la page d'une île (/shopjoueur <pseudo>), les alertes du joueur et les
+# objets demandés. Comme dans le /shop, Retour est au milieu de la ligne du bas et les flèches des pages juste à côté.
+# Les textes sont dans messages.yml (menus.annuaire, menus.objet, menus.ile, menus.categories, menus.alertes,
+# menus.demandes).
 # Rechargé par /shsj reload.
 # ======================================================================== #
 
@@ -22,6 +23,15 @@ boutons:
   chercher:
     case: 46
     objet: OAK_SIGN
+  # Mes alertes (les objets que le joueur attend). Sur la page d'un objet que personne ne vend, ce bouton devient
+  # « Prévenez-moi » (objet-prevenir, puis objet-prevenir-active une fois l'alerte posée) ; sur la page de ses alertes, il
+  # mène aux objets demandés par les joueurs (objet-demandes).
+  alertes:
+    case: 47
+    objet: BELL
+    objet-prevenir: BELL
+    objet-prevenir-active: LIME_DYE
+    objet-demandes: SPYGLASS
   # Page précédente / suivante
   precedent:
     case: 48
