@@ -298,6 +298,9 @@ public final class MenuReserve extends Menu {
                     }
                 }
                 deposes += pris.getAmount() - reste;
+                if (reste > 0) {
+                    return deposes; // refusé malgré la place annoncée : on s'arrête, l'objet rendu pourrait revenir dans une page
+                }
             }
         }
         return deposes;
