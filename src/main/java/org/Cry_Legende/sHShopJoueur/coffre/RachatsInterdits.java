@@ -11,6 +11,8 @@ import org.bukkit.event.player.PlayerJoinEvent;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,16 +23,29 @@ import java.util.logging.Level;
 /**
  * Section rachat-interdit de config.yml appliquée aux shops déjà ouverts : au démarrage et à chaque /shsj reload, un shop
  * qui rachète un objet interdit arrête de le racheter (sa vente reste). Son propriétaire est prévenu tout de suite s'il
- * est là, sinon à sa prochaine connexion (avis gardés dans avis-rachat.yml jusqu'à ce qu'il les lise).
+ * est là, sinon à sa prochaine connexion (avis gardés dans avis-rachat.yml jusqu'à ce qu'il les lise). Le fichier est lu une
+ * fois, au démarrage, et récrit en arrière-plan quand un avis arrive ou est lu.
  */
 public final class RachatsInterdits implements Listener {
 
     private final SHShopJoueur plugin;
     private final File fichier;
+    /** Avis pas encore lus, par gérant (sur le fil du serveur). */
+    private final Map<UUID, List<String>> enAttente = new LinkedHashMap<>();
 
     public RachatsInterdits(SHShopJoueur plugin) {
         this.plugin = plugin;
         this.fichier = new File(plugin.getDataFolder(), "avis-rachat.yml");
+        if (this.fichier.exists()) {
+            YamlConfiguration lu = YamlConfiguration.loadConfiguration(this.fichier);
+            for (String cle : lu.getKeys(false)) {
+                try {
+                    this.enAttente.put(UUID.fromString(cle), new ArrayList<>(lu.getStringList(cle)));
+                } catch (IllegalArgumentException e) {
+                    plugin.getLogger().warning("avis-rachat.yml : « " + cle + " » n'est pas un numéro de joueur, ignoré.");
+                }
+            }
+        }
     }
 
     /** Coupe le rachat interdit de chaque shop ; rend le nombre de shops coupés. Sur le fil du serveur. */
@@ -52,12 +67,7 @@ public final class RachatsInterdits implements Listener {
                 continue;
             }
             coupes++;
-            String nom;
-            try {
-                nom = this.plugin.nomObjet(shop);
-            } catch (RuntimeException e) {
-                nom = shop.identite();
-            }
+            String nom = this.plugin.nomObjet(shop);
             // prévenus : les gérants de l'île du shop
             for (UUID gerant : this.plugin.acces().gerants(shop)) {
                 avis.computeIfAbsent(gerant, u -> new ArrayList<>()).add((vend ? "+" : "-") + nom);
@@ -71,13 +81,8 @@ public final class RachatsInterdits implements Listener {
         }
         this.plugin.getLogger().info("Rachat interdit : " + coupes + " shop(s) ne rachètent plus leur objet ("
                 + avis.size() + " gérant(s) prévenus).");
-        YamlConfiguration attente = lire();
-        for (Map.Entry<UUID, List<String>> e : avis.entrySet()) {
-            List<String> lignes = new ArrayList<>(attente.getStringList(e.getKey().toString()));
-            lignes.addAll(e.getValue());
-            attente.set(e.getKey().toString(), lignes);
-        }
-        ecrire(attente);
+        avis.forEach((gerant, lignes) -> this.enAttente.computeIfAbsent(gerant, u -> new ArrayList<>()).addAll(lignes));
+        ecrire();
         for (UUID proprietaire : avis.keySet()) {
             Player present = this.plugin.getServer().getPlayer(proprietaire);
             if (present != null) {
@@ -99,10 +104,8 @@ public final class RachatsInterdits implements Listener {
     }
 
     private void livrer(Player joueur) {
-        YamlConfiguration attente = lire();
-        String cle = joueur.getUniqueId().toString();
-        List<String> lignes = attente.getStringList(cle);
-        if (lignes.isEmpty()) {
+        List<String> lignes = this.enAttente.remove(joueur.getUniqueId());
+        if (lignes == null || lignes.isEmpty()) {
             return;
         }
         this.plugin.messages().envoyer(joueur, "info.rachat-coupe");
@@ -117,19 +120,21 @@ public final class RachatsInterdits implements Listener {
         if (videAuMoinsUn) {
             joueur.sendMessage(this.plugin.messages().texte("info.rachat-coupe-conseil", Map.of()));
         }
-        attente.set(cle, null);
-        ecrire(attente);
+        ecrire();
     }
 
-    private YamlConfiguration lire() {
-        return this.fichier.exists() ? YamlConfiguration.loadConfiguration(this.fichier) : new YamlConfiguration();
-    }
-
-    private void ecrire(YamlConfiguration attente) {
-        try {
-            attente.save(this.fichier);
-        } catch (IOException e) {
-            this.plugin.getLogger().log(Level.WARNING, "avis-rachat.yml non enregistré : " + e.getMessage(), e);
-        }
+    /** Récrit le fichier en arrière-plan, d'un coup (fichier voisin puis remplacement). */
+    private void ecrire() {
+        YamlConfiguration copie = new YamlConfiguration();
+        this.enAttente.forEach((gerant, lignes) -> copie.set(gerant.toString(), List.copyOf(lignes)));
+        this.plugin.arrierePlan().execute(() -> {
+            File voisin = new File(this.fichier.getParentFile(), this.fichier.getName() + ".tmp");
+            try {
+                copie.save(voisin);
+                Files.move(voisin.toPath(), this.fichier.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException e) {
+                this.plugin.getLogger().log(Level.WARNING, "avis-rachat.yml non enregistré : " + e.getMessage(), e);
+            }
+        });
     }
 }

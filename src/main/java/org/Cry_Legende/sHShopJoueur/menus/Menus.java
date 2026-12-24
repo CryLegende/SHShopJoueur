@@ -45,6 +45,11 @@ public final class Menus implements Listener {
         }
     }
 
+    @EventHandler
+    public void depart(org.bukkit.event.player.PlayerQuitEvent evenement) {
+        this.derniers.remove(evenement.getPlayer().getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void glisser(InventoryDragEvent evenement) {
         if (evenement.getView().getTopInventory().getHolder(false) instanceof Menu) {
