@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.echanges;
 
-import org.Cry_Legende.sHShopJoueur.Dons;
+import org.Cry_Legende.socle.Dons;
 import org.Cry_Legende.sHShopJoueur.FilPrincipal;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.donnees.Journal;

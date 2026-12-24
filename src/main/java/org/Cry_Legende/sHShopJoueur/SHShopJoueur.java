@@ -14,7 +14,7 @@ import org.Cry_Legende.sHShopJoueur.coffre.VueStock;
 import org.Cry_Legende.sHShopJoueur.dialogues.DialogueConfirmation;
 import org.Cry_Legende.sHShopJoueur.ile.AccesIle;
 import org.Cry_Legende.sHShopJoueur.menus.ConfigBoutique;
-import org.Cry_Legende.sHShopJoueur.dialogues.DialogBlindness;
+import org.Cry_Legende.socle.DialogBlindness;
 import org.Cry_Legende.sHShopJoueur.dialogues.DialogueCreation;
 import org.Cry_Legende.sHShopJoueur.dialogues.DialogueTexte;
 import org.Cry_Legende.sHShopJoueur.menus.Menus;

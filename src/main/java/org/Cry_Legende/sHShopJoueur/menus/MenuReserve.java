@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.menus;
 
 import net.kyori.adventure.text.Component;
-import org.Cry_Legende.sHShopJoueur.Dons;
+import org.Cry_Legende.socle.Dons;
 import org.Cry_Legende.sHShopJoueur.Messages;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
