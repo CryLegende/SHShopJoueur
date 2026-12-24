@@ -2,6 +2,7 @@ package org.Cry_Legende.sHShopJoueur.coffre;
 
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
+import org.Cry_Legende.socle.Ecriture;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -11,8 +12,6 @@ import org.bukkit.event.player.PlayerJoinEvent;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -123,15 +122,13 @@ public final class RachatsInterdits implements Listener {
         ecrire();
     }
 
-    /** Récrit le fichier en arrière-plan, d'un coup (fichier voisin puis remplacement). */
+    /** Récrit le fichier en arrière-plan, d'un coup. */
     private void ecrire() {
         YamlConfiguration copie = new YamlConfiguration();
         this.enAttente.forEach((gerant, lignes) -> copie.set(gerant.toString(), List.copyOf(lignes)));
         this.plugin.arrierePlan().execute(() -> {
-            File voisin = new File(this.fichier.getParentFile(), this.fichier.getName() + ".tmp");
             try {
-                copie.save(voisin);
-                Files.move(voisin.toPath(), this.fichier.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                Ecriture.ecrire(this.fichier.toPath(), copie.saveToString());
             } catch (IOException e) {
                 this.plugin.getLogger().log(Level.WARNING, "avis-rachat.yml non enregistré : " + e.getMessage(), e);
             }
