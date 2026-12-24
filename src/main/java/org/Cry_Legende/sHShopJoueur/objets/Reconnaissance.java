@@ -2,6 +2,7 @@ package org.Cry_Legende.sHShopJoueur.objets;
 
 import org.Cry_Legende.sHShopJoueur.coffre.Niveaux;
 
+import org.Cry_Legende.socle.noms.RechercheFloue;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -120,7 +121,7 @@ public final class Reconnaissance<T> {
     private String enEntier(String texte) {
         String[] mots = RechercheFloue.plier(texte).split(" ");
         for (int i = 0; i < mots.length; i++) {
-            mots[i] = this.abreviations.getOrDefault(RechercheFloue.singulier(mots[i]), mots[i]);
+            mots[i] = this.abreviations.getOrDefault(cle(mots[i]), mots[i]);
         }
         return String.join(" ", mots);
     }

@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.objets;
 
+import org.Cry_Legende.socle.noms.RechercheFloue;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

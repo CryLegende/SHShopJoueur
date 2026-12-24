@@ -3,6 +3,8 @@ package org.Cry_Legende.sHShopJoueur.objets;
 import org.Cry_Legende.sHShopJoueur.etiquette.NomUtile;
 import org.Cry_Legende.sHShopJoueur.etiquette.Segment;
 
+import org.Cry_Legende.socle.noms.NomsObjets;
+import org.Cry_Legende.socle.noms.RechercheFloue;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;

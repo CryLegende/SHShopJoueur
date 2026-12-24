@@ -1,5 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.objets;
 
+import org.Cry_Legende.socle.noms.NomsObjets;
+import org.Cry_Legende.socle.noms.RechercheFloue;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 

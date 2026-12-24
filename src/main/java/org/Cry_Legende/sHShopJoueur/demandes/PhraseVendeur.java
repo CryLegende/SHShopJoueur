@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.demandes;
 
-import org.Cry_Legende.sHShopJoueur.objets.RechercheFloue;
+import org.Cry_Legende.socle.noms.RechercheFloue;
 
 import java.util.ArrayList;
 import java.util.Arrays;

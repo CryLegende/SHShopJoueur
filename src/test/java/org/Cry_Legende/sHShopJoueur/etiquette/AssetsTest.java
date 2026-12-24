@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.etiquette;
 
 import org.Cry_Legende.sHShopJoueur.objets.Icones;
-import org.Cry_Legende.sHShopJoueur.objets.NomsObjets;
+import org.Cry_Legende.socle.noms.NomsObjets;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStreamReader;

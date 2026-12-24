@@ -5,7 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.Cry_Legende.sHShopJoueur.coffre.Niveaux;
 import org.Cry_Legende.sHShopJoueur.objets.FaitsObjet;
-import org.Cry_Legende.sHShopJoueur.objets.NomsObjets;
+import org.Cry_Legende.socle.noms.NomsObjets;
 
 import java.util.ArrayList;
 import java.util.List;

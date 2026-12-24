@@ -29,8 +29,10 @@ import org.Cry_Legende.sHShopJoueur.donnees.Noms;
 import org.Cry_Legende.sHShopJoueur.echanges.Economie;
 import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
 import org.Cry_Legende.sHShopJoueur.stock.Stocks;
+import org.Cry_Legende.sHShopJoueur.objets.FichiersDuClient;
 import org.Cry_Legende.sHShopJoueur.objets.LecteurObjet;
 import org.Cry_Legende.sHShopJoueur.objets.MoteurIdentite;
+import org.Cry_Legende.socle.noms.FichiersDuJeu;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -81,11 +83,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private org.Cry_Legende.sHShopJoueur.annuaire.Teleportation teleportation;
     private org.Cry_Legende.sHShopJoueur.annuaire.Stand stand;
     private org.Cry_Legende.sHShopJoueur.donnees.DepotStats depotStats;
-    private volatile org.Cry_Legende.sHShopJoueur.objets.NomsObjets nomsFrancais;
+    private volatile org.Cry_Legende.socle.noms.NomsObjets nomsFrancais;
     private volatile org.Cry_Legende.sHShopJoueur.etiquette.Largeurs largeurs;
     private volatile org.Cry_Legende.sHShopJoueur.objets.Icones icones;
-    private volatile org.Cry_Legende.sHShopJoueur.objets.NomsObjets nomsAnglais;
-    private volatile org.Cry_Legende.sHShopJoueur.objets.RechercheFloue rechercheFloue;
+    private volatile org.Cry_Legende.socle.noms.NomsObjets nomsAnglais;
+    private volatile org.Cry_Legende.socle.noms.RechercheFloue rechercheFloue;
     private volatile org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes textesEtiquettes;
     private org.Cry_Legende.sHShopJoueur.etiquette.Etiquettes etiquettes;
     private org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs entonnoirs;
@@ -301,16 +303,16 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.depotStats;
     }
 
-    public org.Cry_Legende.sHShopJoueur.objets.NomsObjets nomsFrancais() {
+    public org.Cry_Legende.socle.noms.NomsObjets nomsFrancais() {
         return this.nomsFrancais;
     }
 
-    public org.Cry_Legende.sHShopJoueur.objets.NomsObjets nomsAnglais() {
+    public org.Cry_Legende.socle.noms.NomsObjets nomsAnglais() {
         return this.nomsAnglais;
     }
 
     /** Recherche d'objets par leur nom (recherche.yml). */
-    public org.Cry_Legende.sHShopJoueur.objets.RechercheFloue rechercheFloue() {
+    public org.Cry_Legende.socle.noms.RechercheFloue rechercheFloue() {
         return this.rechercheFloue;
     }
 
@@ -483,7 +485,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 .getRegistry(io.papermc.paper.registry.RegistryKey.ENCHANTMENT).stream().filter(e -> e.getMaxLevel() == 1)
                 .map(e -> e.getKey().getKey()).collect(java.util.stream.Collectors.toSet()));
         try {
-            org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.preparer(this);
+            FichiersDuJeu.preparer(this, FichiersDuClient.FICHIERS);
         } catch (java.io.IOException e) {
             getLogger().warning("Fichiers du jeu (assets/) non préparés : " + e.getMessage());
         }
@@ -736,15 +738,15 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
      * fichiers de la nouvelle version, puis relus ; les étiquettes et la recherche les prennent aussitôt.
      */
     private void mettreAJourFichiersDuJeu() {
-        if (!org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.aRefaire(this)) {
+        if (!FichiersDuJeu.aRefaire(this)) {
             return;
         }
-        String version = org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.versionDuServeur();
+        String version = FichiersDuJeu.versionDuServeur();
         getLogger().info("Fichiers du jeu : passage à la version " + version + ", noms, police et icônes refaits en arrière-plan.");
         getServer().getScheduler().runTaskAsynchronously(this, () -> {
             long debut = System.nanoTime();
             try {
-                org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.refaire(this);
+                FichiersDuClient.refaire(this);
             } catch (Exception e) {
                 if (e instanceof InterruptedException) {
                     Thread.currentThread().interrupt();
@@ -766,7 +768,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     }
 
     /** Ce que le plugin tire des fichiers du jeu (assets/), corrections du staff comprises. */
-    private record FichiersJeu(org.Cry_Legende.sHShopJoueur.objets.NomsObjets francais, org.Cry_Legende.sHShopJoueur.objets.NomsObjets anglais,
+    private record FichiersJeu(org.Cry_Legende.socle.noms.NomsObjets francais, org.Cry_Legende.socle.noms.NomsObjets anglais,
                                org.Cry_Legende.sHShopJoueur.etiquette.Largeurs largeurs, org.Cry_Legende.sHShopJoueur.objets.Icones icones) {
     }
 
@@ -774,8 +776,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         YamlConfiguration corrections = lire("corrections.yml", '|', f -> f, "noms", "noms-anglais", "icones");
         try (InputStreamReader noms = lecteurAsset("assets/noms.yml"); InputStreamReader nomsAnglais = lecteurAsset("assets/noms-anglais.yml");
              InputStreamReader largeursFichier = lecteurAsset("assets/largeurs.yml"); InputStreamReader iconesFichier = lecteurAsset("assets/icones.yml")) {
-            return new FichiersJeu(org.Cry_Legende.sHShopJoueur.objets.NomsObjets.charger(noms, corrections.getConfigurationSection("noms")),
-                    org.Cry_Legende.sHShopJoueur.objets.NomsObjets.charger(nomsAnglais, corrections.getConfigurationSection("noms-anglais")),
+            return new FichiersJeu(org.Cry_Legende.socle.noms.NomsObjets.charger(noms, corrections.getConfigurationSection("noms")),
+                    org.Cry_Legende.socle.noms.NomsObjets.charger(nomsAnglais, corrections.getConfigurationSection("noms-anglais")),
                     org.Cry_Legende.sHShopJoueur.etiquette.Largeurs.charger(largeursFichier),
                     org.Cry_Legende.sHShopJoueur.objets.Icones.charger(iconesFichier, corrections.getConfigurationSection("icones")));
         } catch (Exception e) {
@@ -873,7 +875,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }
     }
 
-    /** Fichier du dossier du plugin (assets/ : fichiers du jeu tenus à jour par FichiersDuJeu). */
+    /** Fichier du dossier du plugin (assets/ : fichiers du jeu tenus à jour par FichiersDuClient). */
     private InputStreamReader lecteurAsset(String nom) throws java.io.IOException {
         return new InputStreamReader(Files.newInputStream(new File(getDataFolder(), nom).toPath()), StandardCharsets.UTF_8);
     }
@@ -914,7 +916,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
 
     /** Nombre de fichiers relus par /shsj reload, ceux de assets/ compris. */
     public static int fichiersRelus() {
-        return FICHIERS.size() + org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.FICHIERS.size();
+        return FICHIERS.size() + FichiersDuClient.FICHIERS.size();
     }
 
     /** Ce que le plugin tire d'un fichier ; une exception dit la clé à corriger. */
@@ -991,8 +993,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                     org.bukkit.Material materiau = org.bukkit.Material.matchMaterial(nom);
                     return materiau != null && materiau.isBlock();
                 }, getLogger()), "categories");
-        org.Cry_Legende.sHShopJoueur.objets.RechercheFloue nouvelleRecherche = lire("recherche.yml",
-                org.Cry_Legende.sHShopJoueur.objets.RechercheFloue::lire, "synonymes");
+        org.Cry_Legende.socle.noms.RechercheFloue nouvelleRecherche = lire("recherche.yml",
+                org.Cry_Legende.socle.noms.RechercheFloue::lire, "synonymes");
         org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend nouveauQuiVend = lire("qui-vend.yml",
                 org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend::lire, "abreviations", "objets-courants");
         MoteurIdentite moteur = lire("objets.yml", '|', MoteurIdentite::lire, "familles");

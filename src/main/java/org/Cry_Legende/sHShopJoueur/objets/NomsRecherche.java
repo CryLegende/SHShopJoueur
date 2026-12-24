@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.Cry_Legende.sHShopJoueur.etiquette.NomUtile;
 
+import org.Cry_Legende.socle.noms.NomsObjets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;

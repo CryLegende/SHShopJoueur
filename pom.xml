@@ -50,6 +50,11 @@
             <groupId>org.Cry_Legende</groupId>
             <artifactId>socle</artifactId>
         </dependency>
+        <!-- Noms du jeu et recherche tolérante aux fautes, communs à plusieurs plugins -->
+        <dependency>
+            <groupId>org.Cry_Legende</groupId>
+            <artifactId>socle-noms</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>

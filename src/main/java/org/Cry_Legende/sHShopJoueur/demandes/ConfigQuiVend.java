@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.demandes;
 
-import org.Cry_Legende.sHShopJoueur.objets.RechercheFloue;
+import org.Cry_Legende.socle.noms.RechercheFloue;
 import org.Cry_Legende.sHShopJoueur.objets.Reconnaissance;
 import org.bukkit.configuration.ConfigurationSection;
 

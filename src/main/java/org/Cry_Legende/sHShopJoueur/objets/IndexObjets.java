@@ -7,6 +7,8 @@ import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend;
 import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
 import org.Cry_Legende.sHShopJoueur.etiquette.NomUtile;
+import org.Cry_Legende.socle.noms.NomsObjets;
+import org.Cry_Legende.socle.noms.RechercheFloue;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;

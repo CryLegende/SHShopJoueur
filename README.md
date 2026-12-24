@@ -203,9 +203,8 @@ plugins/SHShopJoueur/
 └── assets/              fichiers du jeu, tenus à jour par le plugin
     ├── <a href="src/main/resources/assets/icones.yml">icones.yml</a>
     ├── <a href="src/main/resources/assets/largeurs.yml">largeurs.yml</a>
-    ├── <a href="src/main/resources/assets/noms.yml">noms.yml</a>
-    ├── <a href="src/main/resources/assets/noms-anglais.yml">noms-anglais.yml</a>
-    └── <a href="src/main/resources/assets/version">version</a>
+    ├── noms.yml, noms-anglais.yml       noms des objets, livrés par SHSocle
+    └── version                          version du jeu d'où viennent ces fichiers
 </pre>
 
 `config.yml`, `messages.yml`, `objets.yml`, `categories.yml`, `recherche.yml`, `qui-vend.yml`, `corrections.yml`, `menus/*.yml` et `assets/*.yml` se relisent avec `/shsj reload`, sauf `serveur` et la section `base-de-donnees` de `config.yml` qui demandent un redémarrage. Au démarrage comme au rechargement, les options nouvelles d'une version sont ajoutées à leur place dans les fichiers du serveur (rien d'autre n'y change), et la console dit les options inconnues, mal écrites ou écrites deux fois. Un fichier faux laisse la configuration en place au rechargement ; au démarrage, le fichier livré le remplace en attendant, sauf `config.yml`. Un objet que le jeu ne connaît plus dans un menu est remplacé par l'objet livré, avec une ligne en console.
