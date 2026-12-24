@@ -3,7 +3,6 @@ package org.Cry_Legende.sHShopJoueur.coffre;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
-import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
 import org.Cry_Legende.sHShopJoueur.stock.Stock;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -61,44 +60,29 @@ public final class Fermeture {
         this.plugin.vueStock().fermerPour(shop);
         // le stock et sa copie mise de côté n'existent jamais en même temps : rien à prendre pendant la fermeture
         List<ItemStack> copieStock = stock.vider();
-        List<ItemStack> rendu = new ArrayList<>();
-        int objetsDuStock = 0;
-        for (ItemStack objet : copieStock) {
-            rendu.add(objet.clone());
-            objetsDuStock += objet.getAmount();
-        }
         // ce qu'un autre plugin a laissé dans le coffre du monde revient aussi
         List<ItemStack> duMonde = viderCoffreDuMonde(shop, false);
-        rendu.addAll(duMonde);
-        ItemStack modele = ServiceEchanges.modele(shop);
+        int niveau = shop.niveau();
         String nomObjet = this.plugin.nomObjet(shop);
-        ReglagesSauves reglages;
-        int niveau;
-        synchronized (shop) {
-            reglages = new ReglagesSauves(shop.objet(), shop.lot(), shop.prixVente(), shop.prixRachat());
-            niveau = shop.niveau();
+        byte[] octets;
+        UUID proprietaire;
+        try {
+            List<ItemStack> rendu = new ArrayList<>(copieStock);
+            rendu.addAll(duMonde);
+            rendu.add(coffreRendu(shop, niveau, garderReglages ? nomObjet : null));
+            octets = ItemStack.serializeItemsAsBytes(rendu.toArray(ItemStack[]::new));
+            proprietaire = this.plugin.acces().destinataire(qui, shop);
+        } catch (RuntimeException e) {
+            // un objet illisible : rien n'est parti en base, tout revient et le shop reste ouvert
+            this.plugin.getLogger().log(java.util.logging.Level.SEVERE, "Shop " + shop.id() + " non fermé, objet illisible", e);
+            rouvrir(shop, stock, copieStock, duMonde, qui);
+            return;
         }
-        // le coffre rendu porte l'île d'où il vient et ce qu'elle portait de shops (le shop compris) : le reposer sur cette île
-        // est un déplacement tant qu'elle en porte moins (limite de shops par île)
-        UUID ile = this.plugin.limiteShops().ileDe(shop);
-        int compteAvant = ile == null ? 0 : this.plugin.limiteShops().compter(ile);
-        rendu.add(garderReglages ? CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, reglages, nomObjet, ile, compteAvant)
-                : CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, null, null, ile, compteAvant));
-        byte[] octets = ItemStack.serializeItemsAsBytes(rendu.toArray(ItemStack[]::new));
-        UUID proprietaire = this.plugin.acces().destinataire(qui, shop);
-        int compte = objetsDuStock;
+        int compte = copieStock.stream().mapToInt(ItemStack::getAmount).sum();
         this.plugin.ecrivain().fermer(shop.id(), proprietaire, octets, raison, retour ->
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                     if (retour < 0) {
-                        // la base a refusé : le stock et le coffre du monde reviennent tels quels, à enregistrer de nouveau
-                        stock.remettre(copieStock);
-                        remettreDansLeMonde(shop, duMonde);
-                        shop.aEnregistrer();
-                        this.plugin.stocks().marquer(shop);
-                        shop.annulerFermeture();
-                        if (qui != null && qui.isOnline()) {
-                            this.plugin.messages().envoyer(qui, "erreur.base");
-                        }
+                        rouvrir(shop, stock, copieStock, duMonde, qui);
                         return;
                     }
                     this.plugin.etiquettes().retirer(shop);
@@ -117,6 +101,35 @@ public final class Fermeture {
                         this.plugin.restitution().rendre(present, true);
                     }
                 }));
+    }
+
+    /**
+     * Le Coffre boutique rendu, à son niveau. « nomObjet » : celui du shop dont il garde les réglages, null pour un coffre
+     * vierge. Il porte l'île d'où il vient et ce qu'elle portait de shops (celui-ci compris) : le reposer sur cette île est un
+     * déplacement tant qu'elle en porte moins (limite de shops par île).
+     */
+    private ItemStack coffreRendu(Shop shop, int niveau, String nomObjet) {
+        ReglagesSauves reglages = null;
+        if (nomObjet != null) {
+            synchronized (shop) {
+                reglages = new ReglagesSauves(shop.objet(), shop.lot(), shop.prixVente(), shop.prixRachat());
+            }
+        }
+        UUID ile = this.plugin.limiteShops().ileDe(shop);
+        return CoffreBoutique.creer(this.plugin.messages(), this.plugin.settings(), niveau, reglages, nomObjet, ile,
+                ile == null ? 0 : this.plugin.limiteShops().compter(ile));
+    }
+
+    /** Fermeture refusée : le stock et le coffre du monde reviennent tels quels, à enregistrer de nouveau. */
+    private void rouvrir(Shop shop, Stock stock, List<ItemStack> copieStock, List<ItemStack> duMonde, Player qui) {
+        stock.remettre(copieStock);
+        remettreDansLeMonde(shop, duMonde);
+        shop.aEnregistrer();
+        this.plugin.stocks().marquer(shop);
+        shop.annulerFermeture();
+        if (qui != null && qui.isOnline()) {
+            this.plugin.messages().envoyer(qui, "erreur.base");
+        }
     }
 
     /**

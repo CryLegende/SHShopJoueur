@@ -54,6 +54,11 @@ public final class EcritureEnAttente {
         this.stocks.remove(shopId);
     }
 
+    /** Le stock du shop vient d'être vidé autrement (rendu à son propriétaire) : sa copie d'avant ne doit plus être écrite. */
+    public synchronized void oublierStock(long shopId) {
+        this.stocks.remove(shopId);
+    }
+
     public synchronized int enAttente() {
         return this.shops.size() + this.stocks.size();
     }

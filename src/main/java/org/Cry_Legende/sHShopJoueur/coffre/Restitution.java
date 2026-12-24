@@ -18,13 +18,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Level;
 
 /**
  * Rend aux joueurs ce qui les attend (stock d'un shop fermé, Coffre boutique ramassé) : à la connexion, juste après une
  * fermeture, puis chaque minute tant qu'il reste quelque chose. Ce qui rentre dans l'inventaire est calculé d'abord,
  * la base est mise à jour ensuite, et seuls les objets retirés de la base sont donnés : un refus de la base ne donne
- * rien (réessayé plus tard), jamais deux fois. Ce qui ne rentre finalement pas retourne en base. Ce que la reprise ChestShop
+ * rien (réessayé plus tard), jamais deux fois. Ce qui ne rentre finalement pas retourne en base, et de même ce que l'arrêt du
+ * serveur laisse en route entre la base et l'inventaire. Ce que la reprise ChestShop
  * a mis de côté n'est rendu qu'au clic sur « Objets à récupérer » (Mes shops) : compté, et rappelé une fois par connexion.
  */
 public final class Restitution implements Listener {
@@ -34,6 +36,16 @@ public final class Restitution implements Listener {
 
     /** Un retour : ce qu'on donne maintenant et ce qui reste en base. */
     private record Plan(long id, List<ItemStack> donnes, List<ItemStack> reste) {
+    }
+
+    /** Des objets retirés de la base et pas encore dans l'inventaire de leur joueur. */
+    private static final class EnRoute {
+        final UUID joueur;
+        final List<Plan> plans = new CopyOnWriteArrayList<>();
+
+        EnRoute(UUID joueur) {
+            this.joueur = joueur;
+        }
     }
 
     /** Les retours d'un passage : ceux qu'on donne maintenant, ceux qui attendent le clic du joueur. */
@@ -50,6 +62,7 @@ public final class Restitution implements Listener {
 
     private final SHShopJoueur plugin;
     private final DepotRetours depot;
+    private final Set<EnRoute> enRoute = ConcurrentHashMap.newKeySet();
     private final Set<UUID> enCours = ConcurrentHashMap.newKeySet();
     private final Set<UUID> enAttente = ConcurrentHashMap.newKeySet();
     /** Joueurs à qui le rappel de « Objets à récupérer » a été fait pendant cette connexion. */
@@ -205,32 +218,63 @@ public final class Restitution implements Listener {
 
     /** En arrière-plan : la base d'abord ; puis, sur le fil du serveur, les objets retirés de la base. */
     private void ecrireEtDonner(Player joueur, List<Plan> plans, int restants, int misDeCote, boolean annoncer, boolean demande) {
-        UUID id = joueur.getUniqueId();
-        List<Plan> ecrits = new ArrayList<>();
+        EnRoute don = new EnRoute(joueur.getUniqueId());
+        this.enRoute.add(don);
         for (Plan plan : plans) {
             byte[] reste = plan.reste().isEmpty() ? null : ItemStack.serializeItemsAsBytes(plan.reste().toArray(ItemStack[]::new));
             Ecriture ecriture = reste == null ? () -> this.depot.supprimer(plan.id()) : () -> this.depot.remplacer(plan.id(), reste);
             try {
                 ecriture.faire();
-                ecrits.add(plan);
+                don.plans.add(plan);
             } catch (Exception e) {
                 this.plugin.getLogger().log(Level.WARNING, "Retour " + plan.id() + " non mis à jour, rien donné (réessayé) : " + e.getMessage());
             }
         }
-        boolean toutEcrit = ecrits.size() == plans.size();
+        if (!this.plugin.isEnabled()) {
+            // le serveur s'arrête : « arreter » remet ces objets en base
+            return;
+        }
+        boolean toutEcrit = don.plans.size() == plans.size();
         this.plugin.getServer().getScheduler().runTask(this.plugin,
-                () -> donner(joueur, ecrits, restants, misDeCote, annoncer, demande, toutEcrit));
+                () -> donner(joueur, don, restants, misDeCote, annoncer, demande, toutEcrit));
     }
 
-    private void donner(Player joueur, List<Plan> ecrits, int restants, int misDeCote, boolean annoncer, boolean demande,
-                        boolean toutEcrit) {
+    /**
+     * Arrêt du serveur, une fois les tâches de fond finies et avant que la base se ferme : ce qui a quitté la base sans
+     * arriver dans l'inventaire de son joueur y retourne, et lui sera rendu à sa prochaine connexion.
+     */
+    public void arreter() {
+        for (EnRoute don : List.copyOf(this.enRoute)) {
+            if (!this.enRoute.remove(don)) {
+                continue;
+            }
+            List<ItemStack> objets = new ArrayList<>();
+            don.plans.forEach(plan -> objets.addAll(plan.donnes()));
+            if (objets.isEmpty()) {
+                continue;
+            }
+            try {
+                this.depot.ajouter(don.joueur, ItemStack.serializeItemsAsBytes(objets.toArray(ItemStack[]::new)), "reste");
+            } catch (Exception e) {
+                StringBuilder liste = new StringBuilder();
+                objets.forEach(objet -> liste.append(liste.isEmpty() ? "" : ", ").append(objet.getAmount()).append(' ').append(objet.getType()));
+                this.plugin.getLogger().severe("Objets de " + don.joueur + " non remis en base à l'arrêt, à rendre à la main : " + liste
+                        + " (" + e.getMessage() + ")");
+            }
+        }
+    }
+
+    private void donner(Player joueur, EnRoute don, int restants, int misDeCote, boolean annoncer, boolean demande, boolean toutEcrit) {
+        if (!this.enRoute.remove(don)) {
+            return;
+        }
         UUID id = joueur.getUniqueId();
         int rendus = 0;
         int coffres = 0;
         List<ItemStack> pasRentres = new ArrayList<>();
         // isOnline() ne compare que l'identifiant : après une reconnexion, il répond vrai pour l'ancien objet, dont l'inventaire n'est plus à personne
         boolean present = this.plugin.getServer().getPlayer(id) == joueur;
-        for (Plan plan : ecrits) {
+        for (Plan plan : don.plans) {
             for (ItemStack objet : plan.donnes()) {
                 if (!present) {
                     pasRentres.add(objet);

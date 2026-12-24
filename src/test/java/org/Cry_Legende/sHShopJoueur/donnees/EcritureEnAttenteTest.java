@@ -126,6 +126,20 @@ class EcritureEnAttenteTest {
         assertEquals(5, this.base.lots.get(1L));
     }
 
+    /** Base coupée puis revenue : la réserve rendue quand un shop change d'objet ne revient pas en double. */
+    @Test
+    void uneReserveRendueNestPlusEcrite() {
+        this.base.injoignable = true;
+        this.attente.ajouter(List.of(shop(1, 1)), List.of(stock(1, 64), stock(2, 7)));
+        this.attente.ecrire(this.base, this.avertissements::add);
+        this.attente.oublierStock(1);
+        this.base.injoignable = false;
+        assertEquals(0, this.attente.ecrire(this.base, this.avertissements::add));
+        assertFalse(this.base.stocks.containsKey(1L));
+        assertArrayEquals(new byte[]{7}, this.base.stocks.get(2L));
+        assertEquals(1, this.base.lots.get(1L));
+    }
+
     @Test
     void unShopSupprimeNestPlusEcrit() {
         this.attente.ajouter(List.of(shop(1, 1)), List.of(stock(1, 1)));

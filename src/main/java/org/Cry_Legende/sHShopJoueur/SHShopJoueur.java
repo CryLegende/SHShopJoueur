@@ -240,9 +240,16 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.alertesObjets;
     }
 
-    /** Nom de l'objet d'un shop dans les messages : le même nom français que son étiquette et la liste des shops. */
+    /**
+     * Nom de l'objet d'un shop dans les messages : le même nom français que son étiquette et la liste des shops ; son identité
+     * si l'objet ne se lit plus (retiré du jeu), pour que le shop puisse au moins se fermer.
+     */
     public String nomObjet(Shop shop) {
-        return nomObjet(shop.identite(), ServiceEchanges.modele(shop));
+        try {
+            return nomObjet(shop.identite(), ServiceEchanges.modele(shop));
+        } catch (RuntimeException e) {
+            return shop.identite();
+        }
     }
 
     /** Nom d'un objet dans les messages : le même nom français que les étiquettes et la liste des shops. */
@@ -892,6 +899,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 this.arrierePlan.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+            }
+        });
+        arreter("objets en route vers leur joueur", () -> {
+            if (this.restitution != null) {
+                this.restitution.arreter();
             }
         });
         arreter("base de données", () -> {

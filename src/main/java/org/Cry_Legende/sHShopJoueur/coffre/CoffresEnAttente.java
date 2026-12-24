@@ -91,14 +91,18 @@ public final class CoffresEnAttente implements Listener {
         });
     }
 
-    /** Le bloc est toujours un Coffre boutique pas réglé ; sinon l'attente est oubliée. Sur le fil du serveur, chunk chargé. */
+    /**
+     * Le bloc est toujours un Coffre boutique pas réglé ; sinon l'attente est oubliée. Un shop enregistré juste avant un arrêt
+     * peut exister sans que son bloc porte encore son numéro. Sur le fil du serveur, chunk chargé.
+     */
     public boolean toujoursLa(Attente attente) {
         World monde = this.plugin.getServer().getWorld(attente.bloc().monde());
         if (monde == null) {
             return false;
         }
         Block bloc = monde.getBlockAt(attente.bloc().x(), attente.bloc().y(), attente.bloc().z());
-        boolean la = bloc.getType() == Material.CHEST && CoffreBoutique.niveauDuBloc(bloc) > 0 && CoffreBoutique.shopDuBloc(bloc) < 0;
+        boolean la = bloc.getType() == Material.CHEST && CoffreBoutique.niveauDuBloc(bloc) > 0 && CoffreBoutique.shopDuBloc(bloc) < 0
+                && this.plugin.registre().parBloc(attente.bloc()).isEmpty();
         if (!la) {
             oublier(attente.bloc());
         }

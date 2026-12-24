@@ -221,6 +221,7 @@ public final class Creation {
             this.plugin.messages().envoyer(qui, "succes.objet-change", Map.of("objet", nom));
             return;
         }
+        UUID proprietaire = this.plugin.acces().destinataire(qui, shop);
         if (!shop.commencerFermeture()) {
             this.dialogue.fermer(qui);
             this.plugin.messages().envoyer(qui, "erreur.coffre-disparu");
@@ -243,13 +244,24 @@ public final class Creation {
             ancienneLimite = shop.limiteRachat();
         }
         List<ItemStack> copieStock = stock.vider();
-        byte[] rendu = copieStock.isEmpty() ? null : ItemStack.serializeItemsAsBytes(copieStock.toArray(ItemStack[]::new));
+        byte[] rendu;
+        try {
+            rendu = copieStock.isEmpty() ? null : ItemStack.serializeItemsAsBytes(copieStock.toArray(ItemStack[]::new));
+        } catch (RuntimeException e) {
+            // un objet de la réserve ne s'écrit pas : rien n'a changé, elle revient et le shop reste comme il est
+            this.plugin.getLogger().log(Level.SEVERE, "Objet du shop " + shop.id() + " non changé, réserve illisible", e);
+            stock.remettre(copieStock);
+            this.plugin.stocks().marquer(shop);
+            shop.annulerFermeture();
+            this.dialogue.fermer(qui);
+            this.plugin.messages().envoyer(qui, "erreur.base");
+            return;
+        }
         int objetsRendus = copieStock.stream().mapToInt(ItemStack::getAmount).sum();
         shop.objet(objet);
         this.plugin.registre().changerIdentite(shop, identite);
         shop.prix(r.lot(), r.prixVente(), r.prixRachat());
         shop.limiteRachat(-1);
-        UUID proprietaire = this.plugin.acces().destinataire(qui, shop);
         this.plugin.ecrivain().changerObjet(shop.id(), proprietaire, rendu, "changement-objet", objet, identite, r.lot(),
                 r.prixVente(), r.prixRachat(), retour -> this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                     if (retour < 0) {

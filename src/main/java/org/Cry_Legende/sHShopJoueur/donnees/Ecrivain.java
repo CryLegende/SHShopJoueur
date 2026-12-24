@@ -105,11 +105,14 @@ public final class Ecrivain {
 
     /**
      * Change l'objet d'un shop en base (voir DepotShops.changerObjet), sur le fil d'écriture, après les écritures déjà
-     * commencées ou en file : une copie du shop prise avant le changement passe avant lui. « apres » reçoit le numéro
-     * du retour (0 sans stock), ou -1 si la base a refusé.
+     * commencées ou en file : une copie du shop prise avant le changement passe avant lui. L'ancienne réserve part avec
+     * « rendu » : sa copie qui attendait encore la base est oubliée, elle la ferait revenir en double. « apres » reçoit le
+     * numéro du retour (0 sans stock), ou -1 si la base a refusé.
      */
     public void changerObjet(long shopId, java.util.UUID proprietaire, byte[] rendu, String raison, byte[] objet, String identite,
                              int lot, long prixVente, long prixRachat, java.util.function.LongConsumer apres) {
+        this.stocksSales.remove(shopId);
+        this.attente.oublierStock(shopId);
         this.fil.execute(() -> {
             long retour;
             try {
