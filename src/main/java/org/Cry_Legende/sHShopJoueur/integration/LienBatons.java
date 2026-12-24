@@ -72,15 +72,11 @@ public final class LienBatons implements ConteneurVente, BatonsDeVente {
             return List.of();
         }
         Stock stock = this.plugin.stocks().stock(shop);
+        // tout est choisi avant que rien ne sorte : une erreur du tarif ne perd pas ce qui serait déjà sorti
+        List<Reserve.Ligne<ItemStack>> aVendre = stock.lignes().stream()
+                .filter(ligne -> ligne.quantite() > 0 && vendable.test(ligne.exemplaire().asOne())).toList();
         List<ItemStack> out = new ArrayList<>();
-        for (Reserve.Ligne<ItemStack> ligne : stock.lignes()) {
-            if (ligne.quantite() <= 0) {
-                continue;
-            }
-            ItemStack exemplaire = ligne.exemplaire().asOne();
-            if (!vendable.test(exemplaire)) {
-                continue;
-            }
+        for (Reserve.Ligne<ItemStack> ligne : aVendre) {
             if (retirer) {
                 // ce qui est vraiment sorti : la réserve a pu changer depuis sa lecture
                 try {
@@ -89,6 +85,7 @@ public final class LienBatons implements ConteneurVente, BatonsDeVente {
                     this.plugin.getLogger().warning("Bâton de vente : une variante du shop " + shop.id() + " n'a pas pu sortir (" + e + ").");
                 }
             } else {
+                ItemStack exemplaire = ligne.exemplaire().asOne();
                 int max = Math.max(1, exemplaire.getMaxStackSize());
                 for (int reste = ligne.quantite(); reste > 0; reste -= max) {
                     out.add(exemplaire.asQuantity(Math.min(max, reste)));

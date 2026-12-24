@@ -211,6 +211,10 @@ public final class DialogueCreation implements Listener {
             this.aveuglement.show(joueur, construire(suivante, null));
             return;
         }
+        // une fenêtre se valide une fois : un double clic pendant l'enregistrement ne recommence rien
+        if (!this.attentes.remove(joueur.getUniqueId(), attente)) {
+            return;
+        }
         SaisieCreation.Resultat resultat = attente.validation().valider(joueur, v.mode(), lot, vente, rachat);
         if (!resultat.ok()) {
             Attente suivante = attente.avec(saisies, false);
