@@ -155,6 +155,7 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 | `%shshopjoueur_ile_shops%` | Shops posés sur l'île du joueur (chef ou membre), Coffres boutique pas encore réglés compris ; 0 sans île. |
 | `%shshopjoueur_absence_ventes%` | Ce que les shops ont vendu pendant l'absence du joueur, une ligne en couleurs (`textes.absence` de messages.yml) ; vide s'il n'y a rien, s'il a éteint son résumé ou s'il n'est pas là. Connu dès la connexion, gardé jusqu'au départ. |
 | `%shshopjoueur_absence_rachats%` | La même chose pour ce que les shops ont racheté. |
+| `%shshopjoueur_direct%` | Messages de vente en direct du joueur, que `/cstoggle` bascule : `on` ou `off`. |
 
 ## Dépendances
 
