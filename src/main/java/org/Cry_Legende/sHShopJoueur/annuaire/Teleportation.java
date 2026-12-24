@@ -5,6 +5,8 @@ import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.menus.MenuBoutique;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -13,7 +15,7 @@ import org.bukkit.entity.Player;
 import java.util.List;
 
 /**
- * Envoyer un joueur devant un shop (« Shops joueurs », « Achat et vente rapides ») : un endroit sûr devant la face
+ * Envoyer un joueur devant un shop (« Shops joueurs », « Y aller » dans le chat) : un endroit sûr devant la face
  * (pieds et tête libres, sol solide, deux blocs puis un bloc devant, à hauteur du coffre ou du sol en dessous), sinon
  * sur un côté ; jamais un endroit inventé. Une île fermée aux visiteurs ou qui a banni le joueur refuse. À l'arrivée,
  * le menu du shop s'ouvre.
@@ -71,20 +73,25 @@ public final class Teleportation {
         return null;
     }
 
-    /** Bloc où les pieds ou la tête ne doivent pas arriver (il blesse, bloque ou emmène ailleurs). */
-    public static boolean dangereux(org.bukkit.Material m) {
-        return switch (m) {
-            case FIRE, SOUL_FIRE, COBWEB, SWEET_BERRY_BUSH, POWDER_SNOW, NETHER_PORTAL, END_PORTAL, END_GATEWAY, WITHER_ROSE,
-                 CAMPFIRE, SOUL_CAMPFIRE, POINTED_DRIPSTONE, LAVA, CACTUS -> true;
-            default -> false;
-        };
-    }
+    /**
+     * Les blocs de ce monde. Ce qui blesse est la liste du jeu lui-même (feu, magma, cactus, stalagmites…) : un bloc dangereux
+     * ajouté par une mise à jour y est déjà.
+     */
+    private static Monde blocsDe(World monde) {
+        return new Monde() {
+            @Override
+            public boolean passable(int x, int y, int z) {
+                Block b = monde.getBlockAt(x, y, z);
+                Material m = b.getType();
+                return b.isPassable() && !b.isLiquid() && m != Material.COBWEB && !Tag.PORTALS.isTagged(m)
+                        && !Tag.DANGEROUS_FOR_TELEPORTATION.isTagged(m);
+            }
 
-    /** Sol où l'on ne pose pas les pieds. */
-    public static boolean solDangereux(org.bukkit.Material m) {
-        return switch (m) {
-            case MAGMA_BLOCK, CACTUS, CAMPFIRE, SOUL_CAMPFIRE, POINTED_DRIPSTONE, SWEET_BERRY_BUSH -> true;
-            default -> false;
+            @Override
+            public boolean solide(int x, int y, int z) {
+                Material m = monde.getBlockAt(x, y, z).getType();
+                return m.isSolid() && !Tag.DANGEROUS_FOR_TELEPORTATION.isTagged(m);
+            }
         };
     }
 
@@ -131,19 +138,7 @@ public final class Teleportation {
                         refuser(joueur, "erreur.ile-fermee");
                         return;
                     }
-                    Point p = devant(shop.bloc(), shop.face(), new Monde() {
-                        @Override
-                        public boolean passable(int x, int y, int z) {
-                            Block b = monde.getBlockAt(x, y, z);
-                            return b.isPassable() && !b.isLiquid() && !dangereux(b.getType());
-                        }
-
-                        @Override
-                        public boolean solide(int x, int y, int z) {
-                            org.bukkit.Material m = monde.getBlockAt(x, y, z).getType();
-                            return m.isSolid() && !solDangereux(m);
-                        }
-                    });
+                    Point p = devant(shop.bloc(), shop.face(), blocsDe(monde));
                     if (p == null) {
                         refuser(joueur, "erreur.pas-de-place-devant");
                         return;

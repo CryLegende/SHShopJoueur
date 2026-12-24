@@ -24,7 +24,8 @@ public final class NomUtile {
     /** Fin du nom d'un objet renommé à l'enclume. */
     public static final String RENOMME = " ✎";
     /** Enchantements à un seul niveau : leur nom se lit sans chiffre romain. */
-    private static final Set<String> NIVEAU_UNIQUE = Set.of("mending", "infinity", "silk_touch", "aqua_affinity", "channeling",
+    /** Enchantements à un seul niveau ; remplacés au démarrage par ceux du jeu, tel qu'il est sur ce serveur. */
+    private static volatile Set<String> niveauUnique = Set.of("mending", "infinity", "silk_touch", "aqua_affinity", "channeling",
             "flame", "multishot", "binding_curse", "vanishing_curse");
     private static final Map<String, String> ECLAIRCIES = Map.of("black", "gray", "dark_gray", "gray", "dark_blue", "blue");
 
@@ -97,9 +98,14 @@ public final class NomUtile {
         return List.copyOf(segments);
     }
 
+    /** Les identifiants (« mending ») des enchantements du jeu qui n'ont qu'un niveau. */
+    public static void niveauxUniques(Set<String> enchantements) {
+        niveauUnique = Set.copyOf(enchantements);
+    }
+
     /** Le niveau d'un enchantement après son nom (« III »), vide quand il n'en a qu'un. */
     public static String niveau(String enchantement, int niveau) {
-        return NIVEAU_UNIQUE.contains(enchantement) && niveau <= 1 ? "" : " " + Niveaux.romain(niveau);
+        return niveauUnique.contains(enchantement) && niveau <= 1 ? "" : " " + Niveaux.romain(niveau);
     }
 
     private static String potion(FaitsObjet faits, NomsObjets noms, String genre) {

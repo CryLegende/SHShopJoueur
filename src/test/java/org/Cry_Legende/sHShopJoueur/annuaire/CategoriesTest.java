@@ -30,6 +30,7 @@ class CategoriesTest {
         assertEquals("agriculture", livrees().de("exact|minecraft:oak_log|abc"));
         assertEquals("mobs", livrees().de("exact|minecraft:blaze_rod|abc"));
         assertEquals("equipement", livrees().de("exact|minecraft:netherite_sword|abc"));
+        assertEquals("equipement", livrees().de("exact|minecraft:copper_spear|abc"));
     }
 
     @Test
