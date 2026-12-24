@@ -88,6 +88,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile org.Cry_Legende.sHShopJoueur.objets.RechercheFloue rechercheFloue;
     private volatile org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes textesEtiquettes;
     private org.Cry_Legende.sHShopJoueur.etiquette.Etiquettes etiquettes;
+    private org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs entonnoirs;
     private org.Cry_Legende.sHShopJoueur.coffre.RachatsInterdits rachatsInterdits;
     private Fermeture fermeture;
     private Restitution restitution;
@@ -350,6 +351,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.etiquettes;
     }
 
+    public org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs entonnoirs() {
+        return this.entonnoirs;
+    }
+
     public Fermeture fermeture() {
         return this.fermeture;
     }
@@ -474,6 +479,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         instance = this;
         FilPrincipal.retenir();
         Socle.demarrer(this);
+        org.Cry_Legende.sHShopJoueur.etiquette.NomUtile.niveauxUniques(io.papermc.paper.registry.RegistryAccess.registryAccess()
+                .getRegistry(io.papermc.paper.registry.RegistryKey.ENCHANTMENT).stream().filter(e -> e.getMaxLevel() == 1)
+                .map(e -> e.getKey().getKey()).collect(java.util.stream.Collectors.toSet()));
         try {
             org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.preparer(this);
         } catch (java.io.IOException e) {
@@ -550,9 +558,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 getLogger(), placeholders ? org.Cry_Legende.sHShopJoueur.integration.TextePapi::resoudre : (chef, texte) -> texte));
         getServer().getPluginManager().registerEvents(new Clics(this, acces), this);
         getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.coffre.Protections(this, acces), this);
-        org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs entonnoirs = new org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs(this, acces);
-        getServer().getPluginManager().registerEvents(entonnoirs, this);
-        entonnoirs.demarrer();
+        this.entonnoirs = new org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs(this, acces);
+        getServer().getPluginManager().registerEvents(this.entonnoirs, this);
+        this.entonnoirs.demarrer();
         if (acces.superiorSkyblock()) {
             getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.ile.SuppressionIle(this), this);
         }

@@ -36,6 +36,8 @@ public final class Annuaire {
     private static final long RELECTURE_TICKS = 6000;
     /** Objets lus par tick pour préparer la recherche (≈ 0,1 ms chacun). */
     private static final int OBJETS_PREPARES_PAR_TICK = 10;
+    /** La liste du marché sert telle quelle pendant ce temps à tous ceux qui l'ouvrent ou la feuillettent. */
+    private static final int LISTE_TICKS = 20;
 
     private final SHShopJoueur plugin;
     private final DepotStats depot;
@@ -43,6 +45,8 @@ public final class Annuaire {
     private final Map<String, Component> noms = new ConcurrentHashMap<>();
     private final Map<String, org.Cry_Legende.sHShopJoueur.objets.RechercheFloue.Document> documents = new ConcurrentHashMap<>();
     private org.bukkit.scheduler.BukkitTask preparation;
+    private List<Marche.Ligne> liste = List.of();
+    private int listeLe = -1;
 
     public Annuaire(SHShopJoueur plugin, DepotStats depot) {
         this.plugin = plugin;
@@ -68,6 +72,7 @@ public final class Annuaire {
     public void oublierNoms() {
         this.noms.clear();
         this.documents.clear();
+        this.listeLe = -1;
         preparerRecherche();
     }
 
@@ -110,8 +115,21 @@ public final class Annuaire {
         return document;
     }
 
-    /** Toutes les lignes du marché, de la plus échangée à la moins échangée (voir Marche). */
+    /**
+     * Toutes les lignes du marché, de la plus échangée à la moins échangée (voir Marche), telles qu'elles étaient il y a une
+     * seconde au plus : chaque page de chaque menu la demande, et la refaire lit tous les shops et leurs îles. Sur le fil du
+     * serveur.
+     */
     public List<Marche.Ligne> lignes() {
+        int tick = this.plugin.getServer().getCurrentTick();
+        if (this.listeLe < 0 || tick - this.listeLe >= LISTE_TICKS) {
+            this.liste = java.util.Collections.unmodifiableList(marche());
+            this.listeLe = tick;
+        }
+        return this.liste;
+    }
+
+    private List<Marche.Ligne> marche() {
         List<Marche.Offre> offres = new ArrayList<>();
         for (Shop shop : this.plugin.registre().tous()) {
             if (shop.retire() || shop.enFermeture() || shop.type() != Shop.Type.JOUEUR) {

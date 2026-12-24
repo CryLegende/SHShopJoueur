@@ -31,6 +31,8 @@ public final class BaseDeDonnees implements AutoCloseable {
         hikari.setMinimumIdle(1);
         hikari.setMaximumPoolSize(3);
         hikari.setConnectionTimeout(5_000);
+        // une base qui démarre en même temps que le serveur : attendue une demi-minute, sinon les shops manqueraient toute la journée
+        hikari.setInitializationFailTimeout(30_000);
         return new BaseDeDonnees(new HikariDataSource(hikari), config.prefixe());
     }
 

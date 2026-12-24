@@ -158,6 +158,7 @@ public final class Etiquettes implements Listener {
             this.plugin.registre().parId(e.getKey()).ifPresent(shop -> envoyerAuxSpectateurs(shop, e.getValue().retrait));
         }
         this.vues.clear();
+        List.copyOf(this.vuesAttente.keySet()).forEach(this::retirerAttente);
     }
 
     /** Un shop vient d'ouvrir : son étiquette apparaît chez ceux qui voient son chunk. */
@@ -354,14 +355,11 @@ public final class Etiquettes implements Listener {
     /** Les shops de rachat dépendent de l'argent du propriétaire, qui change ailleurs : un coup d'œil toutes les 30 s. */
     private void rafraichirRachats() {
         // seulement là où un joueur peut être (chunk chargé) ; une étiquette loin de tous se refait quand on s'approche
-        for (Long id : this.vues.keySet()) {
-            this.plugin.registre().parId(id).filter(Shop::rachete).filter(this::chunkCharge).ifPresent(s -> this.aRafraichir.add(s.id()));
+        for (Long id : this.plugin.entonnoirs().charges()) {
+            if (this.vues.containsKey(id)) {
+                this.plugin.registre().parId(id).filter(Shop::rachete).ifPresent(s -> this.aRafraichir.add(id));
+            }
         }
-    }
-
-    private boolean chunkCharge(Shop shop) {
-        org.bukkit.World monde = this.plugin.getServer().getWorld(shop.bloc().monde());
-        return monde != null && monde.isChunkLoaded(shop.bloc().x() >> 4, shop.bloc().z() >> 4);
     }
 
     /**
@@ -370,33 +368,50 @@ public final class Etiquettes implements Listener {
      */
     private void viser() {
         for (Player joueur : this.plugin.getServer().getOnlinePlayers()) {
-            UUID id = joueur.getUniqueId();
-            Long avant = this.visees.get(id);
-            Long maintenant = shopVise(joueur);
-            boolean accroupi = joueur.isSneaking();
-            if (java.util.Objects.equals(avant, maintenant)
-                    && (maintenant == null || java.util.Objects.equals(this.accroupis.get(id), accroupi))) {
-                continue;
+            try {
+                viserPour(joueur);
+            } catch (RuntimeException e) {
+                // un shop dont la visée échoue ne prive pas les joueurs suivants de la leur
+                signaler("Visée d'un shop par " + joueur.getName() + " impossible", e);
             }
-            if (avant != null && !avant.equals(maintenant)) {
-                this.visees.remove(id);
-                Vue vue = this.vues.get(avant);
-                if (vue != null && vue.donnees != null) {
-                    Optional<Shop> quitte = this.plugin.registre().parId(avant);
-                    envoyer(joueur, quitte.isPresent() ? donnees(joueur, quitte.get(), vue) : vue.donnees);
-                }
+        }
+    }
+
+    private void viserPour(Player joueur) {
+        UUID id = joueur.getUniqueId();
+        Long avant = this.visees.get(id);
+        Long maintenant = shopVise(joueur);
+        boolean accroupi = joueur.isSneaking();
+        if (java.util.Objects.equals(avant, maintenant)
+                && (maintenant == null || java.util.Objects.equals(this.accroupis.get(id), accroupi))) {
+            return;
+        }
+        if (avant != null && !avant.equals(maintenant)) {
+            this.visees.remove(id);
+            Vue vue = this.vues.get(avant);
+            if (vue != null && vue.donnees != null) {
+                Optional<Shop> quitte = this.plugin.registre().parId(avant);
+                envoyer(joueur, quitte.isPresent() ? donnees(joueur, quitte.get(), vue) : vue.donnees);
             }
-            if (maintenant != null) {
-                Optional<Shop> shop = this.plugin.registre().parId(maintenant);
-                Vue vue = this.vues.get(maintenant);
-                if (shop.isPresent() && vue != null) {
-                    this.visees.put(id, maintenant);
-                    this.accroupis.put(id, accroupi);
-                    envoyer(joueur, donneesVisee(joueur, shop.get(), vue, accroupi));
-                }
-            } else {
-                this.accroupis.remove(id);
+        }
+        if (maintenant != null) {
+            Optional<Shop> shop = this.plugin.registre().parId(maintenant);
+            Vue vue = this.vues.get(maintenant);
+            if (shop.isPresent() && vue != null) {
+                this.visees.put(id, maintenant);
+                this.accroupis.put(id, accroupi);
+                envoyer(joueur, donneesVisee(joueur, shop.get(), vue, accroupi));
             }
+        } else {
+            this.accroupis.remove(id);
+        }
+    }
+
+    /** Une panne d'étiquette se répète à chaque passage : elle est dite une fois par démarrage. */
+    private void signaler(String quoi, RuntimeException e) {
+        if (!this.echecSignale) {
+            this.echecSignale = true;
+            this.plugin.getLogger().log(Level.WARNING, quoi, e);
         }
     }
 
@@ -510,10 +525,7 @@ public final class Etiquettes implements Listener {
             this.vues.put(shop.id(), vue);
             return vue;
         } catch (RuntimeException e) {
-            if (!this.echecSignale) {
-                this.echecSignale = true;
-                this.plugin.getLogger().log(Level.WARNING, "Étiquette du shop " + shop.id() + " impossible à construire", e);
-            }
+            signaler("Étiquette du shop " + shop.id() + " impossible à construire", e);
             return null;
         }
     }
@@ -747,10 +759,7 @@ public final class Etiquettes implements Listener {
         try {
             this.paquets.envoyer(joueur, paquet);
         } catch (RuntimeException e) {
-            if (!this.echecSignale) {
-                this.echecSignale = true;
-                this.plugin.getLogger().log(Level.WARNING, "Envoi d'une étiquette impossible", e);
-            }
+            signaler("Envoi d'une étiquette impossible", e);
         }
     }
 }

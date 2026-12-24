@@ -64,6 +64,11 @@ public final class PontEntonnoirs implements Listener {
         this.acces = acces;
     }
 
+    /** Numéros des shops dont le chunk est chargé (vue directe, sûre depuis tous les fils) : les seuls qu'un joueur peut voir. */
+    public java.util.Set<Long> charges() {
+        return java.util.Collections.unmodifiableSet(this.charges);
+    }
+
     public static Cible decider(Sens sens, boolean sortieBas, boolean ferme) {
         if (ferme) {
             return Cible.RIEN;

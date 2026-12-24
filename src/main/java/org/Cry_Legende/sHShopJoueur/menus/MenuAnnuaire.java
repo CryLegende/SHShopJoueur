@@ -240,8 +240,9 @@ public final class MenuAnnuaire extends Menu {
     static List<Component> lignesDuMarche(SHShopJoueur plugin, Player joueur, Marche.Ligne ligne, ItemStack modele) {
         Messages m = plugin.messages();
         List<Component> lignes = new ArrayList<>();
-        Shop vente = ligne.meilleureVente() == null ? null : plugin.registre().parId(ligne.meilleureVente()).orElse(null);
-        Shop rachat = ligne.meilleurRachat() == null ? null : plugin.registre().parId(ligne.meilleurRachat()).orElse(null);
+        // la liste a jusqu'à une seconde : un shop qui ne vend plus depuis n'a plus de prix à montrer
+        Shop vente = ligne.meilleureVente() == null ? null : plugin.registre().parId(ligne.meilleureVente()).filter(Shop::vend).orElse(null);
+        Shop rachat = ligne.meilleurRachat() == null ? null : plugin.registre().parId(ligne.meilleurRachat()).filter(Shop::rachete).orElse(null);
         if (vente != null) {
             lignes.add(m.texte("menus.annuaire.ligne-vente", Map.of("prix", Prix.ecrire(Lots.prixAchat(vente.prixVente(), vente.lot(), 1)),
                     "shops", shops(m, ligne.shopsVente()))));
