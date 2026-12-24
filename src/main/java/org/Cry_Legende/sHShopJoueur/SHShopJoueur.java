@@ -543,7 +543,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }).orElse(null));
         this.stocks.ecrivain(this.ecrivain);
         this.ecrivain.demarrer(this.settings.ecritureSecondes());
-        this.economie = Economie.depuis(getServer());
+        this.economie = Economie.depuis(getServer(), getLogger());
         AccesIle acces = new AccesIle(getServer());
         this.acces = acces;
         // un shop appartient à l'île où il est posé : son argent est celui de la banque de l'île

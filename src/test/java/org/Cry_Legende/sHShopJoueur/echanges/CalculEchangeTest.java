@@ -70,6 +70,17 @@ class CalculEchangeTest {
         assertEquals(12, CalculEchange.rachatsPossibles(terre(), 1000, 10_000));
     }
 
+    /** Un shop qui rachète très cher : l'étiquette se calcule encore, et la banque de l'île reste la limite. */
+    @Test
+    void unRachatTresCherSeCompteEncore() {
+        Shop shop = terre();
+        shop.prix(1, -1, 100_000_000_000_000L);
+        CalculEchange.Rachats rachats = CalculEchange.rachats(shop, 17_280, 250_000_000_000_000L);
+        assertEquals(2, rachats.objets());
+        assertEquals(Raison.ARGENT_PROPRIETAIRE, rachats.cause());
+        assertEquals(0, CalculEchange.rachats(shop, 17_280, 0).objets());
+    }
+
     @Test
     void achatDUnLotComplet() {
         CalculEchange.Decision d = CalculEchange.achat(terre(), 1, 1000, 1000, ILLIMITE, true);

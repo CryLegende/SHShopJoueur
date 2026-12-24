@@ -37,6 +37,14 @@ class LotsTest {
         assertEquals(1, Lots.minimumPaye(0, 64));
     }
 
+    /** Un rachat à 50 millions l'unité, multiplié par toute la place possible : hors de portée, jamais une erreur. */
+    @Test
+    void unMontantImmenseEstHorsDePortee() {
+        assertEquals(Long.MAX_VALUE, Lots.prixRachat(5_000_000_000L, 1, Integer.MAX_VALUE));
+        assertEquals(Long.MAX_VALUE, Lots.prixAchat(100_000_000_000_000L, 1, Integer.MAX_VALUE));
+        assertEquals(17_280L * 100_000_000_000_000L, Lots.prixAchat(100_000_000_000_000L, 1, 17_280));
+    }
+
     @Test
     void lotsComplets() {
         assertEquals(2, Lots.lotsComplets(130, 64));

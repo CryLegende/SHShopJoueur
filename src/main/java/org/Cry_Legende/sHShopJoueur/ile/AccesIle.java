@@ -301,8 +301,7 @@ public final class AccesIle {
             if (ile == null) {
                 return -1;
             }
-            BigDecimal solde = ile.getIslandBank().getBalance();
-            return solde.signum() <= 0 ? 0 : solde.movePointRight(2).setScale(0, java.math.RoundingMode.DOWN).longValueExact();
+            return org.Cry_Legende.sHShopJoueur.echanges.Economie.versCentimes(ile.getIslandBank().getBalance());
         }
 
         static boolean deposer(UUID numero, long centimes) {

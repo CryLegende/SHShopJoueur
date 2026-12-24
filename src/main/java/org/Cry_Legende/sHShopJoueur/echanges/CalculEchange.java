@@ -20,7 +20,9 @@ public final class CalculEchange {
         /** La réserve du shop est illisible : rien n'y passe. */
         SHOP_BLOQUE,
         /** La limite de rachat fixée par le propriétaire est atteinte. */
-        LIMITE
+        LIMITE,
+        /** Le porte-monnaie du client ne peut pas recevoir l'argent de sa vente (plafond d'argent). */
+        VERSEMENT_REFUSE
     }
 
     public record Decision(boolean ok, Raison raison, int objets, long prix) {

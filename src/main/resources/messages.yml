@@ -925,6 +925,8 @@ raisons:
   shop-bloque: "&cCe shop est bloqué, prévenez le staff"
   prix-change: "&cLe prix vient de changer, regardez-le à nouveau"
   limite: "&cVente impossible : ce shop ne rachète plus rien"
+  # Porte-monnaie déjà au plafond d'argent du serveur
+  versement-refuse: "&cVente annulée : votre porte-monnaie ne peut pas recevoir autant"
 
 # Résultat d'un échange accroupi, sous le viseur.
 sous-titres:

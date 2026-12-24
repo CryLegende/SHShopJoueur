@@ -30,7 +30,8 @@ import static org.Cry_Legende.sHShopJoueur.echanges.CalculEchange.Raison;
 /**
  * Achats et ventes. Chaque échange se fait sur le fil du serveur, sous le verrou du shop (décision et exécution avec
  * les mêmes lot et prix), dans cet ordre : l'argent de celui qui paie d'abord, puis les objets, puis l'argent de celui
- * qui est payé. La place se compte pour les objets réellement échangés (plusieurs variantes d'une même famille), ce qui
+ * qui est payé (à la vente, le client est payé avant de donner ses objets : son porte-monnaie peut refuser). La place se
+ * compte pour les objets réellement échangés (plusieurs variantes d'une même famille), ce qui
  * ne trouve quand même pas de place revient d'où il venait et le prix suit la quantité réellement passée. L'argent du
  * shop est celui de la banque de son île (voir {@link Caisse}) : un achat y est versé, un rachat y est pris. Les membres
  * et coops de l'île n'échangent pas avec ses shops.
@@ -297,9 +298,14 @@ public final class ServiceEchanges {
             if (!d.ok()) {
                 return Resultat.refus(d.raison());
             }
-            // la caisse du shop paie d'abord ; ce qui n'a pas trouvé de place lui est rendu
+            // l'argent d'abord : la caisse du shop paie, le client reçoit. Un porte-monnaie qui refuse (plafond d'argent) annule la
+            // vente avant qu'un seul objet n'ait bougé
             if (!this.caisse.payer(shop, d.prix())) {
                 return Resultat.refus(Raison.ARGENT_PROPRIETAIRE);
+            }
+            if (!this.economie.deposer(client, d.prix())) {
+                rendreALaCaisse(shop, d.prix());
+                return Resultat.refus(Raison.VERSEMENT_REFUSE);
             }
             List<ItemStack> pris = retirer(client.getInventory(), shop.identite(), d.objets());
             int ranges = 0;
@@ -311,19 +317,26 @@ public final class ServiceEchanges {
                 }
             }
             long prix = ranges == d.objets() ? d.prix() : Lots.prixRachat(shop.prixRachat(), shop.lot(), ranges);
-            if (prix < d.prix() && this.caisse.encaisser(shop, d.prix() - prix) == Encaisse.AUCUN) {
-                this.logger.severe("Reste d'un rachat non rendu au shop " + shop.id() + " (" + (d.prix() - prix)
-                        + " centimes) : à rembourser à la main.");
-            }
-            if (!this.economie.deposer(client, prix)) {
-                this.logger.severe("Argent non versé à " + client.getName() + " après une vente au shop " + shop.id()
-                        + " (" + prix + " centimes) : à rembourser à la main.");
+            if (prix < d.prix()) {
+                // des objets n'ont pas trouvé de place : leur prix repart du client vers la caisse
+                if (this.economie.retirer(client, d.prix() - prix)) {
+                    rendreALaCaisse(shop, d.prix() - prix);
+                } else {
+                    prix = d.prix();
+                }
             }
             // ce qui a été racheté compte dans la limite fixée par le propriétaire
             shop.consommerRachat(ranges);
             this.stocks.marquer(shop);
             terminer(shop, client, false, ranges, prix, modele, this.caisse.banque(shop));
             return new Resultat(Raison.OK, ranges, prix);
+        }
+    }
+
+    /** L'argent d'un rachat qui n'a pas eu lieu, ou pas en entier, revient à la caisse du shop. */
+    private void rendreALaCaisse(Shop shop, long centimes) {
+        if (this.caisse.encaisser(shop, centimes) == Encaisse.AUCUN) {
+            this.logger.severe("Argent d'un rachat non rendu au shop " + shop.id() + " (" + centimes + " centimes) : à rembourser à la main.");
         }
     }
 

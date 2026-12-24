@@ -11,6 +11,8 @@ import java.math.RoundingMode;
  */
 public final class Lots {
 
+    private static final BigDecimal HORS_DE_PORTEE = BigDecimal.valueOf(Long.MAX_VALUE);
+
     private Lots() {
     }
 
@@ -38,8 +40,9 @@ public final class Lots {
         return objets / lot;
     }
 
+    /** Un montant plus grand que tout ce qui se compte (prix énorme multiplié par la place d'une réserve) : hors de portée. */
     private static long prorata(long prixLot, int lot, int objets, RoundingMode arrondi) {
-        return BigDecimal.valueOf(prixLot).multiply(BigDecimal.valueOf(objets))
-                .divide(BigDecimal.valueOf(lot), 0, arrondi).longValueExact();
+        BigDecimal prix = BigDecimal.valueOf(prixLot).multiply(BigDecimal.valueOf(objets)).divide(BigDecimal.valueOf(lot), 0, arrondi);
+        return prix.compareTo(HORS_DE_PORTEE) >= 0 ? Long.MAX_VALUE : prix.longValueExact();
     }
 }
