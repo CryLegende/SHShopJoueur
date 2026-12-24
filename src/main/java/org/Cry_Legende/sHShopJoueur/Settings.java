@@ -209,7 +209,7 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
         if (xp < 0) {
             throw new IllegalArgumentException("coffre.prix.xp ne peut pas être négatif");
         }
-        long centimes = prix.contains("shcoins") ? centimes(prix, "shcoins") : 0;
+        long centimes = prix.contains("shcoins", true) ? centimes(prix, "shcoins") : 0;
         return new PrixCoffre(Collections.unmodifiableMap(objets), xp, centimes);
     }
 
@@ -219,7 +219,8 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
             throw new IllegalArgumentException("niveaux : section absente");
         }
         List<Niveau> niveaux = new ArrayList<>();
-        for (int numero = 1; section.isConfigurationSection(String.valueOf(numero)); numero++) {
+        for (int numero = 1; section.contains(String.valueOf(numero), true)
+                && section.isConfigurationSection(String.valueOf(numero)); numero++) {
             ConfigurationSection n = section.getConfigurationSection(String.valueOf(numero));
             int capacite = capacite(n, numero);
             if (capacite < 1 || capacite > CAPACITE_MAXIMUM) {
@@ -241,12 +242,12 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
      * dans la copie du jar.
      */
     private static int capacite(ConfigurationSection niveau, int numero) {
-        if (niveau.contains("capacite")) {
+        if (niveau.contains("capacite", true)) {
             return niveau.getInt("capacite");
         }
         String cle = "niveaux." + numero + ".capacite";
         try {
-            // lue dans le jar même : le socle ne mélange jamais un niveau du serveur avec celui qui est livré
+            // lue dans le jar même : le socle retire des valeurs par défaut le niveau livré que le serveur écrit aussi
             String livre = FichierYaml.duJar("config.yml");
             if (livre != null && FichierYaml.valeur(FichierYaml.lire("config.yml", livre), cle) instanceof Number capacite) {
                 return capacite.intValue();
@@ -258,8 +259,8 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
     }
 
     /**
-     * Une liste lue en entier depuis un seul fichier : celle du serveur si elle y est écrite, sinon celle du jar. Le socle
-     * ne les mélange jamais (retirer un niveau ou un objet du prix dans le fichier du serveur le retire vraiment).
+     * Une liste lue en entier depuis un seul fichier : celle du serveur si elle y est écrite, sinon celle du jar. Les
+     * entrées ne se mélangent jamais (retirer un niveau ou un objet du prix dans le fichier du serveur le retire vraiment).
      */
     private static ConfigurationSection sectionEntiere(ConfigurationSection c, String cle) {
         if (c.contains(cle, true) || c.getRoot() == null || c.getRoot().getDefaults() == null) {
