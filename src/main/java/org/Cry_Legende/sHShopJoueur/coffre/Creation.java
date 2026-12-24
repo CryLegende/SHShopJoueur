@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.coffre;
 
 import net.kyori.adventure.text.Component;
+import org.Cry_Legende.sHShopJoueur.Permissions;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.SaisieCreation;
@@ -40,6 +41,9 @@ public final class Creation {
         void rouvrir(Player joueur);
     }
 
+    /** Rendu à la fenêtre quand elle est déjà fermée et le refus déjà dit : elle ne doit pas se rouvrir. */
+    private static final SaisieCreation.Resultat DEJA_DIT = new SaisieCreation.Resultat(true, 1, -1, -1, null, Map.of());
+
     private final SHShopJoueur plugin;
     private final DialogueCreation dialogue;
 
@@ -76,11 +80,16 @@ public final class Creation {
                 objetChoisi(joueur, CleBloc.de(bloc), niveau, modele);
                 return;
             }
-            enregistrer(joueur, CleBloc.de(bloc), niveau, modele, reglages.lot(), reglages.prixVente(), rachatGarde,
+            enregistrer(joueur, CleBloc.de(bloc), modele, reglages.lot(), reglages.prixVente(), rachatGarde,
                     "succes.shop-reinstalle");
             return;
         }
         choisirObjet(joueur, CleBloc.de(bloc), niveau);
+    }
+
+    /** Un Coffre boutique posé se prépare par celui qui l'a posé, ou par le staff. */
+    static boolean peutPreparer(Player joueur, UUID poseur) {
+        return joueur.getUniqueId().equals(poseur) || joueur.hasPermission(Permissions.BYPASS);
     }
 
     /** Ouvre le choix de l'objet pour un Coffre boutique posé mais pas encore réglé. */
@@ -145,7 +154,8 @@ public final class Creation {
         }
         ItemStack modele = objet.asOne();
         Identite identite = this.plugin.lecteur().identite(modele);
-        boolean memeObjet = identite.cle().equals(shop.identite());
+        String ancienneIdentite = shop.identite();
+        boolean memeObjet = identite.cle().equals(ancienneIdentite);
         int stock = this.plugin.stocks().stock(shop).total();
         int lot;
         long vente;
@@ -170,6 +180,9 @@ public final class Creation {
             }
             return lignes;
         }, valeurs, memeObjet, (qui, m, l, v, r) -> {
+            if (!encoreLeSien(qui, shop, ancienneIdentite)) {
+                return DEJA_DIT;
+            }
             SaisieCreation.Resultat resultat = sansRachatInterdit(SaisieCreation.valider(m, l, v, r,
                     lotMaximum(shop.niveau(), modele), this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()),
                     identite.cle());
@@ -285,7 +298,7 @@ public final class Creation {
                     }
                     if (r.ok()) {
                         this.dialogue.patienter(qui);
-                        enregistrer(qui, bloc, niveau, modele, r.lot(), r.prixVente(), r.prixRachat(), "succes.shop-ouvert");
+                        enregistrer(qui, bloc, modele, r.lot(), r.prixVente(), r.prixRachat(), "succes.shop-ouvert");
                     }
                     return r;
                 }, interdit(identite.cle()));
@@ -315,23 +328,51 @@ public final class Creation {
                 : vente >= 0 ? SaisieCreation.Mode.VEND : SaisieCreation.Mode.RACHETE;
         DialogueCreation.Valeurs valeurs = new DialogueCreation.Valeurs(mode, "1",
                 vente >= 0 ? Prix.ecrire(Lots.prixAchat(vente, lot, 1)) : "", rachat >= 0 ? Prix.ecrire(Lots.prixRachat(rachat, lot, 1)) : "");
+        String identiteDuShop = shop.identite();
         this.dialogue.ouvrir(joueur, () -> corps(modele, identite), valeurs, true, (qui, m, l, v, r) -> {
+            if (!encoreLeSien(qui, shop, identiteDuShop)) {
+                return DEJA_DIT;
+            }
             SaisieCreation.Resultat resultat = sansRachatNonPermis(qui, shop, sansRachatInterdit(SaisieCreation.valider(m, l, v, r,
                     lotMaximum(shop.niveau(), modele), this.plugin.settings().prixMaxCentimes(), this.plugin.settings().rachatPlafonne()),
-                    shop.identite()));
+                    identiteDuShop));
             if (resultat.ok()) {
-                if (shop.retire()) {
-                    this.dialogue.fermer(qui);
-                    this.plugin.messages().envoyer(qui, "erreur.coffre-disparu");
-                    return resultat;
-                }
                 shop.prix(resultat.lot(), resultat.prixVente(), resultat.prixRachat());
                 this.dialogue.fermer(qui);
                 this.plugin.etiquettes().redessiner(shop);
                 this.plugin.messages().envoyer(qui, "succes.prix-changes", Map.of("objet", this.plugin.nomObjet(modele)));
             }
             return resultat;
-        }, interdit(shop.identite()));
+        }, interdit(identiteDuShop));
+    }
+
+    /**
+     * Quand le joueur valide une fenêtre ouverte un peu plus tôt : il gère toujours ce shop (il a pu quitter l'île ou perdre
+     * ses droits) et le shop propose toujours l'objet que la fenêtre montrait (un autre gérant a pu le changer). Sinon la
+     * fenêtre se ferme et le refus est dit. Un client peut renvoyer un clic d'une fenêtre fermée : tout se revérifie ici.
+     */
+    private boolean encoreLeSien(Player qui, Shop shop, String identite) {
+        String refus = refusDeReglage(this.plugin.acces().gere(qui, shop), shop, identite);
+        if (refus == null) {
+            return true;
+        }
+        this.dialogue.fermer(qui);
+        this.plugin.settings().sonRefus().jouer(qui);
+        this.plugin.messages().envoyer(qui, refus);
+        return false;
+    }
+
+    /** Clé du message de refus d'un réglage validé, ou null s'il passe. « identite » : l'objet que la fenêtre montrait. */
+    public static String refusDeReglage(boolean gere, Shop shop, String identite) {
+        if (!gere) {
+            return "info.reglage-droit-ile";
+        }
+        synchronized (shop) {
+            if (shop.retire() || shop.enFermeture()) {
+                return "erreur.coffre-disparu";
+            }
+            return identite.equals(shop.identite()) ? null : "erreur.shop-change";
+        }
     }
 
     /** Vrai si aucun shop ne peut racheter cet objet (rachat-interdit de config.yml). */
@@ -384,22 +425,31 @@ public final class Creation {
         return lignes;
     }
 
-    /** Nom lisible d'un objet (en attendant les noms français des étiquettes). */
-    private void enregistrer(Player joueur, CleBloc bloc, int niveau, ItemStack modele, int lot, long vente, long rachat,
-                             String cleSucces) {
+    /**
+     * Enregistre le shop, puis le fait apparaître. Tout est relu sur le coffre posé là maintenant : pendant que la fenêtre
+     * était ouverte, le coffre a pu être ramassé et un autre, d'un autre niveau, posé à sa place.
+     */
+    private void enregistrer(Player joueur, CleBloc bloc, ItemStack modele, int lot, long vente, long rachat, String cleSucces) {
         World monde = this.plugin.getServer().getWorld(bloc.monde());
         Block bloque = monde == null ? null : monde.getBlockAt(bloc.x(), bloc.y(), bloc.z());
-        if (bloque == null || bloque.getType() != Material.CHEST || CoffreBoutique.niveauDuBloc(bloque) <= 0
-                || this.plugin.registre().parBloc(bloc).isPresent()) {
+        int niveau = bloque == null || bloque.getType() != Material.CHEST ? 0 : CoffreBoutique.niveauDuBloc(bloque);
+        if (niveau <= 0 || !peutPreparer(joueur, CoffreBoutique.poseurDuBloc(bloque)) || this.plugin.registre().parBloc(bloc).isPresent()) {
             this.dialogue.fermer(joueur);
             this.plugin.messages().envoyer(joueur, "erreur.coffre-disparu");
+            return;
+        }
+        UUID ile = this.plugin.limiteShops().ileDuBloc(bloc);
+        if (!this.plugin.acces().peutSurIle(joueur, ile, AccesIle.Droit.GERER)) {
+            // le shop serait à cette île : le même droit qu'à la pose, s'il l'a perdu depuis
+            this.dialogue.fermer(joueur);
+            this.plugin.settings().sonRefus().jouer(joueur);
+            this.plugin.messages().envoyer(joueur, "erreur.pose-droit-ile");
             return;
         }
         BlockFace face = bloque.getBlockData() instanceof Directional d ? d.getFacing() : BlockFace.NORTH;
         byte[] objet = modele.serializeAsBytes();
         String identite = this.plugin.lecteur().identite(modele).cle();
         UUID proprietaire = joueur.getUniqueId();
-        UUID ile = this.plugin.limiteShops().ileDuBloc(bloc);
         this.plugin.arrierePlan().execute(() -> {
             long id;
             try {
@@ -419,7 +469,7 @@ public final class Creation {
                         false, false, false, Shop.Type.JOUEUR, maintenant, maintenant);
                 shop.ile(ile);
                 // le coffre a pu être cassé, ou un autre shop posé dessus, pendant l'enregistrement
-                if (bloque.getType() != Material.CHEST || CoffreBoutique.niveauDuBloc(bloque) <= 0
+                if (bloque.getType() != Material.CHEST || CoffreBoutique.niveauDuBloc(bloque) != niveau
                         || !this.plugin.registre().ajouter(shop)) {
                     this.plugin.ecrivain().supprimer(id, ok -> { });
                     this.dialogue.fermer(joueur);

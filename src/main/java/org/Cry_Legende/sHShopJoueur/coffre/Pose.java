@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.coffre;
 
+import org.Cry_Legende.sHShopJoueur.Permissions;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
@@ -52,7 +53,7 @@ public final class Pose implements Listener {
             return;
         }
         Player joueur = evenement.getPlayer();
-        if (!joueur.hasPermission("shshopjoueur.create")) {
+        if (!joueur.hasPermission(Permissions.CREATE)) {
             evenement.setCancelled(true);
             this.plugin.messages().envoyer(joueur, "erreur.permission");
             return;

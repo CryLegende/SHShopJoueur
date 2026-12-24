@@ -123,7 +123,7 @@ public final class Clics implements Listener {
         }
         UUID poseur = CoffreBoutique.poseurDuBloc(bloc);
         this.plugin.surLeFilDuServeur(() -> {
-            if (joueur.getUniqueId().equals(poseur) || joueur.hasPermission(Permissions.BYPASS)) {
+            if (Creation.peutPreparer(joueur, poseur)) {
                 this.plugin.creation().choisirObjet(joueur, cle, niveau);
             } else {
                 this.plugin.messages().envoyer(joueur, "info.coffre-pas-encore-ouvert");

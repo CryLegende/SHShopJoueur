@@ -140,8 +140,9 @@ public final class MenuMonShop extends Menu {
                 avec(m.lignes(echanges ? "menus.mon-shop.echanges-active-description" : "menus.mon-shop.echanges-eteint-description",
                         Map.of()), lecture)), clic -> {
             if (verifier()) {
-                // relancer un shop qui rachète, c'est rouvrir les dépenses de la banque de l'île
-                if (!echanges && rachat >= 0 && !rachatPermis()) {
+                // relancer un shop qui rachète, c'est rouvrir les dépenses de la banque de l'île (un autre gérant a pu fixer un
+                // prix de rachat depuis l'ouverture du menu)
+                if (!echanges && this.shop.rachete() && !rachatPermis()) {
                     return;
                 }
                 this.shop.mettreEnPause(echanges);
@@ -193,6 +194,7 @@ public final class MenuMonShop extends Menu {
     /** Combien d'objets le shop rachète encore : un nombre (0 arrête le rachat) ou rien pour ne plus limiter. */
     private void poserLimiteRachat(ConfigMenu config, Messages m, List<Component> lecture) {
         int limite = this.shop.limiteRachat();
+        String identite = this.shop.identite();
         Map<String, String> v = Map.of("limite", Prix.ecrireEntier(Math.max(0, limite)));
         List<Component> description = new ArrayList<>(m.lignes(limite >= 0 ? "menus.mon-shop.limite-rachat-description"
                 : "menus.mon-shop.limite-rachat-sans-description", v));
@@ -205,12 +207,19 @@ public final class MenuMonShop extends Menu {
             this.plugin.dialogueTexte().ouvrir(this.joueur, m.lignes("dialogues.limite-rachat.lignes", v),
                     m.texte("dialogues.limite-rachat.champ", Map.of()), m.texte("dialogues.limite-rachat.bouton", Map.of()),
                     m.texte("dialogues.limite-rachat.annuler", Map.of()), (joueur, texte) -> {
+                        // la fenêtre a pu rester ouverte : droits perdus, shop retiré ou objet changé depuis
+                        String refus = org.Cry_Legende.sHShopJoueur.coffre.Creation.refusDeReglage(
+                                this.plugin.acces().gere(joueur, this.shop), this.shop, identite);
+                        if (refus != null) {
+                            this.plugin.settings().sonRefus().jouer(joueur);
+                            this.plugin.messages().envoyer(joueur, refus);
+                            return;
+                        }
                         Integer nouvelle = LimiteRachat.lire(texte);
                         if (nouvelle == null) {
                             this.plugin.settings().sonRefus().jouer(joueur);
                             this.plugin.messages().envoyer(joueur, "erreur.limite-rachat-invalide", Map.of("texte", texte));
-                        } else if (!this.shop.retire() && !this.shop.enFermeture()
-                                && (!LimiteRachat.plusGrande(this.shop.limiteRachat(), nouvelle) || rachatPermis(joueur))) {
+                        } else if (!LimiteRachat.plusGrande(this.shop.limiteRachat(), nouvelle) || rachatPermis(joueur)) {
                             this.shop.limiteRachat(nouvelle);
                             this.plugin.etiquettes().redessiner(this.shop);
                             this.plugin.settings().sonClic().jouer(joueur);
@@ -241,7 +250,7 @@ public final class MenuMonShop extends Menu {
         poser(config.caseDe("ameliorer"), bouton(config.objet("ameliorer", "objet"), m.texte("menus.mon-shop.ameliorer-nom", v),
                 avec(description, lecture)), clic -> {
             if (verifier()) {
-                ameliorer();
+                ameliorer(niveau);
             }
         });
     }
@@ -253,13 +262,12 @@ public final class MenuMonShop extends Menu {
 
     /** Seuls les gérants de l'île et le staff changent les réglages ; les autres entendent le refus. */
     private boolean verifier() {
-        if (reglable() && !this.shop.retire() && !this.shop.enFermeture()) {
+        String refus = org.Cry_Legende.sHShopJoueur.coffre.Creation.refusDeReglage(reglable(), this.shop, this.shop.identite());
+        if (refus == null) {
             return true;
         }
         this.plugin.settings().sonRefus().jouer(this.joueur);
-        if (!reglable()) {
-            this.plugin.messages().envoyer(this.joueur, "info.reglage-droit-ile");
-        }
+        this.plugin.messages().envoyer(this.joueur, refus);
         return false;
     }
 
@@ -286,10 +294,16 @@ public final class MenuMonShop extends Menu {
         construire();
     }
 
-    private void ameliorer() {
+    /** « montre » : le niveau du shop que le bouton montrait. Un autre gérant vient de le monter : le prix n'est plus celui lu. */
+    private void ameliorer(int montre) {
         Settings settings = this.plugin.settings();
+        if (this.shop.niveau() != montre) {
+            settings.sonRefus().jouer(this.joueur);
+            construire();
+            return;
+        }
         long solde = this.plugin.economie().solde(payeur());
-        Amelioration.Decision d = Amelioration.decider(settings.niveaux(), this.shop.niveau(), solde);
+        Amelioration.Decision d = Amelioration.decider(settings.niveaux(), montre, solde);
         if (!d.ok()) {
             settings.sonRefus().jouer(this.joueur);
             if (d.raison() == Amelioration.Raison.ARGENT) {
@@ -302,6 +316,7 @@ public final class MenuMonShop extends Menu {
         Settings.Niveau suivant = d.suivant();
         if (suivant.coutCentimes() > 0 && !this.plugin.economie().retirer(payeur(), suivant.coutCentimes())) {
             settings.sonRefus().jouer(this.joueur);
+            this.plugin.messages().envoyer(this.joueur, "erreur.base");
             construire();
             return;
         }

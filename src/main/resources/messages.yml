@@ -186,6 +186,8 @@ erreur:
   rachat-trop-haut: "&7Le prix de rachat (&c{rachat}&7) ne peut pas dépasser le prix de vente (&c{vente}&7)."
   reglages-illisibles: "&7Les réglages gardés dans ce coffre sont &cillisibles&7, choisissez l'objet à nouveau."
   coffre-disparu: "&7Ce Coffre boutique &cn'est plus là &7ou a déjà un shop."
+  # Un autre gérant a changé l'objet du shop pendant que cette fenêtre de réglage était ouverte
+  shop-change: "&7Ce shop vient de &cchanger d'objet&7, rouvrez ses réglages."
   # {nombre} : shops déjà posés sur l'île, {limite} : le plus que l'île peut en poser ; [/is upgrade] devient cliquable
   limite-shops-ile: "&7Votre île a déjà &c{nombre} &7shops sur &c{limite}&7. Augmentez la limite avec &a[/is upgrade]&7."
   base: "&7L'enregistrement a &céchoué&7, réessayez dans un instant."
