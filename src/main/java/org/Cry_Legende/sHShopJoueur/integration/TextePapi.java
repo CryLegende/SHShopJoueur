@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.integration;
 
-import me.clip.placeholderapi.PlaceholderAPI;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.Bukkit;
 
 import java.util.UUID;
@@ -12,6 +12,6 @@ public final class TextePapi {
     }
 
     public static String resoudre(UUID joueur, String texte) {
-        return PlaceholderAPI.setPlaceholders(Bukkit.getOfflinePlayer(joueur), texte);
+        return Variables.remplacer(Bukkit.getOfflinePlayer(joueur), texte);
     }
 }
