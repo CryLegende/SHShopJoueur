@@ -28,7 +28,6 @@ class AssetsTest {
         assertEquals("Diamant", NOMS.objet("diamond"));
         assertEquals("Raccommodage", NOMS.enchantement("mending"));
         assertEquals("Squelette", NOMS.creature("skeleton"));
-        assertEquals("Rapidité", NOMS.effet("speed"));
         assertNull(NOMS.objet("pas_un_objet"));
     }
 

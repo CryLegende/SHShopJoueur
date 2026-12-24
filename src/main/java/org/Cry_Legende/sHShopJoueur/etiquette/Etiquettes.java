@@ -138,10 +138,6 @@ public final class Etiquettes implements Listener {
         this.paquets = p;
     }
 
-    public boolean actives() {
-        return this.paquets != null;
-    }
-
     public void demarrer() {
         if (this.paquets == null) {
             return;

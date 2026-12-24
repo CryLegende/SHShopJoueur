@@ -14,9 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DonneesTest {
 
     @Test
-    void douzeTablesAvecLePrefixe() {
+    void onzeTablesAvecLePrefixe() {
         List<String> schema = BaseDeDonnees.schema("test_");
-        assertEquals(12, schema.size());
+        assertEquals(11, schema.size());
         for (String requete : schema) {
             assertTrue(requete.startsWith("CREATE TABLE IF NOT EXISTS test_"), requete);
         }
@@ -44,70 +44,6 @@ class DonneesTest {
         assertTrue(url.contains("socketTimeout=30000"), url);
     }
 
-    /** Une ligne par pancarte ChestShop reprise (ou laissée), retrouvée par son lieu ; l'état dit où en est la reprise. */
-    @Test
-    void laTableDeLaReprise() {
-        String table = BaseDeDonnees.schema("p_").stream().filter(r -> r.contains("p_migration ")).findFirst().orElseThrow();
-        assertTrue(table.contains("UNIQUE KEY lieu (serveur, monde, x, y, z)"), table);
-        assertTrue(table.contains("etat VARCHAR(12) NOT NULL"), table);
-        assertTrue(table.contains("empreinte CHAR(40)"), table);
-        // un shop fini n'est sûr qu'une fois le monde enregistré : un arrêt brutal avant remet le coffre plein sur le disque
-        assertTrue(table.contains("verifie TINYINT NOT NULL DEFAULT 0"), table);
-        assertTrue(BaseDeDonnees.misesAJour("p_").stream()
-                .anyMatch(r -> r.startsWith("ALTER TABLE p_migration ADD COLUMN IF NOT EXISTS verifie TINYINT")));
-    }
-
-    /** Une reprise défaite retire ses objets à récupérer : la ligne garde leur numéro, aussi sur une table déjà créée. */
-    @Test
-    void laRepriseConnaitSesObjetsARecuperer() {
-        String table = BaseDeDonnees.schema("p_").stream().filter(r -> r.contains("p_migration ")).findFirst().orElseThrow();
-        assertTrue(table.contains("retour_id BIGINT NULL"), table);
-        assertTrue(BaseDeDonnees.misesAJour("p_").stream()
-                .anyMatch(r -> r.startsWith("ALTER TABLE p_migration ADD COLUMN IF NOT EXISTS retour_id BIGINT NULL")));
-    }
-
-    /**
-     * Un coffre double devient un coffre simple : la ligne de reprise garde l'autre moitié et l'empreinte de chaque moitié
-     * (deux chunks enregistrés à des moments différents se jugent chacun), aussi sur une table déjà créée.
-     */
-    @Test
-    void laRepriseConnaitLAutreMoitie() {
-        String table = BaseDeDonnees.schema("p_").stream().filter(r -> r.contains("p_migration ")).findFirst().orElseThrow();
-        assertTrue(table.contains("x2 INT NULL, y2 INT NULL, z2 INT NULL"), table);
-        assertTrue(table.contains("empreinte2 CHAR(40) NULL"), table);
-        for (String colonne : new String[]{"x2 INT NULL", "y2 INT NULL", "z2 INT NULL", "empreinte2 CHAR(40) NULL"}) {
-            assertTrue(BaseDeDonnees.misesAJour("p_").stream()
-                    .anyMatch(r -> r.startsWith("ALTER TABLE p_migration ADD COLUMN IF NOT EXISTS " + colonne)), colonne);
-        }
-    }
-
-    /**
-     * Ce qui tenait sur la moitié retirée (cadres, pancartes) part aux objets à récupérer : la ligne en garde le nombre pour
-     * le dire au propriétaire, aussi sur une table déjà créée.
-     */
-    @Test
-    void laRepriseCompteCeQuiEtaitAccroche() {
-        String table = BaseDeDonnees.schema("p_").stream().filter(r -> r.contains("p_migration ")).findFirst().orElseThrow();
-        assertTrue(table.contains("objets_accroches INT NOT NULL DEFAULT 0"), table);
-        assertTrue(BaseDeDonnees.misesAJour("p_").stream()
-                .anyMatch(r -> r.startsWith("ALTER TABLE p_migration ADD COLUMN IF NOT EXISTS objets_accroches INT NOT NULL DEFAULT 0")));
-    }
-
-    /**
-     * Ce qui a déjà été rendu (cadre par son identifiant, bloc par sa place) est noté avec les objets à récupérer, dans la
-     * même transaction : revenu avec le monde après un arrêt brutal, il est retiré sans être rendu une seconde fois.
-     */
-    @Test
-    void laRepriseSaitCeQuiADejaEteRendu() {
-        String table = BaseDeDonnees.schema("p_").stream().filter(r -> r.contains("p_migration ")).findFirst().orElseThrow();
-        assertTrue(table.contains("accroches_traces MEDIUMTEXT NULL"), table);
-        assertTrue(BaseDeDonnees.misesAJour("p_").stream()
-                .anyMatch(r -> r.startsWith("ALTER TABLE p_migration ADD COLUMN IF NOT EXISTS accroches_traces MEDIUMTEXT NULL")));
-        assertEquals(java.util.Set.of(), DepotMigration.traces(null));
-        assertEquals(java.util.Set.of(), DepotMigration.traces(""));
-        assertEquals(java.util.Set.of("e:8f2c", "b:1,64,-3,WALL_TORCH"), DepotMigration.traces("e:8f2c;b:1,64,-3,WALL_TORCH"));
-    }
-
     /** Les Coffres boutique posés pas encore réglés, avec leur place : leur étiquette revient après un redémarrage. */
     @Test
     void lesCoffresPasEncoreReglesSontGardes() {
@@ -133,7 +69,7 @@ class DonneesTest {
                 .anyMatch(r -> r.startsWith("ALTER TABLE p_shops ADD COLUMN IF NOT EXISTS limite_rachat INT NOT NULL DEFAULT -1")));
     }
 
-    /** Coffre, coffre piégé ou tonneau (shops repris de ChestShop) : la colonne existe aussi sur une table déjà créée. */
+    /** Coffre, coffre piégé ou tonneau (anciens shops à pancarte) : la colonne existe aussi sur une table déjà créée. */
     @Test
     void leConteneurDuShopEstEnregistre() {
         assertTrue(BaseDeDonnees.schema("p_").getFirst().contains("conteneur VARCHAR(16) NOT NULL DEFAULT 'CHEST'"));

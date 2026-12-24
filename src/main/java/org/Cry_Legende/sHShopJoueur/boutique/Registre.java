@@ -33,7 +33,7 @@ public final class Registre {
 
     /**
      * Ajoute un shop. Refuse (rend false, rien n'est ajouté) si l'un de ses blocs appartient déjà à un autre shop, par
-     * exemple deux anciens shops ChestShop posés sur les deux moitiés d'un même coffre double.
+     * exemple deux anciens shops à pancarte posés sur les deux moitiés d'un même coffre double.
      */
     public boolean ajouter(Shop shop) {
         synchronized (shop) {

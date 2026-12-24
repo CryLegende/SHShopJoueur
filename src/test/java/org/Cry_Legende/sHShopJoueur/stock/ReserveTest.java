@@ -73,7 +73,7 @@ class ReserveTest {
         terre(r, 30);
         List<Reserve.Ligne<String>> pris = r.retirer("id-terre", 100);
         assertEquals(30, pris.stream().mapToInt(Reserve.Ligne::quantite).sum());
-        assertTrue(r.vide());
+        assertEquals(0, r.total());
     }
 
     @Test
@@ -126,7 +126,7 @@ class ReserveTest {
         terre(r, 64);
         List<Reserve.Ligne<String>> tout = r.vider();
         assertEquals(74, tout.stream().mapToInt(Reserve.Ligne::quantite).sum());
-        assertTrue(r.vide());
+        assertEquals(0, r.total());
         assertEquals(1000, r.place());
     }
 
@@ -166,7 +166,7 @@ class ReserveTest {
         assertEquals(0, terre(r, 0));
         assertEquals(0, terre(r, -5));
         r.charger("terre", "exact-terre", "id-terre", 64, 0);
-        assertTrue(r.vide());
+        assertEquals(0, r.total());
         assertTrue(r.lignes().isEmpty());
         assertTrue(r.retirer("id-terre", 0).isEmpty());
         assertTrue(r.retirer("id-terre", -3).isEmpty());

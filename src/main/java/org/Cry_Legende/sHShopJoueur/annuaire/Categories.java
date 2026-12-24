@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.annuaire;
 
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -10,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
+import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
 /**
@@ -32,8 +34,8 @@ public final class Categories {
         this.estUnBloc = estUnBloc;
     }
 
-    /** « estUnBloc » : le nom d'objet du jeu (« DIRT ») est-il un bloc. */
-    public static Categories lire(ConfigurationSection c, Predicate<String> estUnBloc) {
+    /** « estUnBloc » : le nom d'objet du jeu (« DIRT ») est-il un bloc. Une icône que le jeu ne connaît pas devient un coffre. */
+    public static Categories lire(ConfigurationSection c, Predicate<String> estUnBloc, Logger logger) {
         ConfigurationSection section = c.getConfigurationSection("categories");
         if (section == null) {
             throw new IllegalArgumentException("categories : section absente");
@@ -44,15 +46,12 @@ public final class Categories {
             if (s == null) {
                 continue;
             }
-            Material icone = Material.matchMaterial(s.getString("icone", "CHEST"));
-            if (icone == null) {
-                throw new IllegalArgumentException("categories." + id + ".icone : objet inconnu « " + s.getString("icone") + " »");
-            }
+            Material icone = NomsJeu.materiau(s.getString("icone", "CHEST"), logger, "categories.yml (categories." + id + ".icone)");
             List<Pattern> objets = new ArrayList<>();
             for (String motif : s.getStringList("objets")) {
                 objets.add(Pattern.compile(motif.toUpperCase(Locale.ROOT).replace("*", ".*")));
             }
-            ordre.add(new Categorie(id, s.getString("nom", id), icone, Set.copyOf(s.getStringList("familles")), List.copyOf(objets),
+            ordre.add(new Categorie(id, s.getString("nom", id), icone == null ? Material.CHEST : icone, Set.copyOf(s.getStringList("familles")), List.copyOf(objets),
                     s.getBoolean("tous-les-blocs"), s.getBoolean("tout-le-reste")));
         }
         return new Categories(List.copyOf(ordre), estUnBloc);

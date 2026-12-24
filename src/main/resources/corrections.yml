@@ -12,12 +12,12 @@
 # Exemple :
 #   objets:
 #     cobblestone: "Pierre taillée"
-noms: {}
+noms:
 
 # Noms anglais à remplacer, mêmes tables (la recherche les connaît).
-noms-anglais: {}
+noms-anglais:
 
 # Icône d'un objet sur les étiquettes : atlas du jeu (minecraft:items ou minecraft:blocks) puis sprite.
 # Exemple :
 #   trial_key: "minecraft:items minecraft:item/trial_key"
-icones: {}
+icones:

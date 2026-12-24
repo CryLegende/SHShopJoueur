@@ -14,7 +14,7 @@ class ConfigReserveTest {
 
     @Test
     void leMenuLivreSeLit() throws Exception {
-        ConfigReserve c = ConfigReserve.lire(ConfigMenuTest.livre("/menus/reserve.yml"));
+        ConfigReserve c = ConfigReserve.lire(ConfigMenuTest.livre("/menus/reserve.yml"), "menu", null);
         assertEquals(List.of(10, 11, 12, 13, 14, 15, 16), c.variantes());
         assertEquals(3, c.menu().lignes());
         assertEquals(Material.HOPPER, c.menu().objet("deposer", "objet"));
@@ -26,7 +26,7 @@ class ConfigReserveTest {
     void uneVarianteSurUnBoutonEstRefusee() throws Exception {
         YamlConfiguration y = ConfigMenuTest.livre("/menus/reserve.yml");
         y.set("variantes", List.of(10, 19));
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigReserve.lire(y));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigReserve.lire(y, "menu", null));
         assertTrue(e.getMessage().contains("deposer"), e.getMessage());
     }
 
@@ -34,13 +34,13 @@ class ConfigReserveTest {
     void uneVarianteHorsDuMenuEstRefusee() throws Exception {
         YamlConfiguration y = ConfigMenuTest.livre("/menus/reserve.yml");
         y.set("variantes", List.of(10, 27));
-        assertThrows(IllegalArgumentException.class, () -> ConfigReserve.lire(y));
+        assertThrows(IllegalArgumentException.class, () -> ConfigReserve.lire(y, "menu", null));
     }
 
     @Test
     void ilFautAuMoinsUneVariante() throws Exception {
         YamlConfiguration y = ConfigMenuTest.livre("/menus/reserve.yml");
         y.set("variantes", List.of());
-        assertThrows(IllegalArgumentException.class, () -> ConfigReserve.lire(y));
+        assertThrows(IllegalArgumentException.class, () -> ConfigReserve.lire(y, "menu", null));
     }
 }

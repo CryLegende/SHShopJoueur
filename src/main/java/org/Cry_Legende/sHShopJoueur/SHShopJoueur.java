@@ -15,6 +15,8 @@ import org.Cry_Legende.sHShopJoueur.dialogues.DialogueConfirmation;
 import org.Cry_Legende.sHShopJoueur.ile.AccesIle;
 import org.Cry_Legende.sHShopJoueur.menus.ConfigBoutique;
 import org.Cry_Legende.socle.DialogBlindness;
+import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.Socle;
 import org.Cry_Legende.sHShopJoueur.dialogues.DialogueCreation;
 import org.Cry_Legende.sHShopJoueur.dialogues.DialogueTexte;
 import org.Cry_Legende.sHShopJoueur.menus.Menus;
@@ -53,8 +55,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     /** Prix du /shop montré à côté de ceux des shops joueurs. */
     private final org.Cry_Legende.sHShopJoueur.integration.PrixDuShop prixDuShop = new org.Cry_Legende.sHShopJoueur.integration.PrixDuShop();
 
-    /** Fichiers de contenu livrés dans le jar et copiés au premier démarrage. */
-    private static final List<String> FICHIERS = List.of("messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml",
+    /** Fichiers réglables par le staff : créés, complétés et relus par {@link #recharger()}. */
+    private static final List<String> FICHIERS = List.of("config.yml", "messages.yml", "objets.yml", "menus/boutique.yml", "menus/mon-shop.yml",
             "menus/mes-shops.yml", "menus/historique.yml", "menus/reserve.yml",
             "categories.yml", "menus/annuaire.yml", "recherche.yml", "qui-vend.yml", "corrections.yml");
 
@@ -98,11 +100,6 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private final Registre registre = new Registre();
     private LecteurObjet lecteur;
     private BaseDeDonnees base;
-    private volatile org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration reglagesMigration;
-    private org.Cry_Legende.sHShopJoueur.migration.AnnoncesMigration annoncesMigration;
-    private org.Cry_Legende.sHShopJoueur.migration.Conversion conversion;
-    private org.Cry_Legende.sHShopJoueur.migration.Verrous verrous;
-    private org.Cry_Legende.sHShopJoueur.migration.Reprise reprise;
     private DepotShops depot;
     private Ecrivain ecrivain;
     private Journal journal;
@@ -117,6 +114,8 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private Creation creation;
     private DialogueConfirmation dialogueConfirmation;
     private VueStock vueStock;
+    /** Retire l'extension PlaceholderAPI ; ne fait rien sans elle (sa classe n'est alors jamais chargée). */
+    private Runnable retirerPlaceholders = () -> { };
     private final ExecutorService arrierePlan = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "SHShopJoueur-base");
         t.setDaemon(true);
@@ -199,7 +198,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.visites;
     }
 
-    /** Les bâtons de vente de WildTools (SellSticks), ou null sans WildTools. */
+    /** Les bâtons de vente (SellSticks) de SHShop, ou null sans lui. */
     public org.Cry_Legende.sHShopJoueur.integration.BatonsDeVente batonsDeVente() {
         return this.batonsDeVente;
     }
@@ -359,29 +358,6 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.base;
     }
 
-    public org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration reglagesMigration() {
-        return this.reglagesMigration;
-    }
-
-    public org.Cry_Legende.sHShopJoueur.migration.AnnoncesMigration annoncesMigration() {
-        return this.annoncesMigration;
-    }
-
-    /** La reprise des shops ChestShop, ou null quand ChestShop n'est pas là. */
-    /** Coffres et pancartes d'une reprise ChestShop pas encore sûre. */
-    public org.Cry_Legende.sHShopJoueur.migration.Verrous verrous() {
-        return this.verrous;
-    }
-
-    /** Reprise, au démarrage, des shops ChestShop repris pendant le dernier arrêt. */
-    public org.Cry_Legende.sHShopJoueur.migration.Reprise reprise() {
-        return this.reprise;
-    }
-
-    public org.Cry_Legende.sHShopJoueur.migration.Conversion conversion() {
-        return this.conversion;
-    }
-
     public Restitution restitution() {
         return this.restitution;
     }
@@ -497,13 +473,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     public void onEnable() {
         instance = this;
         FilPrincipal.retenir();
-        Permissions.enregistrerManquantes(this);
-        saveDefaultConfig();
-        for (String fichier : FICHIERS) {
-            if (!new File(getDataFolder(), fichier).exists()) {
-                saveResource(fichier, false);
-            }
-        }
+        Socle.demarrer(this);
         try {
             org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.preparer(this);
         } catch (java.io.IOException e) {
@@ -562,7 +532,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         this.commandeAdmin = new CommandeAdmin(this);
         getCommand("shshopjoueur").setExecutor(this.commandeAdmin);
         getCommand("shshopjoueur").setTabCompleter(this.commandeAdmin);
-        this.aveuglement = new DialogBlindness(this, getConfig().getBoolean("aveugler-pendant-dialogues", true));
+        this.aveuglement = new DialogBlindness(this, this.settings.aveugler());
         this.dialogueCreation = new DialogueCreation(this.aveuglement, () -> this.messages);
         this.dialogueTexte = new DialogueTexte(this.aveuglement);
         this.creation = new Creation(this, this.dialogueCreation);
@@ -708,7 +678,9 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             return true;
         });
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            new org.Cry_Legende.sHShopJoueur.integration.Placeholders(this).register();
+            org.Cry_Legende.sHShopJoueur.integration.Placeholders extension = new org.Cry_Legende.sHShopJoueur.integration.Placeholders(this);
+            extension.register();
+            this.retirerPlaceholders = extension::unregister;
         }
         if (getServer().getPluginManager().isPluginEnabled("SHShop")) {
             try {
@@ -718,7 +690,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 getLogger().log(Level.WARNING, "Bâtons de vente de SHShop non reliés (SHShop 1.1 ou plus attendu) : " + e);
             }
         }
-        demarrerMigration();
+        annoncerAnciensShops();
         getServer().getScheduler().runTaskAsynchronously(this, this::verifierReserves);
         getLogger().info(this.messages.brut("textes.console-pret",
                 Map.of("base", "oui", "shops", String.valueOf(this.registre.tous().size()),
@@ -791,13 +763,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     }
 
     private FichiersJeu lireFichiersDuJeu() throws Exception {
-        YamlConfiguration corrections = new YamlConfiguration();
-        corrections.options().pathSeparator('|');
-        try {
-            corrections.load(new File(getDataFolder(), "corrections.yml"));
-        } catch (Exception e) {
-            throw new Exception("corrections.yml : " + e.getMessage(), e);
-        }
+        YamlConfiguration corrections = lire("corrections.yml", '|', f -> f, "noms", "noms-anglais", "icones");
         try (InputStreamReader noms = lecteurAsset("assets/noms.yml"); InputStreamReader nomsAnglais = lecteurAsset("assets/noms-anglais.yml");
              InputStreamReader largeursFichier = lecteurAsset("assets/largeurs.yml"); InputStreamReader iconesFichier = lecteurAsset("assets/icones.yml")) {
             return new FichiersJeu(org.Cry_Legende.sHShopJoueur.objets.NomsObjets.charger(noms, corrections.getConfigurationSection("noms")),
@@ -824,35 +790,16 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }
     }
 
-    /**
-     * Reprise des shops ChestShop : les shops restés entre les deux étapes sont finis à chaque démarrage ; la reprise
-     * elle-même demande ChestShop (lancée par /shshopjoueur migration start, ou seule si migration.auto).
-     */
-    private void demarrerMigration() {
-        org.Cry_Legende.sHShopJoueur.donnees.DepotMigration depotMigration =
-                new org.Cry_Legende.sHShopJoueur.donnees.DepotMigration(this.base, this.settings.serveur());
-        this.annoncesMigration = new org.Cry_Legende.sHShopJoueur.migration.AnnoncesMigration(this, depotMigration);
-        getServer().getPluginManager().registerEvents(this.annoncesMigration, this);
-        this.verrous = new org.Cry_Legende.sHShopJoueur.migration.Verrous(this);
-        getServer().getPluginManager().registerEvents(this.verrous, this);
-        this.reprise = new org.Cry_Legende.sHShopJoueur.migration.Reprise(this, depotMigration);
-        // avant que le monde ne tourne : les coffres des reprises pas encore sûres ne bougent plus
-        this.reprise.verrouiller();
-        this.reprise.lancer();
-        if (getServer().getPluginManager().isPluginEnabled("ChestShop")) {
-            try {
-                this.conversion = new org.Cry_Legende.sHShopJoueur.migration.Conversion(this, depotMigration);
-                getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.migration.CreationChestShopBloquee(this), this);
-                getServer().getPluginManager().registerEvents(new org.Cry_Legende.sHShopJoueur.migration.EchangeChestShopVerrouille(this.verrous), this);
-                if (this.reglagesMigration.auto()) {
-                    // après la reprise des shops du dernier arrêt
-                    getServer().getScheduler().runTaskLater(this, () -> this.reprise.ensuite(
-                            () -> this.conversion.demarrer(getServer().getConsoleSender())), 100L);
-                }
-            } catch (LinkageError e) {
-                getLogger().warning("ChestShop sans les classes attendues : pas de reprise de ses shops (" + e.getMessage() + ")");
-                this.conversion = null;
+    /** Les joueurs absents depuis la fin des shops à pancarte apprennent, à leur retour, ce que sont devenus les leurs. */
+    private void annoncerAnciensShops() {
+        try {
+            org.Cry_Legende.sHShopJoueur.annuaire.AnciensShops anciens = new org.Cry_Legende.sHShopJoueur.annuaire.AnciensShops(this,
+                    new org.Cry_Legende.sHShopJoueur.donnees.DepotAnnonces(this.base, this.settings.serveur()));
+            if (!anciens.vide()) {
+                getServer().getPluginManager().registerEvents(anciens, this);
             }
+        } catch (Exception e) {
+            getLogger().log(Level.WARNING, "Annonces des anciens shops non lues : " + e.getMessage(), e);
         }
     }
 
@@ -868,11 +815,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 }
             }
         });
-        arreter("reprise ChestShop", () -> {
-            if (this.conversion != null) {
-                this.conversion.arreter();
-            }
-        });
+        arreter("placeholders", this.retirerPlaceholders);
         arreter("étiquettes", () -> {
             if (this.etiquettes != null) {
                 this.etiquettes.arreter();
@@ -961,161 +904,100 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         }
     }
 
-    /** Nombre de fichiers relus par /shsj reload : config.yml et ceux copiés dans le dossier du plugin. */
+    /** Nombre de fichiers relus par /shsj reload, ceux de assets/ compris. */
     public static int fichiersRelus() {
-        return FICHIERS.size() + 1 + org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.FICHIERS.size();
+        return FICHIERS.size() + org.Cry_Legende.sHShopJoueur.objets.FichiersDuJeu.FICHIERS.size();
+    }
+
+    /** Ce que le plugin tire d'un fichier ; une exception dit la clé à corriger. */
+    private interface Lecture<T> {
+        T lire(YamlConfiguration fichier) throws Exception;
     }
 
     /**
-     * Relit config.yml et les fichiers de {@link #FICHIERS}. Un fichier illisible lève une exception qui nomme le fichier ; la
+     * Lit un fichier du dossier du plugin : créé depuis le jar s'il manque, complété des options nouvelles, ses fautes dites en
+     * console. « contenus » : ses sections aux clés libres, jamais complétées. L'erreur nomme le fichier. Au démarrage, un
+     * fichier faux ne coupe pas tous les shops : la copie livrée le remplace en attendant (sauf config.yml, qui dit où est la
+     * base).
+     */
+    private <T> T lire(String nom, char separateur, Lecture<T> lecture, String... contenus) throws Exception {
+        try {
+            YamlConfiguration fichier = FichierConfig.charger(this, nom, contenus);
+            return lecture.lire(separateur == '.' ? fichier
+                    : yaml(Files.readString(new File(getDataFolder(), nom).toPath(), StandardCharsets.UTF_8), separateur));
+        } catch (Exception e) {
+            String message = String.valueOf(e.getMessage());
+            Exception nommee = message.startsWith(nom + " : ") ? e : new Exception(nom + " : " + message, e);
+            if (this.settings != null || nom.equals("config.yml")) {
+                throw nommee;
+            }
+            getLogger().severe(nommee.getMessage() + ". Le fichier livré avec le plugin le remplace en attendant : corrigez-le, puis /shsj reload.");
+            try (InputStream copie = getResource(nom)) {
+                return lecture.lire(yaml(new String(copie.readAllBytes(), StandardCharsets.UTF_8), separateur));
+            }
+        }
+    }
+
+    private <T> T lire(String nom, Lecture<T> lecture, String... contenus) throws Exception {
+        return lire(nom, '.', lecture, contenus);
+    }
+
+    /** « separateur » : un fichier dont des clés contiennent des points (chemins d'objets, potion.swiftness) les garde entières avec « | ». */
+    private static YamlConfiguration yaml(String texte, char separateur) throws org.bukkit.configuration.InvalidConfigurationException {
+        YamlConfiguration y = new YamlConfiguration();
+        y.options().pathSeparator(separateur);
+        y.loadFromString(!texte.isEmpty() && texte.charAt(0) == '\uFEFF' ? texte.substring(1) : texte);
+        return y;
+    }
+
+    private ConfigMenu menu(String nom, List<String> boutons) throws Exception {
+        return lire(nom, f -> ConfigMenu.lire(f, boutons, java.util.Set.of(), nom, getLogger()));
+    }
+
+    /**
+     * Relit config.yml et les fichiers de {@link #FICHIERS}. Un fichier faux lève une exception qui le nomme ; la
      * configuration en place reste alors active.
      */
     public void recharger() throws Exception {
-        YamlConfiguration config = new YamlConfiguration();
-        try (InputStream copie = getResource("config.yml")) {
-            config.load(new File(getDataFolder(), "config.yml"));
-            if (copie != null) {
-                SHShopJoueurConfig.avecDefauts(config,
-                        YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
-            }
-        } catch (Exception e) {
-            throw new Exception("config.yml : " + e.getMessage(), e);
-        }
-        Settings nouveauxReglages;
-        try {
-            nouveauxReglages = Settings.lire(config);
-        } catch (IllegalArgumentException e) {
-            throw new Exception("config.yml : " + e.getMessage(), e);
-        }
-        Messages nouveauxMessages;
-        try (InputStream copie = getResource("messages.yml")) {
-            nouveauxMessages = Messages.charger(new File(getDataFolder(), "messages.yml"), copie);
-        } catch (Exception e) {
-            throw new Exception("messages.yml : " + e.getMessage(), e);
-        }
-        ConfigBoutique nouveauMenuBoutique;
-        try (InputStream copie = getResource("menus/boutique.yml")) {
-            YamlConfiguration fichier = new YamlConfiguration();
-            fichier.load(new File(getDataFolder(), "menus/boutique.yml"));
-            if (copie != null) {
-                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
-            }
-            nouveauMenuBoutique = ConfigBoutique.lire(fichier);
-        } catch (Exception e) {
-            throw new Exception("menus/boutique.yml : " + e.getMessage(), e);
-        }
-        ConfigMenu nouveauMonShop;
-        try (InputStream copie = getResource("menus/mon-shop.yml")) {
-            YamlConfiguration fichier = new YamlConfiguration();
-            fichier.load(new File(getDataFolder(), "menus/mon-shop.yml"));
-            if (copie != null) {
-                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
-            }
-            nouveauMonShop = ConfigMenu.lire(fichier, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET);
-        } catch (Exception e) {
-            throw new Exception("menus/mon-shop.yml : " + e.getMessage(), e);
-        }
-        ConfigMenu nouveauMesShops;
-        ConfigMenu nouveauxMessagesMenu;
-        try (InputStream copie = getResource("menus/mes-shops.yml")) {
-            YamlConfiguration fichier = new YamlConfiguration();
-            fichier.load(new File(getDataFolder(), "menus/mes-shops.yml"));
-            if (copie != null) {
-                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
-            }
-            nouveauMesShops = ConfigMenu.lire(fichier, org.Cry_Legende.sHShopJoueur.menus.MenuMesShops.BOUTONS);
-            org.bukkit.configuration.ConfigurationSection messagesMenu = fichier.getConfigurationSection("messages");
+        Settings nouveauxReglages = lire("config.yml", Settings::lire, "niveaux", "coffre.prix");
+        Messages nouveauxMessages = lire("messages.yml", Messages::new);
+        ConfigBoutique nouveauMenuBoutique = lire("menus/boutique.yml", f -> ConfigBoutique.lire(f, "menus/boutique.yml", getLogger()));
+        ConfigMenu nouveauMonShop = lire("menus/mon-shop.yml", f -> ConfigMenu.lire(f, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET,
+                "menus/mon-shop.yml", getLogger()));
+        ConfigMenu nouveauMesShops = menu("menus/mes-shops.yml", org.Cry_Legende.sHShopJoueur.menus.MenuMesShops.BOUTONS);
+        ConfigMenu nouveauxMessagesMenu = lire("menus/mes-shops.yml", f -> {
+            org.bukkit.configuration.ConfigurationSection messagesMenu = f.getConfigurationSection("messages");
             if (messagesMenu == null) {
                 throw new IllegalArgumentException("messages : section absente");
             }
-            nouveauxMessagesMenu = ConfigMenu.lire(messagesMenu, org.Cry_Legende.sHShopJoueur.menus.MenuMessages.BOUTONS);
-        } catch (Exception e) {
-            throw new Exception("menus/mes-shops.yml : " + e.getMessage(), e);
-        }
-        ConfigMenu nouvelHistorique;
-        try (InputStream copie = getResource("menus/historique.yml")) {
-            YamlConfiguration fichier = new YamlConfiguration();
-            fichier.load(new File(getDataFolder(), "menus/historique.yml"));
-            if (copie != null) {
-                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
-            }
-            nouvelHistorique = ConfigMenu.lire(fichier, org.Cry_Legende.sHShopJoueur.menus.MenuHistorique.BOUTONS);
-        } catch (Exception e) {
-            throw new Exception("menus/historique.yml : " + e.getMessage(), e);
-        }
-        org.Cry_Legende.sHShopJoueur.menus.ConfigReserve nouvelleReserve;
-        try (InputStream copie = getResource("menus/reserve.yml")) {
-            YamlConfiguration fichier = new YamlConfiguration();
-            fichier.load(new File(getDataFolder(), "menus/reserve.yml"));
-            if (copie != null) {
-                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
-            }
-            nouvelleReserve = org.Cry_Legende.sHShopJoueur.menus.ConfigReserve.lire(fichier);
-        } catch (Exception e) {
-            throw new Exception("menus/reserve.yml : " + e.getMessage(), e);
-        }
+            return ConfigMenu.lire(messagesMenu, org.Cry_Legende.sHShopJoueur.menus.MenuMessages.BOUTONS, java.util.Set.of(),
+                    "menus/mes-shops.yml", getLogger());
+        });
+        ConfigMenu nouvelHistorique = menu("menus/historique.yml", org.Cry_Legende.sHShopJoueur.menus.MenuHistorique.BOUTONS);
+        org.Cry_Legende.sHShopJoueur.menus.ConfigReserve nouvelleReserve = lire("menus/reserve.yml",
+                f -> org.Cry_Legende.sHShopJoueur.menus.ConfigReserve.lire(f, "menus/reserve.yml", getLogger()));
+        ConfigMenu nouvelAnnuaire = menu("menus/annuaire.yml", org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire.BOUTONS);
         FichiersJeu nouveauJeu = lireFichiersDuJeu();
-        ConfigMenu nouvelAnnuaire;
-        org.Cry_Legende.sHShopJoueur.annuaire.Categories nouvellesCategories;
-        try (InputStream copie = getResource("menus/annuaire.yml")) {
-            YamlConfiguration fichier = new YamlConfiguration();
-            fichier.load(new File(getDataFolder(), "menus/annuaire.yml"));
-            if (copie != null) {
-                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
-            }
-            nouvelAnnuaire = ConfigMenu.lire(fichier, org.Cry_Legende.sHShopJoueur.menus.MenuAnnuaire.BOUTONS);
-        } catch (Exception e) {
-            throw new Exception("menus/annuaire.yml : " + e.getMessage(), e);
-        }
-        try {
-            YamlConfiguration categoriesFichier = new YamlConfiguration();
-            categoriesFichier.load(new File(getDataFolder(), "categories.yml"));
-            nouvellesCategories = org.Cry_Legende.sHShopJoueur.annuaire.Categories.lire(categoriesFichier, nom -> {
-                org.bukkit.Material materiau = org.bukkit.Material.matchMaterial(nom);
-                return materiau != null && materiau.isBlock();
-            });
-        } catch (Exception e) {
-            throw new Exception("categories.yml : " + e.getMessage(), e);
-        }
-        org.Cry_Legende.sHShopJoueur.objets.RechercheFloue nouvelleRecherche;
-        try (InputStream copie = getResource("recherche.yml")) {
-            YamlConfiguration fichier = new YamlConfiguration();
-            fichier.load(new File(getDataFolder(), "recherche.yml"));
-            if (copie != null) {
-                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
-            }
-            nouvelleRecherche = org.Cry_Legende.sHShopJoueur.objets.RechercheFloue.lire(fichier);
-        } catch (Exception e) {
-            throw new Exception("recherche.yml : " + e.getMessage(), e);
-        }
-        org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend nouveauQuiVend;
-        try (InputStream copie = getResource("qui-vend.yml")) {
-            YamlConfiguration fichier = new YamlConfiguration();
-            fichier.load(new File(getDataFolder(), "qui-vend.yml"));
-            if (copie != null) {
-                fichier.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(copie, StandardCharsets.UTF_8)));
-            }
-            nouveauQuiVend = org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend.lire(fichier);
-        } catch (Exception e) {
-            throw new Exception("qui-vend.yml : " + e.getMessage(), e);
-        }
-        org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration nouvelleMigration;
-        try {
-            nouvelleMigration = org.Cry_Legende.sHShopJoueur.migration.ReglagesMigration.lire(config.getConfigurationSection("migration"));
-        } catch (IllegalArgumentException e) {
-            throw new Exception("config.yml : " + e.getMessage(), e);
-        }
-        MoteurIdentite moteur;
-        try (InputStreamReader lecteurFichier = new InputStreamReader(
-                Files.newInputStream(new File(getDataFolder(), "objets.yml").toPath()), StandardCharsets.UTF_8)) {
-            moteur = MoteurIdentite.charger(lecteurFichier);
-        } catch (Exception e) {
-            throw new Exception("objets.yml : " + e.getMessage(), e);
-        }
+        org.Cry_Legende.sHShopJoueur.annuaire.Categories nouvellesCategories = lire("categories.yml",
+                f -> org.Cry_Legende.sHShopJoueur.annuaire.Categories.lire(f, nom -> {
+                    org.bukkit.Material materiau = org.bukkit.Material.matchMaterial(nom);
+                    return materiau != null && materiau.isBlock();
+                }, getLogger()), "categories");
+        org.Cry_Legende.sHShopJoueur.objets.RechercheFloue nouvelleRecherche = lire("recherche.yml",
+                org.Cry_Legende.sHShopJoueur.objets.RechercheFloue::lire, "synonymes");
+        org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend nouveauQuiVend = lire("qui-vend.yml",
+                org.Cry_Legende.sHShopJoueur.demandes.ConfigQuiVend::lire, "abreviations", "objets-courants");
+        MoteurIdentite moteur = lire("objets.yml", '|', MoteurIdentite::lire, "familles");
         this.settings = nouveauxReglages;
         if (this.stocks != null && this.registre != null) {
             // les stocks déjà relus prennent la capacité de leur niveau telle qu'elle vient d'être lue
             this.stocks.recalibrer(this.registre.tous());
+        }
+        if (this.aveuglement != null) {
+            this.aveuglement.setEnabled(nouveauxReglages.aveugler());
+        }
+        if (this.ecrivain != null) {
+            this.ecrivain.demarrer(nouveauxReglages.ecritureSecondes());
         }
         this.messages = nouveauxMessages;
         this.configBoutique = nouveauMenuBoutique;
@@ -1136,7 +1018,6 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
             this.etiquettes.toutRedessiner();
         }
         this.configMonShop = nouveauMonShop;
-        this.reglagesMigration = nouvelleMigration;
         this.configMesShops = nouveauMesShops;
         this.configHistorique = nouvelHistorique;
         this.configMessages = nouveauxMessagesMenu;

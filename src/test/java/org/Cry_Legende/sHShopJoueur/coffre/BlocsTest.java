@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Les blocs qui portent un shop : le Coffre boutique, et les coffres piégés et tonneaux repris de ChestShop. */
+/** Les blocs qui portent un shop : le Coffre boutique, et les coffres piégés et tonneaux des anciens shops à pancarte. */
 class BlocsTest {
 
     private static Shop shop(CleBloc bloc, CleBloc bloc2) {

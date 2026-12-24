@@ -5,10 +5,15 @@ api-version: '1.21'
 author: Cry_Legende
 description: "Shops joueurs : Coffre boutique, stock par niveau, étiquette sur le coffre, annuaire « Shops joueurs »."
 # Vault : argent des clients ; SuperiorSkyblock2 : île de chaque shop, ses droits et sa banque ; PlaceholderAPI : placeholders ;
-# SHShop : prix de référence du /shop, et ses bâtons de vente vendent la réserve d'un shop ; ChestShop : lecture des
-# anciens shops pendant la conversion ; AdvancedChests : reconnaître les coffres améliorés ; SHWorldEditJoueur : /cut
-# sur un Coffre boutique.
-softdepend: [Vault, SuperiorSkyblock2, PlaceholderAPI, SHShop, ChestShop, SHCoffres, AdvancedChests, SHWorldEditJoueur, SHInventoryPages]
+# SHShop : prix de référence du /shop, et ses bâtons de vente vendent la réserve d'un shop ; SHWorldEditJoueur : /cut sur un
+# Coffre boutique ; SHInventoryPages : « Tout déposer » prend aussi dans les autres pages.
+softdepend:
+  - Vault
+  - SuperiorSkyblock2
+  - PlaceholderAPI
+  - SHShop
+  - SHWorldEditJoueur
+  - SHInventoryPages
 # Chargées par Paper dans le classloader du plugin.
 libraries:
   - com.zaxxer:HikariCP:5.1.0
@@ -17,7 +22,7 @@ libraries:
 commands:
   shshopjoueur:
     description: Administration de SHShopJoueur.
-    usage: /<command> <info|history|close|pause|resume|migration|reload|give>
+    usage: /<command> <info|history|close|pause|resume|reload|give>
     aliases: [shsj]
   shopsjoueurs:
     description: Ouvre la liste des shops des joueurs, ou les shops de l'île d'un joueur.
@@ -58,7 +63,6 @@ permissions:
       shshopjoueur.admin.close: true
       shshopjoueur.admin.pause: true
       shshopjoueur.admin.resume: true
-      shshopjoueur.admin.migration: true
       shshopjoueur.admin.reload: true
       shshopjoueur.admin.give: true
   shshopjoueur.admin.info:
@@ -75,9 +79,6 @@ permissions:
     default: op
   shshopjoueur.admin.resume:
     description: /shshopjoueur resume, rouvre les échanges.
-    default: op
-  shshopjoueur.admin.migration:
-    description: /shshopjoueur migration, état de la conversion des shops ChestShop.
     default: op
   shshopjoueur.admin.reload:
     description: /shshopjoueur reload, recharge les fichiers de configuration.

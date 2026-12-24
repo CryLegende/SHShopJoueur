@@ -6,7 +6,7 @@
 
 *Shops joueurs : Coffre boutique, réserve comptée à l'unité par niveau, étiquette sur le coffre, annuaire « Shops joueurs ».*
 
-<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale%20(pr%C3%A9vu)-3aa655?style=for-the-badge" alt="SkyHand Opale (prévu)">
+<img src="https://img.shields.io/badge/Paper-26.4-f2a900?style=for-the-badge" alt="Paper 26.4"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
 </div>
 
@@ -114,7 +114,7 @@ Utilisé sur : **Opale**.
   jamais le plus grand de sa limite et de ce qu'elle portait déjà. Un coffre neuf, venu d'une autre île ou sans cette
   marque suit la limite. Texte vide ou qui ne donne pas un
   entier (un avertissement est écrit une fois dans la console) : pas de limite. Hors d'une île, sans SuperiorSkyblock2 ou
-  avec `shshopjoueur.bypass.limite`, rien n'est limité. La reprise des shops ChestShop n'est jamais limitée.
+  avec `shshopjoueur.bypass.limite`, rien n'est limité.
 
 ## Réserve illisible
 
@@ -124,25 +124,6 @@ shop : ni achat, ni vente, ni dépôt, ni retrait, ni entonnoir, ni fermeture, e
 La console nomme le shop, qui l'a posé et où il est, et `/shsj info` montre « illisible ». Pour le débloquer, réparer sa
 ligne depuis une sauvegarde, ou la supprimer pour repartir d'une réserve vide
 (`DELETE FROM shopjoueur_stock WHERE shop_id = <numéro>;`), puis redémarrer.
-
-## Reprise des shops ChestShop
-
-Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: true` (ou `/shsj migration start`).
-
-- Chaque pancarte ChestShop (journal `ChestShop.log`, plus un fichier de positions issu d'un scan des régions) devient
-  un shop sur le même coffre : propriétaire, objet lu par ChestShop, lot, prix, entonnoirs. Coffre double → niveau IV
-  (3 456 objets, ses 54 piles), coffre simple, piégé ou tonneau → niveau III (1 728, ses 27 piles). Ce qui n'est pas l'objet du shop va aux objets à récupérer.
-- Le shop devient un Coffre boutique comme ceux qu'on pose : un coffre simple dont l'avant est là où était la pancarte
-  (au-dessus ou en dessous : dans le sens où elle se lisait). L'autre moitié d'un coffre double disparaît, un tonneau ou
-  un coffre piégé devient un coffre. Ce qui tenait sur un bloc retiré ou changé (cadre et son objet, pancarte, torche)
-  va aux objets à récupérer ; un entonnoir qui touchait la moitié retirée est signalé au propriétaire.
-- Plusieurs pancartes du même objet sur un coffre : un seul shop, le plus petit lot. Les pancartes sur un coffre
-  amélioré ou collecteur (SHCoffres, AdvancedChests) restent telles quelles.
-- Écriture en deux étapes (shop en base, puis coffre vidé et mis en forme s'il n'a pas bougé), sûre après un arrêt
-  brutal : un shop n'est compté sûr qu'après un `save-all flush`, sinon il est revérifié au démarrage suivant, bloc par
-  bloc (les deux moitiés d'un coffre double peuvent dater de deux enregistrements différents).
-- Chaque propriétaire reçoit un message à sa connexion ; `/shsj migration report` écrit le détail pancarte par
-  pancarte dans `plugins/SHShopJoueur/migration/`. Les échanges des 30 derniers jours rejoignent l'historique.
 
 ## Placeholders
 
@@ -159,7 +140,7 @@ Au redémarrage de la bascule, ChestShop encore installé : `migration.auto: tru
 
 ## Dépendances
 
-- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île, shops d'une île), `PlaceholderAPI` (placeholders), `SHShop` (prix de référence du `/shop`), `ChestShop` (lecture des shops à reprendre), `SHCoffres` et `AdvancedChests` (reconnaître les coffres améliorés), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique), `SHInventoryPages` (« Tout déposer » prend aussi dans les autres pages, service `ISHInventoryPagesAPI`) ; `SHShop` sert aussi aux bâtons de vente, qui vendent la réserve d'un shop (service `ConteneurVente`)
+- Optionnelles : `Vault` (argent des échanges), `SuperiorSkyblock2` (droits d'île, shops d'une île), `PlaceholderAPI` (placeholders), `SHShop` (prix de référence du `/shop`), `SHWorldEditJoueur` (`/cut` sur un Coffre boutique), `SHInventoryPages` (« Tout déposer » prend aussi dans les autres pages, service `ISHInventoryPagesAPI`) ; `SHShop` sert aussi aux bâtons de vente, qui vendent la réserve d'un shop (service `ConteneurVente`)
 
 HikariCP et le pilote MariaDB sont chargés par `libraries:` de `plugin.yml`.
 
@@ -180,7 +161,6 @@ Les boutons des messages du chat lancent `/shopsjoueurs aller <shop>`, `/shopsjo
 | `/shshopjoueur pause` | `/shsj pause` | Coupe tous les échanges du serveur. | `shshopjoueur.admin.pause` |
 | `/shshopjoueur resume` | `/shsj resume` | Rouvre les échanges. | `shshopjoueur.admin.resume` |
 | `/shshopjoueur give <joueur> [niveau]` | `/shsj give <joueur> [niveau]` | Donne un Coffre boutique (niveau 1 par défaut). | `shshopjoueur.admin.give` |
-| `/shshopjoueur migration <start\|status\|report>` | `/shsj migration <start\|status\|report>` | Reprise des shops ChestShop : lancement, état, rapport. | `shshopjoueur.admin.migration` |
 | `/shshopjoueur reload` | `/shsj reload` | Relit les fichiers de configuration ; rien ne change si l'un est illisible. | `shshopjoueur.admin.reload` |
 
 ## Permissions
@@ -197,7 +177,6 @@ Les boutons des messages du chat lancent `/shopsjoueurs aller <shop>`, `/shopsjo
 | `shshopjoueur.admin.close` | `/shshopjoueur close`, ferme le shop visé (stock rendu au chef de l'île). | `op` |
 | `shshopjoueur.admin.pause` | `/shshopjoueur pause`, coupe tous les échanges du serveur. | `op` |
 | `shshopjoueur.admin.resume` | `/shshopjoueur resume`, rouvre les échanges. | `op` |
-| `shshopjoueur.admin.migration` | `/shshopjoueur migration`, conversion des shops ChestShop. | `op` |
 | `shshopjoueur.admin.reload` | `/shshopjoueur reload`, recharge les fichiers de configuration. | `op` |
 | `shshopjoueur.admin.give` | `/shshopjoueur give <joueur> [niveau]`, donne un Coffre boutique. | `op` |
 
@@ -207,7 +186,7 @@ Fichiers par défaut, avec des valeurs d'exemple (le mot de passe de la base de 
 
 <pre>
 plugins/SHShopJoueur/
-├── <a href="src/main/resources/config.yml">config.yml</a>       base de données, prix et limites, niveaux, étiquettes, sons, entonnoirs, stand, reprise ChestShop
+├── <a href="src/main/resources/config.yml">config.yml</a>       base de données, prix et limites, niveaux, étiquettes, sons, entonnoirs, stand
 ├── <a href="src/main/resources/messages.yml">messages.yml</a>     tous les textes
 ├── <a href="src/main/resources/objets.yml">objets.yml</a>       familles d'objets spéciaux
 ├── <a href="src/main/resources/categories.yml">categories.yml</a>   catégories de « Shops joueurs »
@@ -229,7 +208,7 @@ plugins/SHShopJoueur/
     └── <a href="src/main/resources/assets/version">version</a>
 </pre>
 
-`config.yml`, `messages.yml`, `objets.yml`, `categories.yml`, `recherche.yml`, `qui-vend.yml`, `corrections.yml`, `menus/*.yml` et `assets/*.yml` se relisent avec `/shsj reload`, sauf la section `base-de-donnees` de `config.yml` qui demande un redémarrage.
+`config.yml`, `messages.yml`, `objets.yml`, `categories.yml`, `recherche.yml`, `qui-vend.yml`, `corrections.yml`, `menus/*.yml` et `assets/*.yml` se relisent avec `/shsj reload`, sauf `serveur` et la section `base-de-donnees` de `config.yml` qui demandent un redémarrage. Au démarrage comme au rechargement, les options nouvelles d'une version sont ajoutées à leur place dans les fichiers du serveur (rien d'autre n'y change), et la console dit les options inconnues, mal écrites ou écrites deux fois. Un fichier faux laisse la configuration en place au rechargement ; au démarrage, le fichier livré le remplace en attendant, sauf `config.yml`. Un objet que le jeu ne connaît plus dans un menu est remplacé par l'objet livré, avec une ligne en console.
 
 - `config.yml` : base de données, prix et limites, prix du Coffre boutique et premier coffre offert
   (`coffre.premier-offert` : un joueur qui n'a jamais eu de coffre ni de shop reçoit le premier sans payer une fois
@@ -238,7 +217,7 @@ plugins/SHShopJoueur/
   coûts d'amélioration, limite de shops par île (`limites.shops-par-ile`), « Prévenez-moi » (`alertes-objets`), résumé de
   l'absence dans le chat (`absence.message`), regroupement des lignes de l'historique (`historique.regroupement-minutes`),
   étiquettes, sons, entonnoirs, stand du spawn (`stand.blocs` : un clic droit donne un Coffre boutique ;
-  `stand.pancartes` : le plugin y écrit `menus.stand.pancarte`), reprise ChestShop (`migration`), objets qu'aucun
+  `stand.pancartes` : le plugin y écrit `menus.stand.pancarte`), objets qu'aucun
   shop ne peut racheter (`rachat-interdit.objets` : une famille de `objets.yml`, une identité exacte telle que
   `/iteminfo` la montre au staff, ou un début suivi de `*` ; la vente reste possible, la fenêtre de création ne propose
   que la vente, et au démarrage comme à chaque `/shsj reload` les shops qui les rachetaient arrêtent tout seuls, leurs

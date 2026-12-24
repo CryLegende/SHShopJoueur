@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.logging.Logger;
 
 /**
  * Le menu de la réserve (menus/reserve.yml) : ses boutons, et les cases où se montrent les variantes de l'objet du shop.
@@ -16,8 +17,9 @@ public record ConfigReserve(ConfigMenu menu, List<Integer> variantes) {
     public static final List<String> BOUTONS = List.of("infos", "vide", "precedent", "suivant", "deposer", "retirer-pile",
             "retirer-tout", "retirer-nombre");
 
-    public static ConfigReserve lire(ConfigurationSection c) {
-        ConfigMenu menu = ConfigMenu.lire(c, BOUTONS);
+    /** « fichier » : son nom, pour la console. */
+    public static ConfigReserve lire(ConfigurationSection c, String fichier, Logger logger) {
+        ConfigMenu menu = ConfigMenu.lire(c, BOUTONS, Set.of(), fichier, logger);
         List<Integer> variantes = c.getIntegerList("variantes");
         if (variantes.isEmpty()) {
             throw new IllegalArgumentException("variantes : au moins une case");

@@ -23,47 +23,6 @@ class PilesTest {
     }
 
     @Test
-    void compterParIdentite() {
-        Pile[] cases = {terre(10), cleA(3), null, cleB(2), terre(64)};
-        assertEquals(74, Piles.compter(cases, "id-terre"));
-        assertEquals(5, Piles.compter(cases, "id-cle"));
-        assertEquals(0, Piles.compter(cases, "id-autre"));
-    }
-
-    @Test
-    void placePourUnObjetExact() {
-        Pile[] cases = {terre(10), cleA(3), null, terre(64)};
-        // 54 dans la pile de 10, 64 dans la case vide, rien dans la pile pleine ni dans la clé
-        assertEquals(118, Piles.place(cases, "exact-terre", 64));
-        assertEquals(61 + 64, Piles.place(cases, "exact-cle-a", 64));
-        assertEquals(64, Piles.place(cases, "exact-cle-b", 64));
-    }
-
-    @Test
-    void placeAvecUnePileMaximaleDe16() {
-        Pile[] cases = {new Pile("exact-oeuf", "id-oeuf", 10, 16), null};
-        assertEquals(6 + 16, Piles.place(cases, "exact-oeuf", 16));
-    }
-
-    @Test
-    void retraitsDepuisLesDernieresCases() {
-        Pile[] cases = {cleA(3), terre(5), cleB(2), cleA(1)};
-        List<int[]> retraits = Piles.retraits(cases, "id-cle", 4);
-        assertEquals(3, retraits.size());
-        assertArrayEquals(new int[]{3, 1}, retraits.get(0));
-        assertArrayEquals(new int[]{2, 2}, retraits.get(1));
-        assertArrayEquals(new int[]{0, 1}, retraits.get(2));
-    }
-
-    @Test
-    void retraitsLimitesAuStock() {
-        Pile[] cases = {cleA(3), null};
-        List<int[]> retraits = Piles.retraits(cases, "id-cle", 10);
-        assertEquals(1, retraits.size());
-        assertArrayEquals(new int[]{0, 3}, retraits.get(0));
-    }
-
-    @Test
     void ajoutsCompletentDAbordLesPilesExistantes() {
         Pile[] cases = {null, terre(60), cleA(5), terre(64), null};
         List<int[]> ajouts = Piles.ajouts(cases, "exact-terre", 64, 70);
@@ -99,10 +58,15 @@ class PilesTest {
     }
 
     @Test
-    void stockVide() {
-        Pile[] cases = new Pile[9];
-        assertEquals(0, Piles.compter(cases, "id-terre"));
-        assertEquals(9 * 64, Piles.place(cases, "exact-terre", 64));
-        assertEquals(0, Piles.retraits(cases, "id-terre", 5).size());
+    void inventaireVide() {
+        assertEquals(9 * 64, Piles.combienRentrent(new Pile[9], List.of(terre(64 * 12))));
+        assertEquals(0, Piles.combienRentrent(new Pile[9], List.of()));
+    }
+
+    /** Des œufs (piles de 16) complètent une pile entamée puis prennent une case, jamais plus. */
+    @Test
+    void unePileMaximaleDe16() {
+        Pile[] cases = {new Pile("exact-oeuf", "id-oeuf", 10, 16), null};
+        assertEquals(6 + 16, Piles.combienRentrent(cases, List.of(new Pile("exact-oeuf", "id-oeuf", 64, 16))));
     }
 }

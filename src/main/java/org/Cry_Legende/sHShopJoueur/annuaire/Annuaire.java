@@ -135,10 +135,6 @@ public final class Annuaire {
         return Marche.classer(offres, this.activite.parIdentite(), this::nomSimple);
     }
 
-    public Marche.Stat stat(String identite) {
-        return this.activite.parIdentite().getOrDefault(identite, Marche.Stat.AUCUNE);
-    }
-
     /** Nom utile en texte simple d'une identité qui a au moins un shop (son modèle n'est lu qu'une fois). */
     public String nomSimple(String identite) {
         return nomSimple(identite, () -> {

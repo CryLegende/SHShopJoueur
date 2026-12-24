@@ -2,12 +2,10 @@ package org.Cry_Legende.sHShopJoueur.coffre;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
-import org.Cry_Legende.sHShopJoueur.Permissions;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
 import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.boutique.Shop;
 import org.Cry_Legende.sHShopJoueur.ile.AccesIle;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;

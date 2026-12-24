@@ -1,7 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.coffre;
 
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
-import org.Cry_Legende.sHShopJoueur.donnees.DepotMigration;
 import org.Cry_Legende.sHShopJoueur.donnees.DepotRetours;
 import org.Cry_Legende.sHShopJoueur.stock.Pile;
 import org.Cry_Legende.sHShopJoueur.stock.Piles;
@@ -26,8 +25,8 @@ import java.util.logging.Level;
  * fermeture, puis chaque minute tant qu'il reste quelque chose. Ce qui rentre dans l'inventaire est calculé d'abord,
  * la base est mise à jour ensuite, et seuls les objets retirés de la base sont donnés : un refus de la base ne donne
  * rien (réessayé plus tard), jamais deux fois. Ce qui ne rentre finalement pas retourne en base, et de même ce que l'arrêt du
- * serveur laisse en route entre la base et l'inventaire. Ce que la reprise ChestShop
- * a mis de côté n'est rendu qu'au clic sur « Objets à récupérer » (Mes shops) : compté, et rappelé une fois par connexion.
+ * serveur laisse en route entre la base et l'inventaire. Ce que les anciens shops à pancarte ont laissé n'est rendu qu'au clic
+ * sur « Objets à récupérer » (Mes shops) : compté, et rappelé une fois par connexion.
  */
 public final class Restitution implements Listener {
 
@@ -52,9 +51,8 @@ public final class Restitution implements Listener {
     record Tri(List<DepotRetours.Retour> aRendre, List<DepotRetours.Retour> misDeCote) {
     }
 
-    /** Raisons rendues seulement au clic sur « Objets à récupérer » : ce que la reprise ChestShop a mis de côté. */
-    private static final Set<String> AU_CLIC = Set.of(DepotMigration.RAISON_RETOURS, DepotMigration.RAISON_RETOURS_FORME,
-            DepotMigration.RAISON_RETOURS_EN_ATTENTE);
+    /** Raisons rendues seulement au clic sur « Objets à récupérer » : ce que les anciens shops à pancarte ont laissé. */
+    private static final Set<String> AU_CLIC = Set.of("reprise-chestshop", "coffre-simple");
 
     private interface Ecriture {
         void faire() throws Exception;
@@ -131,7 +129,7 @@ public final class Restitution implements Listener {
         rendre(joueur, annoncer, false);
     }
 
-    /** Comme {@link #rendre(Player, boolean)} ; « demande » : clic sur « Objets à récupérer », la reprise ChestShop comprise. */
+    /** Comme {@link #rendre(Player, boolean)} ; « demande » : clic sur « Objets à récupérer », les anciens shops compris. */
     public void rendre(Player joueur, boolean annoncer, boolean demande) {
         UUID id = joueur.getUniqueId();
         if (!this.enCours.add(id)) {

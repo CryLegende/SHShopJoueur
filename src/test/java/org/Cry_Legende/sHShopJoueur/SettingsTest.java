@@ -19,6 +19,12 @@ class SettingsTest {
         }
     }
 
+    /** Un fichier du serveur, la copie du jar en valeurs par défaut (comme le rend FichierConfig). */
+    static YamlConfiguration avecDefauts(YamlConfiguration serveur, YamlConfiguration livre) {
+        serveur.setDefaults(livre);
+        return serveur;
+    }
+
     /** Limite de shops par île : éteinte dans le fichier livré, texte lu sans les espaces autour. */
     @Test
     void limiteDeShopsParIle() throws Exception {
@@ -33,7 +39,7 @@ class SettingsTest {
     void alertesEtResumeDAbsence() throws Exception {
         YamlConfiguration ancien = new YamlConfiguration();
         ancien.loadFromString("serveur: opale\n");
-        Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(ancien, livre()));
+        Settings s = Settings.lire(avecDefauts(ancien, livre()));
         assertEquals(new Settings.Alertes(5, 30L * 24 * 3600 * 1000, 5), s.alertes());
         assertTrue(s.absenceMessage());
         ancien.set("absence.message", false);
@@ -118,7 +124,7 @@ class SettingsTest {
     void unPrixDuServeurNeSeMelangePasAuPrixLivre() throws Exception {
         YamlConfiguration partiel = new YamlConfiguration();
         partiel.loadFromString("coffre:\n  prix:\n    objets:\n      ECHO_SHARD: 1\n    shcoins: 0\n");
-        Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(partiel, livre()));
+        Settings s = Settings.lire(avecDefauts(partiel, livre()));
         assertEquals(1, s.prixCoffre().objets().get(Material.ECHO_SHARD));
         assertEquals(0, s.prixCoffre().xp());
     }
@@ -140,7 +146,7 @@ class SettingsTest {
     void unFichierPartielReprendLesValeursLivrees() throws Exception {
         YamlConfiguration partiel = new YamlConfiguration();
         partiel.loadFromString("base-de-donnees:\n  nom: mc_test\n");
-        Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(partiel, livre()));
+        Settings s = Settings.lire(avecDefauts(partiel, livre()));
         assertEquals("mc_test", s.base().nom());
         assertEquals(6, s.niveaux().size());
         assertEquals(new Settings.Niveau(3, 1728, 3_000_000L, "aqua"), s.niveau(3));
@@ -155,7 +161,7 @@ class SettingsTest {
         YamlConfiguration partiel = new YamlConfiguration();
         partiel.loadFromString("niveaux:\n  1: {capacite: 100, cout: 0, couleur: gray}\n  2: {capacite: 300, cout: 5, couleur: green}\n"
                 + "coffre:\n  prix:\n    objets:\n      DIAMOND: 2\n");
-        Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(partiel, livre()));
+        Settings s = Settings.lire(avecDefauts(partiel, livre()));
         assertEquals(2, s.niveaux().size());
         assertEquals(1, s.prixCoffre().objets().size());
         assertEquals(2, s.prixCoffre().objets().get(Material.DIAMOND));
@@ -166,7 +172,7 @@ class SettingsTest {
     void unNiveauDuServeurSansCapacitePrendCelleDuJar() throws Exception {
         YamlConfiguration ancien = new YamlConfiguration();
         ancien.loadFromString("niveaux:\n  1: {lignes: 1, cout: 0, couleur: gray}\n  2: {lignes: 2, cout: 5, couleur: green}\n");
-        Settings s = Settings.lire(SHShopJoueurConfig.avecDefauts(ancien, livre()));
+        Settings s = Settings.lire(avecDefauts(ancien, livre()));
         assertEquals(2, s.niveaux().size());
         assertEquals(192, s.niveau(1).capacite());
         assertEquals(576, s.niveau(2).capacite());

@@ -45,10 +45,8 @@ public final class DepotShops implements EcritureEnAttente.Cible {
     /** Tous les shops de ce serveur ; une ligne illisible est passée et signalée, les autres se chargent. */
     public List<Shop> chargerTous(java.util.function.Consumer<String> avertir) throws SQLException {
         List<Shop> shops = new ArrayList<>();
-        // un shop repris de ChestShop dont le monde n'a pas encore été enregistré depuis attend la vérification du démarrage
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement(
-                "SELECT * FROM " + this.base.table("shops") + " WHERE serveur = ? AND id NOT IN (SELECT shop_id FROM "
-                        + this.base.table("migration") + " WHERE shop_id IS NOT NULL AND etat = 'FINI' AND verifie = 0)")) {
+                "SELECT * FROM " + this.base.table("shops") + " WHERE serveur = ?")) {
             s.setString(1, this.serveur);
             try (ResultSet r = s.executeQuery()) {
                 while (r.next()) {
@@ -61,17 +59,6 @@ public final class DepotShops implements EcritureEnAttente.Cible {
             }
         }
         return shops;
-    }
-
-    /** Un shop par son numéro, quel que soit son serveur (shop repris de ChestShop qui vient d'être fini) ; null s'il n'existe pas. */
-    public Shop chargerUn(long id) throws SQLException {
-        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement(
-                "SELECT * FROM " + this.base.table("shops") + " WHERE id = ?")) {
-            s.setLong(1, id);
-            try (ResultSet r = s.executeQuery()) {
-                return r.next() ? lire(r) : null;
-            }
-        }
     }
 
     private static Shop lire(ResultSet r) throws SQLException {
@@ -112,71 +99,6 @@ public final class DepotShops implements EcritureEnAttente.Cible {
             }
         }
         return stocks;
-    }
-
-    /** Ces shops-là, quel que soit leur serveur (reprise au démarrage), par paquets de 500 numéros. */
-    public java.util.Map<Long, Shop> chargerParNumeros(java.util.Collection<Long> ids) throws SQLException {
-        java.util.Map<Long, Shop> shops = new java.util.HashMap<>();
-        for (List<Long> paquet : paquets(ids)) {
-            try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT * FROM " + this.base.table("shops")
-                    + " WHERE id IN (" + String.join(",", java.util.Collections.nCopies(paquet.size(), "?")) + ")")) {
-                for (int i = 0; i < paquet.size(); i++) {
-                    s.setLong(i + 1, paquet.get(i));
-                }
-                try (ResultSet r = s.executeQuery()) {
-                    while (r.next()) {
-                        Shop shop = lire(r);
-                        shops.put(shop.id(), shop);
-                    }
-                }
-            }
-        }
-        return shops;
-    }
-
-    /** Le stock de ces shops-là, par paquets de 500 numéros. */
-    public java.util.Map<Long, byte[]> chargerStocks(java.util.Collection<Long> ids) throws SQLException {
-        java.util.Map<Long, byte[]> stocks = new java.util.HashMap<>();
-        for (List<Long> paquet : paquets(ids)) {
-            try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT shop_id, contenu FROM "
-                    + this.base.table("stock") + " WHERE shop_id IN (" + String.join(",", java.util.Collections.nCopies(paquet.size(), "?")) + ")")) {
-                for (int i = 0; i < paquet.size(); i++) {
-                    s.setLong(i + 1, paquet.get(i));
-                }
-                try (ResultSet r = s.executeQuery()) {
-                    while (r.next()) {
-                        stocks.put(r.getLong(1), r.getBytes(2));
-                    }
-                }
-            }
-        }
-        return stocks;
-    }
-
-    private static List<List<Long>> paquets(java.util.Collection<Long> ids) {
-        List<Long> tous = new ArrayList<>(new java.util.LinkedHashSet<>(ids));
-        List<List<Long>> paquets = new ArrayList<>();
-        for (int i = 0; i < tous.size(); i += 500) {
-            paquets.add(tous.subList(i, Math.min(tous.size(), i + 500)));
-        }
-        return paquets;
-    }
-
-    public byte[] chargerStock(long shopId) throws SQLException {
-        try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement(
-                "SELECT contenu FROM " + this.base.table("stock") + " WHERE shop_id = ?")) {
-            s.setLong(1, shopId);
-            try (ResultSet r = s.executeQuery()) {
-                return r.next() ? r.getBytes(1) : null;
-            }
-        }
-    }
-
-    /** Enregistre un nouveau shop et rend son numéro (origine : NOUVEAU ou CHESTSHOP). */
-    public long inserer(UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, byte[] objet, String identite,
-                        int lot, long prixVente, long prixRachat, int niveau, Shop.Type type, String origine)
-            throws SQLException {
-        return inserer(proprietaire, null, bloc, bloc2, face, objet, identite, lot, prixVente, prixRachat, niveau, type, origine);
     }
 
     /** Enregistre un nouveau shop posé sur cette île (null hors d'une île) et rend son numéro. */

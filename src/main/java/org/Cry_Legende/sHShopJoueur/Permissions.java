@@ -1,10 +1,6 @@
 package org.Cry_Legende.sHShopJoueur;
 
-import org.bukkit.permissions.Permission;
-import org.bukkit.plugin.PluginManager;
-import org.bukkit.plugin.java.JavaPlugin;
-
-/** Les permissions du plugin, et celles de plugin.yml que le serveur ne connaît pas encore (chargement à chaud). */
+/** Les permissions du plugin que le code demande (toutes déclarées dans plugin.yml). */
 public final class Permissions {
 
     /** Acheter, vendre, ouvrir la liste des shops. */
@@ -17,15 +13,5 @@ public final class Permissions {
     public static final String BYPASS_LIMITE = "shshopjoueur.bypass.limite";
 
     private Permissions() {
-    }
-
-    @SuppressWarnings("UnstableApiUsage")
-    static void enregistrerManquantes(JavaPlugin plugin) {
-        PluginManager gestionnaire = plugin.getServer().getPluginManager();
-        for (Permission permission : plugin.getPluginMeta().getPermissions()) {
-            if (gestionnaire.getPermission(permission.getName()) == null) {
-                gestionnaire.addPermission(permission);
-            }
-        }
     }
 }

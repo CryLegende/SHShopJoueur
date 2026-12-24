@@ -3,7 +3,6 @@ package org.Cry_Legende.sHShopJoueur.menus;
 import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHShopJoueur.Messages;
 import org.Cry_Legende.sHShopJoueur.SHShopJoueur;
-import org.Cry_Legende.sHShopJoueur.boutique.CleBloc;
 import org.Cry_Legende.sHShopJoueur.coffre.Creation;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;

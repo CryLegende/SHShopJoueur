@@ -1,12 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.objets;
 
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.InvalidConfigurationException;
-import org.bukkit.configuration.file.YamlConfiguration;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.Reader;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -52,21 +47,9 @@ public final class MoteurIdentite {
     }
 
     /**
-     * Lit objets.yml. Le séparateur de chemin du YAML devient « | » : les chemins d'objet des conditions peuvent
-     * contenir des points (Bukkit.MaxEntities) sans être coupés en sous-sections.
+     * Lit objets.yml, chargé avec « | » pour séparateur de chemin : les chemins d'objet des conditions contiennent des points
+     * (Bukkit.MaxEntities). Lève IllegalArgumentException avec la clé à corriger si une famille est incomplète.
      */
-    public static MoteurIdentite charger(Reader lecteur) throws IOException, InvalidConfigurationException {
-        YamlConfiguration fichier = new YamlConfiguration();
-        fichier.options().pathSeparator('|');
-        StringBuilder texte = new StringBuilder();
-        try (BufferedReader tampon = new BufferedReader(lecteur)) {
-            tampon.lines().forEach(ligne -> texte.append(ligne).append('\n'));
-        }
-        fichier.loadFromString(texte.toString());
-        return lire(fichier);
-    }
-
-    /** Lit une configuration déjà chargée ; lève IllegalArgumentException avec la clé à corriger si une famille est incomplète. */
     public static MoteurIdentite lire(ConfigurationSection fichier) {
         List<RegleFamille> familles = new ArrayList<>();
         ConfigurationSection section = fichier.getConfigurationSection("familles");

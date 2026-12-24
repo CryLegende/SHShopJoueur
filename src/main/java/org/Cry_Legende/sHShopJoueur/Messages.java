@@ -8,10 +8,6 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 
-import java.io.File;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,20 +23,9 @@ public final class Messages {
 
     private final YamlConfiguration fichier;
 
-    private Messages(YamlConfiguration fichier) {
+    /** « fichier » : messages.yml, la copie du jar en valeurs par défaut. */
+    public Messages(YamlConfiguration fichier) {
         this.fichier = fichier;
-    }
-
-    /** Lit le fichier du serveur avec la copie du jar en valeurs par défaut ; lève une exception si le YAML est illisible. */
-    public static Messages charger(File fichierServeur, InputStream copieJar) throws Exception {
-        YamlConfiguration serveur = new YamlConfiguration();
-        serveur.load(fichierServeur);
-        if (copieJar != null) {
-            try (InputStreamReader lecteur = new InputStreamReader(copieJar, StandardCharsets.UTF_8)) {
-                serveur.setDefaults(YamlConfiguration.loadConfiguration(lecteur));
-            }
-        }
-        return new Messages(serveur);
     }
 
     /** Clé à employer pour un nombre : « clé-un » quand il vaut 1 et que cette clé existe (singulier), sinon la clé. */

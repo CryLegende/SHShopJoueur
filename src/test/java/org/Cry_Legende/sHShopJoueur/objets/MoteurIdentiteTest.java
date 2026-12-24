@@ -18,7 +18,10 @@ class MoteurIdentiteTest {
 
     static MoteurIdentite moteurLivre() {
         try (InputStream in = MoteurIdentiteTest.class.getResourceAsStream("/objets.yml")) {
-            return MoteurIdentite.charger(new InputStreamReader(in, StandardCharsets.UTF_8));
+            org.bukkit.configuration.file.YamlConfiguration objets = new org.bukkit.configuration.file.YamlConfiguration();
+            objets.options().pathSeparator('|');
+            objets.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+            return MoteurIdentite.lire(objets);
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }

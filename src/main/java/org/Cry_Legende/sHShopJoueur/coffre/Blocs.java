@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Les blocs qui portent un shop : le Coffre boutique (un coffre), et les coffres piégés et tonneaux repris des anciens
- * shops ChestShop, sur un bloc ou sur les deux moitiés d'un coffre double.
+ * Les blocs qui portent un shop : le Coffre boutique (un coffre), et les coffres piégés et tonneaux des anciens shops à
+ * pancarte, sur un bloc ou sur les deux moitiés d'un coffre double.
  */
 public final class Blocs {
 

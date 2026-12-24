@@ -44,11 +44,4 @@ class LotsTest {
         assertEquals(Long.MAX_VALUE, Lots.prixAchat(100_000_000_000_000L, 1, Integer.MAX_VALUE));
         assertEquals(17_280L * 100_000_000_000_000L, Lots.prixAchat(100_000_000_000_000L, 1, 17_280));
     }
-
-    @Test
-    void lotsComplets() {
-        assertEquals(2, Lots.lotsComplets(130, 64));
-        assertEquals(0, Lots.lotsComplets(63, 64));
-        assertEquals(5, Lots.lotsComplets(5, 1));
-    }
 }

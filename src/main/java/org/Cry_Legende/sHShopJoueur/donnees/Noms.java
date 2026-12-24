@@ -35,7 +35,6 @@ public final class Noms {
         }
     }
 
-    /** Le pseudo connu de ce joueur, ou « ? ». */
     /** Tous les pseudos connus (copie). */
     public Map<UUID, String> tous() {
         return Map.copyOf(this.noms);
@@ -43,7 +42,7 @@ public final class Noms {
 
     /**
      * Pseudo d'un joueur : celui retenu par le plugin, sinon celui que le serveur connaît (joueur déjà venu avant
-     * l'installation, propriétaire d'un shop repris de ChestShop), retenu à son tour ; « ? » si personne ne le connaît.
+     * l'installation), retenu à son tour ; « ? » si personne ne le connaît.
      */
     public String nom(UUID joueur) {
         String nom = this.noms.get(joueur);
@@ -56,11 +55,6 @@ public final class Noms {
         }
         this.noms.putIfAbsent(joueur, duServeur);
         return duServeur;
-    }
-
-    /** Vrai si le plugin a déjà ce pseudo (connexion ou reprise). */
-    public boolean connu(UUID joueur) {
-        return this.noms.containsKey(joueur);
     }
 
     /** À la connexion : retient le pseudo (et l'écrit en base s'il a changé). */

@@ -23,7 +23,7 @@ class ConfigBoutiqueTest {
 
     @Test
     void leMenuLivreSeLit() throws Exception {
-        ConfigBoutique c = ConfigBoutique.lire(livre());
+        ConfigBoutique c = ConfigBoutique.lire(livre(), "menu", null);
         assertEquals(3, c.lignes());
         assertEquals(13, c.caseObjet());
         assertEquals(List.of(12, 11, 10, 9), c.acheter().cases());
@@ -39,15 +39,17 @@ class ConfigBoutiqueTest {
     void uneCaseHorsDuMenuNommeLaCle() throws Exception {
         YamlConfiguration y = livre();
         y.set("vendre.cases", List.of(14, 15, 16, 40));
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigBoutique.lire(y));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigBoutique.lire(y, "menu", null));
         assertTrue(e.getMessage().startsWith("vendre.cases"), e.getMessage());
     }
 
+    /** Faute de frappe, ou objet renommé par une mise à jour du jeu : l'objet livré le remplace, le menu s'ouvre. */
     @Test
-    void unObjetInconnuNommeLaCle() throws Exception {
+    void unObjetInconnuPrendCeluiLivre() throws Exception {
         YamlConfiguration y = livre();
         y.set("acheter.objet", "BETON_VERT");
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigBoutique.lire(y));
-        assertTrue(e.getMessage().startsWith("acheter.objet"), e.getMessage());
+        assertEquals(Material.STONE, ConfigBoutique.lire(y, "menu", null).acheter().objet());
+        y.setDefaults(livre());
+        assertEquals(Material.LIME_CONCRETE, ConfigBoutique.lire(y, "menu", null).acheter().objet());
     }
 }

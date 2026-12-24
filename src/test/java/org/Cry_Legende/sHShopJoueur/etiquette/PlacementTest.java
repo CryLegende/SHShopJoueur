@@ -52,7 +52,7 @@ class PlacementTest {
     }
 
     /**
-     * Pancarte ChestShop sur le bout d'un coffre double (ses deux moitiés l'une derrière l'autre vues depuis la face) :
+     * Ancienne pancarte sur le bout d'un coffre double (ses deux moitiés l'une derrière l'autre vues depuis la face) :
      * l'étiquette va sur la moitié de ce bout, comme sur un coffre simple, et pas au milieu (elle serait dans le bloc).
      */
     @Test

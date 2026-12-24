@@ -78,18 +78,20 @@ public final class Stand implements Listener {
     /** « 500 XP », « 1 Éclat d'écho et 500 SHCoins », ou « gratuit ». */
     public String prix() {
         Settings.PrixCoffre prix = this.plugin.settings().prixCoffre();
+        Messages m = this.plugin.messages();
         List<String> morceaux = new ArrayList<>();
         prix.objets().forEach((materiau, quantite) -> {
             String nom = this.plugin.nomsFrancais().objet(materiau.getKey().getKey());
-            morceaux.add(quantite + " " + (nom != null ? nom : materiau.name().toLowerCase(Locale.ROOT)));
+            morceaux.add(m.brut("menus.stand.prix-objet", Map.of("quantite", String.valueOf(quantite),
+                    "objet", nom != null ? nom : materiau.name().toLowerCase(Locale.ROOT))));
         });
         if (prix.xp() > 0) {
-            morceaux.add(Prix.ecrireEntier(prix.xp()) + " XP");
+            morceaux.add(m.brut("menus.stand.prix-xp", Map.of("xp", Prix.ecrireEntier(prix.xp()))));
         }
         if (prix.centimes() > 0) {
-            morceaux.add(Prix.ecrire(prix.centimes()) + " SHCoins");
+            morceaux.add(m.brut("menus.stand.prix-shcoins", Map.of("montant", Prix.ecrire(prix.centimes()))));
         }
-        return morceaux.isEmpty() ? this.plugin.messages().brut("menus.stand.gratuit", Map.of()) : String.join(" et ", morceaux);
+        return morceaux.isEmpty() ? m.brut("menus.stand.gratuit", Map.of()) : String.join(m.brut("menus.stand.prix-et", Map.of()), morceaux);
     }
 
     /** Le bouton des menus : le prix, « offert » pour son premier coffre, ou quand le premier devient offert. */

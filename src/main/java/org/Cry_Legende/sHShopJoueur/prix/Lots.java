@@ -35,11 +35,6 @@ public final class Lots {
         return (int) Math.max(1, Math.min(lot, minimum));
     }
 
-    /** Nombre de lots complets dans « objets » objets. */
-    public static int lotsComplets(int objets, int lot) {
-        return objets / lot;
-    }
-
     /** Un montant plus grand que tout ce qui se compte (prix énorme multiplié par la place d'une réserve) : hors de portée. */
     private static long prorata(long prixLot, int lot, int objets, RoundingMode arrondi) {
         BigDecimal prix = BigDecimal.valueOf(prixLot).multiply(BigDecimal.valueOf(objets)).divide(BigDecimal.valueOf(lot), 0, arrondi);

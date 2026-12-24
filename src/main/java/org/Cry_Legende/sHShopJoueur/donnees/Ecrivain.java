@@ -54,7 +54,11 @@ public final class Ecrivain {
         this.stockEnOctets = stockEnOctets;
     }
 
+    /** Lance les enregistrements réguliers, ou change leur période (ecriture.secondes relu par /shsj reload). */
     public void demarrer(int secondes) {
+        if (this.tache != null) {
+            this.tache.cancel();
+        }
         long ticks = Math.max(1, secondes) * 20L;
         this.tache = this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::passage, ticks, ticks);
     }

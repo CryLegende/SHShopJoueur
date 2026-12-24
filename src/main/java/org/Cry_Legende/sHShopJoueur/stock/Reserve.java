@@ -47,10 +47,6 @@ public final class Reserve<T> {
         return Math.max(0, this.capacite - this.total);
     }
 
-    public boolean vide() {
-        return this.total == 0;
-    }
-
     public int compter(String identite) {
         int n = 0;
         for (Ligne<T> ligne : this.lignes) {

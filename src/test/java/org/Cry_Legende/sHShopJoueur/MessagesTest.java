@@ -18,6 +18,14 @@ class MessagesTest {
         }
     }
 
+    private static Messages lu(java.io.File fichier) {
+        return new Messages(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(fichier));
+    }
+
+    private static Messages lu(java.nio.file.Path fichier) {
+        return lu(fichier.toFile());
+    }
+
     @Test
     void unBoutonImpossibleEstGrisEtDroit() {
         net.kyori.adventure.text.Component gris = Messages.gris(Messages.depuisTexte("&a&lAcheter &f64"));
@@ -42,7 +50,7 @@ class MessagesTest {
         java.io.File fichier = java.io.File.createTempFile("messages", ".yml");
         fichier.deleteOnExit();
         java.nio.file.Files.write(fichier.toPath(), MessagesTest.class.getResourceAsStream("/messages.yml").readAllBytes());
-        Messages m = Messages.charger(fichier, null);
+        Messages m = lu(fichier);
         net.kyori.adventure.text.Component ligne = m.chat("erreur.limite-shops-ile", Map.of("nombre", "3", "limite", "5"));
         String brut = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(ligne);
         assertEquals("« SH » Votre île a déjà 3 shops sur 5. Augmentez la limite avec [/is upgrade].", brut);
@@ -63,7 +71,7 @@ class MessagesTest {
         java.io.File fichier = java.io.File.createTempFile("messages", ".yml");
         fichier.deleteOnExit();
         java.nio.file.Files.write(fichier.toPath(), MessagesTest.class.getResourceAsStream("/messages.yml").readAllBytes());
-        Messages m = Messages.charger(fichier, null);
+        Messages m = lu(fichier);
         net.kyori.adventure.text.Component ligne = m.chat("info.absence.detail", Map.of());
         java.util.List<net.kyori.adventure.text.event.ClickEvent> clics = new java.util.ArrayList<>();
         java.util.function.Consumer<net.kyori.adventure.text.Component>[] parcourir = new java.util.function.Consumer[1];
@@ -85,7 +93,7 @@ class MessagesTest {
         java.io.File fichier = java.io.File.createTempFile("messages", ".yml");
         fichier.deleteOnExit();
         java.nio.file.Files.write(fichier.toPath(), MessagesTest.class.getResourceAsStream("/messages.yml").readAllBytes());
-        Messages m = Messages.charger(fichier, null);
+        Messages m = lu(fichier);
         net.kyori.adventure.text.Component ligne = m.texteAvec("info.vendeurs.ligne", Map.of("ile", "Île de Test", "prix", "12", "stock", "340"),
                 "bouton", m.bouton("info.vendeurs.bouton-aller", "/shopsjoueurs aller 7"));
         assertEquals(" • Île de Test, 12 SHC l'unité (340) [Y aller]",
@@ -129,7 +137,7 @@ class MessagesTest {
     void auSingulierQuandLaCleExiste(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dossier) throws Exception {
         java.nio.file.Path fichier = dossier.resolve("messages.yml");
         java.nio.file.Files.writeString(fichier, "ventes: \"{n} ventes\"\nventes-un: \"Une vente\"\nfois: \"{n} fois\"\n");
-        Messages m = Messages.charger(fichier.toFile(), null);
+        Messages m = lu(fichier);
         assertEquals("ventes-un", m.accord("ventes", 1));
         assertEquals("ventes", m.accord("ventes", 2));
         assertEquals("ventes", m.accord("ventes", 0));
@@ -141,7 +149,7 @@ class MessagesTest {
     void unNomColoreGardeSesCouleurs(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dossier) throws Exception {
         java.nio.file.Path fichier = dossier.resolve("messages.yml");
         java.nio.file.Files.writeString(fichier, "objet: \"&7Vous allez proposer &f{objet}&7, {n} fois.\"\n");
-        Messages m = Messages.charger(fichier.toFile(), null);
+        Messages m = lu(fichier);
         net.kyori.adventure.text.Component nom = net.kyori.adventure.text.Component.text("Clé ",
                 net.kyori.adventure.text.format.TextColor.fromHexString("#ff55ff")).append(
                 net.kyori.adventure.text.Component.text("rare", net.kyori.adventure.text.format.NamedTextColor.AQUA));

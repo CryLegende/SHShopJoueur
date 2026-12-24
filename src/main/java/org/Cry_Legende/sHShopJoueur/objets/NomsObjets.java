@@ -78,10 +78,6 @@ public final class NomsObjets {
         return lire("enchantements", id);
     }
 
-    public String effet(String id) {
-        return lire("effets", id);
-    }
-
     public String creature(String id) {
         return lire("creatures", id);
     }

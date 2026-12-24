@@ -68,14 +68,6 @@ public final class BaseDeDonnees implements AutoCloseable {
     static List<String> misesAJour(String p) {
         return List.of("ALTER TABLE " + p + "shops ADD COLUMN IF NOT EXISTS conteneur VARCHAR(16) NOT NULL DEFAULT 'CHEST' AFTER face",
                 "ALTER TABLE " + p + "shops ADD COLUMN IF NOT EXISTS limite_rachat INT NOT NULL DEFAULT -1 AFTER prix_rachat",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS verifie TINYINT NOT NULL DEFAULT 0 AFTER annonce",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS retour_id BIGINT NULL AFTER shop_id",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS x2 INT NULL AFTER z",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS y2 INT NULL AFTER x2",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS z2 INT NULL AFTER y2",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS empreinte2 CHAR(40) NULL AFTER empreinte",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS objets_accroches INT NOT NULL DEFAULT 0 AFTER objets_retour",
-                "ALTER TABLE " + p + "migration ADD COLUMN IF NOT EXISTS accroches_traces MEDIUMTEXT NULL AFTER objets_accroches",
                 "ALTER TABLE " + p + "reglages ADD COLUMN IF NOT EXISTS notifs_visites TINYINT NOT NULL DEFAULT 1 AFTER resume_connexion",
                 // un shop appartient à l'île où il est posé ; ses échanges la gardent
                 "ALTER TABLE " + p + "shops ADD COLUMN IF NOT EXISTS ile CHAR(36) NULL AFTER proprietaire",
@@ -135,18 +127,6 @@ public final class BaseDeDonnees implements AutoCloseable {
                 "CREATE TABLE IF NOT EXISTS " + p + "attente (serveur VARCHAR(32) NOT NULL, monde VARCHAR(64) NOT NULL, "
                         + "x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, proprietaire CHAR(36) NOT NULL, niveau TINYINT NOT NULL, "
                         + "face VARCHAR(16) NOT NULL, pose_le DATETIME NOT NULL, PRIMARY KEY (serveur, monde, x, y, z)) "
-                        + "CHARACTER SET utf8mb4",
-                // reprise des shops ChestShop : une ligne par pancarte (son lieu), et où en est sa reprise
-                "CREATE TABLE IF NOT EXISTS " + p + "migration (id BIGINT AUTO_INCREMENT PRIMARY KEY, serveur VARCHAR(32) NOT NULL, "
-                        + "monde VARCHAR(64) NOT NULL, x INT NOT NULL, y INT NOT NULL, z INT NOT NULL, x2 INT NULL, y2 INT NULL, z2 INT NULL, "
-                        + "shop_id BIGINT NULL, "
-                        + "retour_id BIGINT NULL, etat VARCHAR(12) NOT NULL, raison VARCHAR(32) NULL, proprietaire CHAR(36) NULL, objet VARCHAR(64) NULL, "
-                        + "empreinte CHAR(40) NULL, empreinte2 CHAR(40) NULL, objets_avant INT NOT NULL DEFAULT 0, objets_stock INT NOT NULL DEFAULT 0, "
-                        + "objets_retour INT NOT NULL DEFAULT 0, objets_accroches INT NOT NULL DEFAULT 0, accroches_traces MEDIUMTEXT NULL, "
-                        + "pancarte MEDIUMTEXT NULL, "
-                        + "annonce TINYINT NOT NULL DEFAULT 0, "
-                        + "verifie TINYINT NOT NULL DEFAULT 0, "
-                        + "cree_le DATETIME NOT NULL, modifie_le DATETIME NOT NULL, UNIQUE KEY lieu (serveur, monde, x, y, z), "
-                        + "KEY proprietaire (proprietaire), KEY etat (etat)) CHARACTER SET utf8mb4");
+                        + "CHARACTER SET utf8mb4");
     }
 }

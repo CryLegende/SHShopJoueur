@@ -31,11 +31,10 @@
 #   history <joueur>        Derniers échanges des shops de l'île d'un joueur.
 #   close                   Ferme le shop visé ; son stock attend le chef de l'île dans « Shops de mon île ».
 #   pause | resume          Coupe ou rouvre tous les échanges du serveur, d'un coup.
-#   migration               État de la conversion des anciens shops ChestShop.
-#   reload                  Recharge config.yml, messages.yml, objets.yml, categories.yml, recherche.yml, qui-vend.yml, menus/*.yml
-#                           et assets/*.yml.
+#   reload                  Recharge config.yml, messages.yml, objets.yml, categories.yml, recherche.yml, qui-vend.yml,
+#                           corrections.yml, menus/*.yml et assets/*.yml.
 #                           Un fichier illisible ne change rien et le message donne le fichier et l'erreur.
-#                           La section base-de-donnees demande un redémarrage.
+#                           « serveur » et la section base-de-donnees demandent un redémarrage.
 #   give <joueur> [niveau]  Donne un Coffre boutique (niveau 1 par défaut).
 #
 # Permissions :
@@ -48,9 +47,11 @@
 #                               shshopjoueur.admin.<sous-commande>.
 # ======================================================================== #
 
-# Nom de ce serveur dans la base (plusieurs serveurs peuvent partager les mêmes tables).
+# Nom de ce serveur dans la base (plusieurs serveurs peuvent partager les mêmes tables). Le changer cache tous les shops déjà
+# posés. Demande un redémarrage.
 serveur: opale
 
+# Base MariaDB où sont gardés les shops, leurs réserves et leur historique. Demande un redémarrage.
 base-de-donnees:
   hote: 127.0.0.1
   port: 3306
@@ -61,7 +62,7 @@ base-de-donnees:
   prefixe: shopjoueur_
 
 prix:
-  # Prix maximum d'un lot, en SHCoins.
+  # Prix le plus haut qu'un shop peut demander pour un objet, en SHCoins.
   maximum: 1000000000000
   # Au-delà de ce total, en SHCoins, le menu demande une confirmation.
   confirmation-au-dela: 100000
@@ -87,10 +88,11 @@ rachat-interdit:
     - "exact|minecraft:resin_brick|*"
 
 coffre:
-  # Prix d'un Coffre boutique : des objets à donner, des points d'expérience (xp) et/ou des SHCoins. Si ce fichier
-  # écrit cette section, elle remplace tout le prix livré.
+  # Prix d'un Coffre boutique : des objets à donner, des points d'expérience (xp) et des SHCoins. Ce qui vaut 0 ou n'est pas
+  # écrit n'est pas demandé.
   prix:
-    objets: {}
+    # Un objet par ligne et combien il en faut, par exemple « ECHO_SHARD: 1 »
+    objets:
     xp: 500
     shcoins: 0
   # Premier Coffre boutique offert : un joueur qui n'a jamais eu de shop reçoit son premier coffre sans payer, une fois
@@ -111,12 +113,14 @@ limites:
   # donne pas un entier, signalé une fois dans la console) : pas de limite. Hors d'une île, jamais de limite.
   shops-par-ile: ""
 
-# Stand du spawn : blocs (monde, x, y, z) qui proposent d'obtenir un Coffre boutique au prix ci-dessus.
+# Stand du spawn : des blocs qui proposent d'obtenir un Coffre boutique au prix ci-dessus. Un bloc par ligne, sous la forme
+# « - "monde, x, y, z" », par exemple « - "spawn, -52, -13, -6" ».
 stand:
-  blocs: []
+  # Un clic droit sur un de ces blocs propose le Coffre boutique.
+  blocs:
   # Pancartes du stand (même format) : le plugin y écrit menus.stand.pancarte de messages.yml (comment obtenir un
   # Coffre boutique), à chaque démarrage et quand leur chunk se charge.
-  pancartes: []
+  pancartes:
 
 # Niveaux du Coffre boutique : objets que sa réserve contient (comptés à l'unité, quelle que soit la taille des piles),
 # coût pour y passer (en SHCoins) et couleur de la jauge. 192 = 3 piles de 64, 576 = une ligne, 1 728 = un coffre,
@@ -154,8 +158,6 @@ etiquettes:
   echelle: 0.34
   echelle-double: 0.40
   echelle-minimum: 0.26
-  # Lignes au plus pour le nom de l'objet.
-  lignes-nom: 2
   # Fond derrière l'étiquette du shop visé : 8 chiffres hexadécimaux, opacité puis rouge, vert, bleu
   # (00000000 : pas de fond ; 40000000 : le fond sombre des noms au-dessus des joueurs).
   fond-visee: "80000000"
@@ -191,23 +193,6 @@ sons:
     volume: 0.8
     hauteur: 1.0
 
-# Reprise des anciens shops ChestShop (bascule) : /shshopjoueur migration <start|status|report>.
-# Chaque pancarte devient un shop sur le même coffre (stock, prix, lot, entonnoirs) ; les pancartes posées sur un
-# coffre amélioré ou collecteur restent telles quelles. Le rapport est écrit dans plugins/SHShopJoueur/migration/.
-migration:
-  # Lancer la reprise seule au démarrage quand ChestShop est là
-  auto: false
-  # Temps de serveur donné à la reprise à chaque tick, en millisecondes (1 à 40)
-  ms-par-tick: 4
-  # Chunks chargés en même temps pour la reprise (1 à 32)
-  chunks-en-meme-temps: 4
-  # Journal de ChestShop : pancartes encore en place, échanges repris dans l'historique
-  journal: plugins/ChestShop/ChestShop.log
-  # Positions en plus, une par ligne « monde x y z » (scan des régions avant la bascule) ; absent = ignoré
-  positions: plugins/SHShopJoueur/migration/positions.txt
-  # Jours d'échanges ChestShop repris dans l'historique et le classement (0 = aucun)
-  historique-jours: 30
-
 # « Prévenez-moi » : un joueur demande un message dès qu'un shop vend un objet qu'aucun shop ne vend (bouton de la réponse à
 # « qui vend … ? », d'une recherche sans vendeur et de la page d'un objet épuisé). L'alerte sert une fois puis s'efface ; un
 # joueur hors ligne reçoit le message à sa connexion si l'objet est encore en vente. Les shops de son île ne comptent pas.
@@ -230,6 +215,7 @@ ecriture:
   secondes: 2
 
 entonnoirs:
-  # Les entonnoirs remplissent et vident un shop au rythme du serveur (spigot.yml), comme un coffre normal.
-  # Ce que d'autres plugins déposent dans le coffre d'un shop rejoint son stock : tous les shops sont vus en N ticks.
+  # Les entonnoirs remplissent et vident un shop au rythme du serveur, comme un coffre normal. Ce que d'autres plugins, un
+  # distributeur ou un golem déposent dans le coffre d'un shop rejoint sa réserve : tous les shops sont vus en N ticks
+  # (20 = 1 seconde).
   balayage-ticks: 40

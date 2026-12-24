@@ -22,7 +22,7 @@ import java.util.Optional;
 /**
  * Pose d'un Coffre boutique : le bloc est marqué (niveau, joueur) puis le choix de l'objet s'ouvre, ou le shop est
  * reposé tel quel si le coffre garde des réglages. Un Coffre boutique ne se colle jamais à un coffre voisin pour
- * former un coffre double (sauf les coffres doubles venus des anciens shops ChestShop).
+ * former un coffre double (sauf les coffres doubles des anciens shops à pancarte).
  */
 public final class Pose implements Listener {
 
@@ -96,7 +96,7 @@ public final class Pose implements Listener {
         }
         for (BlockFace cote : COTES) {
             Block voisin = bloc.getRelative(cote);
-            if (estCoffreBoutique(voisin) && !estCoffreDoubleVenuDeChestShop(voisin)) {
+            if (estCoffreBoutique(voisin) && !estShopSurCoffreDouble(voisin)) {
                 rendreSimple(voisin);
                 rendreSimple(bloc);
             }
@@ -108,7 +108,7 @@ public final class Pose implements Listener {
                 && (CoffreBoutique.niveauDuBloc(bloc) > 0 || this.plugin.registre().parBloc(CleBloc.de(bloc)).isPresent());
     }
 
-    private boolean estCoffreDoubleVenuDeChestShop(Block bloc) {
+    private boolean estShopSurCoffreDouble(Block bloc) {
         Optional<Shop> shop = this.plugin.registre().parBloc(CleBloc.de(bloc));
         return shop.isPresent() && shop.get().bloc2() != null;
     }
@@ -118,7 +118,7 @@ public final class Pose implements Listener {
         if (!(bloc.getBlockData() instanceof Chest donnees) || donnees.getType() == Chest.Type.SINGLE) {
             return;
         }
-        BlockFace versAutreMoitie = autreMoitie(donnees);
+        BlockFace versAutreMoitie = Blocs.autreMoitie(donnees.getFacing(), donnees.getType());
         donnees.setType(Chest.Type.SINGLE);
         bloc.setBlockData(donnees, false);
         Block autre = bloc.getRelative(versAutreMoitie);
@@ -126,17 +126,5 @@ public final class Pose implements Listener {
             donneesAutre.setType(Chest.Type.SINGLE);
             autre.setBlockData(donneesAutre, false);
         }
-    }
-
-    /** Côté où se trouve l'autre moitié d'un coffre double (vue de face : « gauche » est à la droite du coffre). */
-    private static BlockFace autreMoitie(Chest donnees) {
-        BlockFace face = donnees.getFacing();
-        BlockFace droiteDuCoffre = switch (face) {
-            case NORTH -> BlockFace.EAST;
-            case SOUTH -> BlockFace.WEST;
-            case EAST -> BlockFace.SOUTH;
-            default -> BlockFace.NORTH;
-        };
-        return donnees.getType() == Chest.Type.LEFT ? droiteDuCoffre : droiteDuCoffre.getOppositeFace();
     }
 }

@@ -54,7 +54,7 @@ public final class Shop {
                 filtreEntree, sortieBas, type, creeLe, modifieLe);
     }
 
-    /** Avec le bloc qui porte le shop : coffre, ou coffre piégé et tonneau repris de ChestShop. */
+    /** Avec le bloc qui porte le shop : coffre, ou coffre piégé et tonneau d'un ancien shop à pancarte. */
     public Shop(long id, UUID proprietaire, CleBloc bloc, CleBloc bloc2, BlockFace face, Material conteneur, byte[] objet,
                 String identite, int lot, long prixVente, long prixRachat, int niveau, boolean pause, boolean filtreEntree,
                 boolean sortieBas, Type type, long creeLe, long modifieLe) {
@@ -81,7 +81,7 @@ public final class Shop {
 
     public long id() { return this.id; }
     public CleBloc bloc() { return this.bloc; }
-    /** Seconde moitié d'un coffre double venu de ChestShop, sinon null. */
+    /** Seconde moitié d'un coffre double (ancien shop à pancarte), sinon null. */
     public CleBloc bloc2() { return this.bloc2; }
     public BlockFace face() { return this.face; }
     /** Coffre, coffre piégé ou tonneau. */

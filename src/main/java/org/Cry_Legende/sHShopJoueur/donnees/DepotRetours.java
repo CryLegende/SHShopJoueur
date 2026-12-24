@@ -18,6 +18,9 @@ public final class DepotRetours {
     public record Retour(long id, byte[] contenu, String raison) {
     }
 
+    /** Objets d'un ancien shop dont la reprise n'est jamais allée au bout : le coffre du monde les a gardés, ils ne se rendent pas. */
+    private static final String REPRISE_INACHEVEE = "reprise-attente";
+
     private final BaseDeDonnees base;
 
     public DepotRetours(BaseDeDonnees base) {
@@ -26,11 +29,10 @@ public final class DepotRetours {
 
     public List<Retour> duJoueur(UUID joueur) throws SQLException {
         List<Retour> retours = new ArrayList<>();
-        // les objets d'une reprise ChestShop pas encore finie attendent qu'elle le soit (une reprise défaite les retire)
         try (Connection c = this.base.connexion(); PreparedStatement s = c.prepareStatement("SELECT id, contenu, raison FROM "
                 + this.base.table("retours") + " WHERE proprietaire = ? AND raison <> ? ORDER BY id")) {
             s.setString(1, joueur.toString());
-            s.setString(2, DepotMigration.RAISON_RETOURS_EN_ATTENTE);
+            s.setString(2, REPRISE_INACHEVEE);
             try (ResultSet r = s.executeQuery()) {
                 while (r.next()) {
                     retours.add(new Retour(r.getLong(1), r.getBytes(2), r.getString(3)));

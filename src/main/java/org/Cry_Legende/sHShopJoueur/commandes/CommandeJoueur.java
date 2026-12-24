@@ -8,7 +8,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** /cstoggle : active ou éteint les messages de vente en direct (ancienne commande de ChestShop gardée). */
+/** /cstoggle : active ou éteint les messages de vente en direct. */
 public final class CommandeJoueur implements CommandExecutor {
 
     private final SHShopJoueur plugin;

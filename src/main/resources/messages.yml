@@ -19,7 +19,6 @@ clic-commande: "&7Clic pour lancer &e{commande}"
 succes:
   rechargement: "&7Configuration rechargée &a({fichiers} fichiers)&7."
   shop-ferme-staff: "&7Shop de &a{objet} &7de &a{ile} &7retiré, son stock et son Coffre boutique reviennent au chef de l'île."
-  migration-lancee: "&7Reprise des shops ChestShop lancée &8• &a{pancartes} &7pancartes dans &a{chunks} &7chunks."
   shop-ouvert: "&7Votre shop de &a{objet} &7est ouvert. Clic droit sur le coffre pour ouvrir sa réserve, accroupi et clic droit pour le régler."
   shop-reinstalle: "&7Votre shop de &a{objet} &7est rouvert ici, avec les mêmes prix."
   shop-ferme: "&7Shop de &a{objet} &7retiré, le Coffre boutique niveau &a{romain} &7vous revient avec ses réglages."
@@ -55,19 +54,15 @@ succes:
 
 info:
   usage: "&7Utilisation &e{usage}&7."
-  migration-etat: "&7Reprise ChestShop en cours &e{en-cours} &8• &7chunks restants &e{chunks} &8• &7pancartes &e{pancartes} &8• &areprises {finis} &8• &7laissées {laisses} &8• &céchecs {echecs} &8• &6à vérifier {doutes}"
-  migration-rapport: "&7Rapport de reprise &e{fichier} &8• &areprises {finis} &8• &7laissées {laisses} &8• &céchecs {echecs} &8• &6à vérifier {doutes} &8• &7en cours {ecrits}"
+  # Dit une fois à un joueur absent depuis la fin des shops à pancarte : ce que sont devenus les siens
   migration:
     titre: "&7Vos anciens shops ChestShop sont devenus des &6Coffres boutique&7."
     repris: "&e{n} &7shops repris avec leur stock, leurs prix et leurs entonnoirs &8(/shopsjoueurs, Shops de mon île)"
     repris-un: "&e1 &7shop repris avec son stock, ses prix et ses entonnoirs &8(/shopsjoueurs, Shops de mon île)"
     laisse: "&7Le shop &e{objet} &7en &e{x}, {y}, {z} &7n'a pas été repris ({raison}), refaites-le avec un Coffre boutique."
-    doute: "&7Le shop &e{objet} &7en &e{x}, {y}, {z} &7est en pause, le staff le vérifie."
     entonnoir: "&7Le shop &e{objet} &7en &e{x}, {y}, {z} &7tient maintenant dans un seul coffre et un de ses entonnoirs ne le touche plus. Posez-le contre le &6Coffre boutique&7."
     retours: "&7Ce qui n'était pas l'objet d'un shop vous attend dans « Objets à récupérer » &8(Shops de mon île)&7."
     accroches: "&7Vos coffres de shop sont maintenant des coffres simples. Ce qui était accroché dessus (cadres, pancartes, torches) vous attend dans « Objets à récupérer » &8(Shops de mon île)&7."
-    creation-chestshop: "&7Les shops se font maintenant avec un &6Coffre boutique&7, à obtenir dans &e/shopsjoueurs&7."
-    shop-en-reprise: "&7Ce shop devient un &6Coffre boutique&7, réessayez dans un instant."
     raisons:
       coffre-ameliore: "coffre amélioré"
       admin: "shop du serveur"
@@ -84,8 +79,6 @@ info:
       coffre-double: "l'autre moitié du coffre double n'a pas pu être lue"
       chunk: "le coffre n'a pas pu être lu"
       autre-objet: "un seul objet par Coffre boutique, ces objets vous attendent dans « Objets à récupérer »"
-      fusionne: "réunie avec l'autre pancarte du même objet"
-      entonnoir-detache: "un entonnoir touchait l'autre moitié du coffre"
       autre: "raison inconnue"
   shop-coupe: "&7Le shop de &e{ile} &7est retiré, tout ce qu'il contenait revient au chef de l'île."
   direct-eteint: "&7Messages de vente en direct &cÉTEINTS&7, &e/cstoggle &7pour les rallumer."
@@ -155,19 +148,13 @@ alerte:
   sans-argent: "&7Le shop de &6{objet} &7de votre île ne peut plus racheter, la &cbanque de l'île &7n'a plus assez de SHCoins."
   shops-a-voir: "&6{n} &7shops de votre île sont en rupture, pleins ou sans SHCoins pour racheter."
   shops-a-voir-un: "&7Un shop de votre île est en rupture, plein ou sans SHCoins pour racheter."
-  pause-serveur: "&7Les échanges des shops joueurs sont &6en pause&7 quelques instants."
   echanges-coupes: "&7Tous les échanges des shops joueurs sont &6coupés&7. Rouvrez-les avec &e/shshopjoueur resume&7."
 
 erreur:
   console: "&7Cette commande se fait &cen jeu&7."
   permission: "&7Vous n'avez pas le droit de faire ça."
   rechargement: "&7Le fichier &c{fichier} &7est illisible, rien n'a changé ({erreur})."
-  migration-en-cours: "&7Une reprise des shops ChestShop est déjà en cours."
-  migration-reprise-demarrage: "&7Les shops repris pendant le dernier arrêt passent d'abord, réessayez dans un instant."
   teleportation-ratee: "&7Le voyage jusqu'à ce shop n'a pas pu se faire."
-  aucun-shop-ouvert: "&7Aucun shop ouvert pour cet objet là où vous pouvez aller."
-  migration-base: "&7Base de données illisible, la reprise n'a pas démarré."
-  migration-sans-chestshop: "&7ChestShop n'est pas là : rien à reprendre."
   prix-vide: "&7Indiquez un &cprix&7."
   prix-invalide: "&c{saisie} &7n'est pas un prix valable. Exemples acceptés &e250&7, &e1 000&7, &e2,5M&7."
   prix-negatif: "&7Un prix ne peut pas être &cnégatif&7."
@@ -418,7 +405,6 @@ menus:
       - ""
       - "&7&o(( &e&oCliquez un shop pour y aller &7&o))"
     aucun: "&7Aucun shop sur l'île de {chef}."
-    shop-de: "&8Posé par {proprietaire}"
   # Les objets que le joueur attend (« Prévenez-moi »)
   alertes:
     titre: "&8Mes alertes"
@@ -661,6 +647,11 @@ menus:
       - "   &8(/playtime)"
       - ""
       - "&7&o(( &e&oCliquez pour l'obtenir &7&o))"
+    # {prix} : ce que coffre.prix de config.yml demande, morceau par morceau (« 1 Éclat d'écho et 500 XP »), ou « gratuit »
+    prix-objet: "{quantite} {objet}"
+    prix-xp: "{xp} XP"
+    prix-shcoins: "{montant} SHCoins"
+    prix-et: " et "
     gratuit: "gratuit"
     question: "&fObtenir un Coffre boutique pour &e{prix} &f?"
     question-offert: "&fVotre premier Coffre boutique est &aoffert&f. L'obtenir ?"
@@ -674,7 +665,6 @@ menus:
       - "sur ce coffre"
   mon-shop:
     titre: "&8Mon shop"
-    infos-nom: "&f{objet}"
     infos-reserve: "&7Réserve : &f{stock} &7/ &f{capacite} &7objets"
     infos-niveau: "&7Niveau &f{romain} {jauge}"
     lecture-seule: "&8Seuls les gérants de l'île changent ces réglages"
@@ -827,10 +817,6 @@ dialogues:
     reserve-rendue: "&eLes {stock} objets de la réserve vous reviendront, ce qui ne rentre pas dans votre inventaire arrivera dès que vous aurez de la place."
     accepte-famille: "&7Le shop acceptera toutes les &f{famille}&7, même si leur description change."
     accepte-exact: "&7Le shop acceptera exactement cet objet."
-    champ-mode: "Ce que fait le shop"
-    mode-vend: "Je vends aux joueurs"
-    mode-rachete: "Je rachète aux joueurs"
-    mode-les-deux: "Les deux"
     # Première étape : ce que fait le shop (trois boutons), puis seulement les champs utiles
     question-mode: "&fQue fait ce shop ?"
     bouton-vend: "&a&lMon shop vend"

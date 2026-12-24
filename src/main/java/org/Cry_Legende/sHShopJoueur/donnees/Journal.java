@@ -23,9 +23,9 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Journal des échanges : une ligne lisible par échange dans ventes.log (même ordre que l'ancien ChestShop.log, pour
- * les recherches du staff) et une ligne dans la table des échanges. Le fichier et la base ont chacun leur fil : une
- * base lente ne retarde jamais ventes.log, qui reste complet même à l'arrêt.
+ * Journal des échanges : une ligne lisible par échange dans ventes.log (pour les recherches du staff) et une ligne dans la
+ * table des échanges. Le fichier et la base ont chacun leur fil : une base lente ne retarde jamais ventes.log, qui reste
+ * complet même à l'arrêt.
  */
 public final class Journal implements AutoCloseable {
 

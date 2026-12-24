@@ -239,26 +239,6 @@ public final class RechercheFloue {
     public record Document(Champ[] champs) {
 
         public static final Document VIDE_DOC = new Document(new Champ[0]);
-
-        /** Ce document puis les champs de l'autre. */
-        public Document avec(Document autre) {
-            if (autre == null || autre.champs.length == 0) {
-                return this;
-            }
-            Champ[] tous = Arrays.copyOf(this.champs, this.champs.length + autre.champs.length);
-            System.arraycopy(autre.champs, 0, tous, this.champs.length, autre.champs.length);
-            return new Document(tous);
-        }
-
-        /** Le même, ses noms principaux devenus des noms secondaires (l'objet porte un autre nom). */
-        public Document secondaire() {
-            Champ[] c = new Champ[this.champs.length];
-            for (int i = 0; i < c.length; i++) {
-                Champ x = this.champs[i];
-                c[i] = x.poids() == 0 ? new Champ(x.mots(), x.colles(), 1, x.description()) : x;
-            }
-            return new Document(c);
-        }
     }
 
     /**

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,17 +27,17 @@ class ConfigMenuTest {
     /** La fiche du shop montre l'objet du shop ; un autre bouton sans objet reste une erreur. */
     @Test
     void seuleLaFicheDuShopSePasseDObjet() throws Exception {
-        assertEquals(4, ConfigMenu.lire(livre(), MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET).caseDe("infos"));
+        assertEquals(4, ConfigMenu.lire(livre(), MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET, "menu", null).caseDe("infos"));
         YamlConfiguration y = livre();
         y.set("boutons.prix.objet", null);
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> ConfigMenu.lire(y, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET));
+                () -> ConfigMenu.lire(y, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET, "menu", null));
         assertTrue(e.getMessage().contains("boutons.prix"), e.getMessage());
     }
 
     @Test
     void leMenuMonShopLivreSeLit() throws Exception {
-        ConfigMenu c = ConfigMenu.lire(livre(), BOUTONS, MenuMonShop.SANS_OBJET);
+        ConfigMenu c = ConfigMenu.lire(livre(), BOUTONS, MenuMonShop.SANS_OBJET, "menu", null);
         assertEquals(3, c.lignes());
         assertEquals(Material.LIME_DYE, c.objet("echanges", "objet-active"));
         assertEquals(Material.RED_DYE, c.objet("echanges", "objet-eteint"));
@@ -56,7 +57,7 @@ class ConfigMenuTest {
     @Test
     void leMenuMesShopsLivreSeLit() throws Exception {
         YamlConfiguration fichier = livre("/menus/mes-shops.yml");
-        ConfigMenu c = ConfigMenu.lire(fichier, MenuMesShops.BOUTONS);
+        ConfigMenu c = ConfigMenu.lire(fichier, MenuMesShops.BOUTONS, Set.of(), "menu", null);
         assertEquals(6, c.lignes());
         for (String bouton : MenuMesShops.BOUTONS) {
             if (!bouton.equals("aide")) {
@@ -68,7 +69,7 @@ class ConfigMenuTest {
         assertEquals(Material.ARROW, c.objet("suivant", "objet"));
         assertEquals(Material.PAPER, c.objet("retour", "objet"));
         assertEquals(Material.GRAY_STAINED_GLASS_PANE, c.separateur());
-        ConfigMenu messages = ConfigMenu.lire(fichier.getConfigurationSection("messages"), MenuMessages.BOUTONS);
+        ConfigMenu messages = ConfigMenu.lire(fichier.getConfigurationSection("messages"), MenuMessages.BOUTONS, Set.of(), "menu", null);
         assertEquals(3, messages.lignes());
         for (String interrupteur : List.of("direct", "alertes", "resume", "visites")) {
             assertEquals(Material.LIME_DYE, messages.objet(interrupteur, "objet-active"));
@@ -82,7 +83,7 @@ class ConfigMenuTest {
      */
     @Test
     void laListeAUneLigneDeVitreEtSesBoutonsEnBas() throws Exception {
-        ConfigMenu c = ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS);
+        ConfigMenu c = ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS, Set.of(), "menu", null);
         assertTrue(!MenuAnnuaire.BOUTONS.contains("rapide"));
         for (String bouton : MenuAnnuaire.BOUTONS) {
             if (!bouton.equals("aide")) {
@@ -99,8 +100,8 @@ class ConfigMenuTest {
      */
     @Test
     void leRetourEstAuMilieuEntreLesPages() throws Exception {
-        for (ConfigMenu c : List.of(ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS),
-                ConfigMenu.lire(livre("/menus/mes-shops.yml"), MenuMesShops.BOUTONS))) {
+        for (ConfigMenu c : List.of(ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS, Set.of(), "menu", null),
+                ConfigMenu.lire(livre("/menus/mes-shops.yml"), MenuMesShops.BOUTONS, Set.of(), "menu", null))) {
             assertEquals(49, c.caseDe("retour"));
             assertEquals(48, c.caseDe("precedent"));
             assertEquals(50, c.caseDe("suivant"));
@@ -111,7 +112,7 @@ class ConfigMenuTest {
     /** Sur la liste elle-même (rien avant elle), Retour ramène au /shop : une commande lancée par le joueur. */
     @Test
     void leRetourDeLaListeLanceUneCommande() throws Exception {
-        ConfigMenu c = ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS);
+        ConfigMenu c = ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS, Set.of(), "menu", null);
         assertEquals("shop", c.option("retour", "commande-liste"));
         assertEquals("", c.option("retour", "rien-de-tel"));
         assertEquals("", c.option("chercher", "commande-liste"));
@@ -123,7 +124,7 @@ class ConfigMenuTest {
      */
     @Test
     void retirerLeShopEstSeulDansSonCoin() throws Exception {
-        ConfigMenu c = ConfigMenu.lire(livre(), MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET);
+        ConfigMenu c = ConfigMenu.lire(livre(), MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET, "menu", null);
         assertEquals(List.of(10, 11, 12), List.of(c.caseDe("prix"), c.caseDe("changer-objet"), c.caseDe("limite-rachat")));
         assertEquals(List.of(14, 15, 16), List.of(c.caseDe("echanges"), c.caseDe("sortie-bas"), c.caseDe("ameliorer")));
         assertEquals(22, c.caseDe("stock"));
@@ -133,7 +134,7 @@ class ConfigMenuTest {
     /** Les boutons de retour sont du papier, les flèches tournent les pages. */
     @Test
     void leRetourDeLaListeEstDuPapier() throws Exception {
-        ConfigMenu c = ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS);
+        ConfigMenu c = ConfigMenu.lire(livre("/menus/annuaire.yml"), MenuAnnuaire.BOUTONS, Set.of(), "menu", null);
         assertEquals(Material.PAPER, c.objet("retour", "objet"));
         assertEquals(Material.ARROW, c.objet("precedent", "objet"));
     }
@@ -142,7 +143,7 @@ class ConfigMenuTest {
     void unBoutonAbsentNommeLaCle() throws Exception {
         YamlConfiguration y = livre();
         y.set("boutons.fermer", null);
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigMenu.lire(y, BOUTONS, MenuMonShop.SANS_OBJET));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigMenu.lire(y, BOUTONS, MenuMonShop.SANS_OBJET, "menu", null));
         assertTrue(e.getMessage().startsWith("boutons.fermer"), e.getMessage());
     }
 
@@ -155,16 +156,45 @@ class ConfigMenuTest {
         YamlConfiguration ancien = livre();
         ancien.set("boutons.limite-rachat", null);
         ancien.setDefaults(livre());
-        ConfigMenu c = ConfigMenu.lire(ancien, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET);
+        ConfigMenu c = ConfigMenu.lire(ancien, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET, "menu", null);
         assertEquals(12, c.caseDe("limite-rachat"));
         assertEquals(Material.HOPPER, c.objet("limite-rachat", "objet"));
+    }
+
+    /** Un objet que le jeu ne connaît plus sous un bouton : l'objet livré le remplace, et la console nomme le fichier et la clé. */
+    @Test
+    void unObjetInconnuPrendCeluiLivre() throws Exception {
+        YamlConfiguration y = livre();
+        y.set("boutons.prix.objet", "ETIQUETTE_DE_NOM");
+        y.setDefaults(livre());
+        java.util.logging.Logger journal = java.util.logging.Logger.getAnonymousLogger();
+        journal.setUseParentHandlers(false);
+        List<String> dits = new java.util.ArrayList<>();
+        journal.addHandler(new java.util.logging.Handler() {
+            @Override
+            public void publish(java.util.logging.LogRecord record) {
+                dits.add(record.getMessage());
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+        ConfigMenu c = ConfigMenu.lire(y, MenuMonShop.BOUTONS, MenuMonShop.SANS_OBJET, "menus/mon-shop.yml", journal);
+        assertEquals(Material.NAME_TAG, c.objet("prix", "objet"));
+        assertEquals(1, dits.size());
+        assertTrue(dits.getFirst().startsWith("menus/mon-shop.yml (boutons.prix.objet) : "), dits.getFirst());
     }
 
     @Test
     void deuxBoutonsSurLaMemeCaseSontRefuses() throws Exception {
         YamlConfiguration y = livre();
         y.set("boutons.stock.case", y.getInt("boutons.fermer.case"));
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigMenu.lire(y, BOUTONS, MenuMonShop.SANS_OBJET));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ConfigMenu.lire(y, BOUTONS, MenuMonShop.SANS_OBJET, "menu", null));
         assertTrue(e.getMessage().contains("même case"), e.getMessage());
     }
 }

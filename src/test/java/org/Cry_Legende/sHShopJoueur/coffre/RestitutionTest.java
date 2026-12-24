@@ -26,19 +26,18 @@ class RestitutionTest {
         assertEquals("succes.retour-coffres", Restitution.cleDuRendu(3, 0));
     }
 
-    /** Ce que la reprise ChestShop a mis de côté attend le clic sur « Objets à récupérer » ; le reste revient seul. */
+    /** Ce que les anciens shops à pancarte ont laissé attend le clic sur « Objets à récupérer » ; le reste revient seul. */
     @Test
-    void laRepriseAttendLeClicLeResteRevientSeul() {
+    void lesAnciensShopsAttendentLeClicLeResteRevientSeul() {
         assertFalse(Restitution.renduSeul("reprise-chestshop"));
         assertFalse(Restitution.renduSeul("coffre-simple"));
-        assertFalse(Restitution.renduSeul("reprise-attente"));
         assertTrue(Restitution.renduSeul("coffre-du-monde"));
         assertTrue(Restitution.renduSeul("reste"));
     }
 
-    /** À la connexion et chaque minute : sans la reprise ; au clic du joueur : tout. */
+    /** À la connexion et chaque minute : sans les anciens shops ; au clic du joueur : tout. */
     @Test
-    void unRenduDemandeDonneToutUnRenduSeulGardeLaReprise() {
+    void unRenduDemandeDonneToutUnRenduSeulGardeLesAnciensShops() {
         List<DepotRetours.Retour> retours = List.of(retour(1, "coffre-du-monde"), retour(2, "coffre-simple"),
                 retour(3, "reprise-chestshop"), retour(4, "reste"));
         Restitution.Tri seul = Restitution.trier(retours, false);

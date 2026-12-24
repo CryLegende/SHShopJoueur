@@ -14,7 +14,7 @@ class CategoriesTest {
     static Categories livrees() {
         YamlConfiguration y = YamlConfiguration.loadConfiguration(new InputStreamReader(
                 CategoriesTest.class.getResourceAsStream("/categories.yml"), StandardCharsets.UTF_8));
-        return Categories.lire(y, nom -> nom.endsWith("_BRICKS") || nom.equals("DIRT") || nom.equals("STONE"));
+        return Categories.lire(y, nom -> nom.endsWith("_BRICKS") || nom.equals("DIRT") || nom.equals("STONE"), null);
     }
 
     @Test

@@ -6,6 +6,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 
 /**
  * Vue figée d'un menu simple (menus/*.yml) : lignes, fond, et pour chaque bouton sa case, ses objets (objet,
@@ -31,18 +32,19 @@ public final class ConfigMenu {
         this.options = options;
     }
 
-    public static ConfigMenu lire(ConfigurationSection c, List<String> boutons) {
-        return lire(c, boutons, java.util.Set.of());
-    }
-
-    /** « sansObjet » : boutons qui montrent autre chose qu'un objet du fichier (la fiche du shop montre son objet). */
-    public static ConfigMenu lire(ConfigurationSection c, List<String> boutons, java.util.Set<String> sansObjet) {
+    /**
+     * « sansObjet » : boutons qui montrent autre chose qu'un objet du fichier (la fiche du shop montre son objet) ; « fichier » :
+     * son nom, pour la console.
+     */
+    public static ConfigMenu lire(ConfigurationSection c, List<String> boutons, java.util.Set<String> sansObjet, String fichier, Logger logger) {
         int lignes = c.getInt("lignes");
         if (lignes < 1 || lignes > 6) {
             throw new IllegalArgumentException("lignes doit aller de 1 à 6");
         }
-        Material fond = materiau(c.getString("fond"), "fond");
-        Material separateur = materiau(c.getString("separateur", "GRAY_STAINED_GLASS_PANE"), "separateur");
+        Material fond = ObjetDeMenu.lire(c, "fond", fichier + " (fond)", logger);
+        // seules les listes ont une ligne de vitre
+        Material separateur = c.contains("separateur") ? ObjetDeMenu.lire(c, "separateur", fichier + " (separateur)", logger)
+                : Material.GRAY_STAINED_GLASS_PANE;
         Map<String, Integer> cases = new HashMap<>();
         Map<Integer, String> occupees = new HashMap<>();
         Map<String, Map<String, Material>> objets = new HashMap<>();
@@ -70,7 +72,7 @@ public final class ConfigMenu {
             Map<String, String> reglages = new HashMap<>();
             for (String variante : section.getKeys(false)) {
                 if (variante.startsWith("objet")) {
-                    variantes.put(variante, materiau(section.getString(variante), cle + "." + variante));
+                    variantes.put(variante, ObjetDeMenu.lire(section, variante, fichier + " (" + cle + "." + variante + ")", logger));
                 } else if (!variante.equals("case") && !section.isConfigurationSection(variante)) {
                     reglages.put(variante, section.getString(variante, "").trim());
                 }
@@ -112,14 +114,6 @@ public final class ConfigMenu {
         Material materiau = variantes.get(variante);
         if (materiau == null) {
             materiau = variantes.getOrDefault("objet", variantes.values().stream().findFirst().orElse(Material.STONE));
-        }
-        return materiau;
-    }
-
-    private static Material materiau(String texte, String cle) {
-        Material materiau = texte == null ? null : Material.matchMaterial(texte);
-        if (materiau == null || materiau == Material.AIR) {
-            throw new IllegalArgumentException(cle + " : objet inconnu « " + texte + " »");
         }
         return materiau;
     }

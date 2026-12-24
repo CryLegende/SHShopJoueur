@@ -18,9 +18,11 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.stream.IntStream;
 
 /** /shshopjoueur : sous-commandes du staff, chacune avec sa permission shshopjoueur.admin.<sous-commande>. */
 public final class CommandeAdmin implements TabExecutor {
@@ -35,20 +37,15 @@ public final class CommandeAdmin implements TabExecutor {
         this.sousCommandes.put("resume", (s, a) -> pause(s, false));
         this.sousCommandes.put("reload", this::reload);
         this.sousCommandes.put("give", this::give);
-        this.sousCommandes.put("migration", this::migration);
         this.sousCommandes.put("close", this::close);
         this.sousCommandes.put("history", this::history);
     }
 
-    /** Ajoute une sous-commande. */
-    public void ajouter(String nom, BiConsumer<CommandSender, String[]> action) {
-        this.sousCommandes.put(nom, action);
-    }
-
     @Override
     public boolean onCommand(CommandSender expediteur, Command commande, String label, String[] args) {
-        BiConsumer<CommandSender, String[]> action = args.length == 0 ? null : this.sousCommandes.get(args[0].toLowerCase());
-        if (action == null || !expediteur.hasPermission("shshopjoueur.admin." + args[0].toLowerCase())) {
+        String sousCommande = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        BiConsumer<CommandSender, String[]> action = this.sousCommandes.get(sousCommande);
+        if (action == null || !expediteur.hasPermission("shshopjoueur.admin." + sousCommande)) {
             List<String> permises = permises(expediteur);
             if (permises.isEmpty()) {
                 this.plugin.messages().envoyer(expediteur, "erreur.permission");
@@ -64,14 +61,21 @@ public final class CommandeAdmin implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender expediteur, Command commande, String label, String[] args) {
+        List<String> permises = permises(expediteur);
         if (args.length == 1) {
-            return permises(expediteur).stream().filter(s -> s.startsWith(args[0].toLowerCase())).toList();
+            return permises.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
-        if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("history"))) {
+        String sousCommande = args[0].toLowerCase(Locale.ROOT);
+        if (!permises.contains(sousCommande)) {
+            return List.of();
+        }
+        if (args.length == 2 && (sousCommande.equals("give") || sousCommande.equals("history"))) {
+            // les pseudos des joueurs présents
             return null;
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("migration")) {
-            return java.util.stream.Stream.of("start", "status", "report").filter(s -> s.startsWith(args[1].toLowerCase())).toList();
+        if (args.length == 3 && sousCommande.equals("give")) {
+            return IntStream.rangeClosed(1, this.plugin.settings().niveauMaximum()).mapToObj(String::valueOf)
+                    .filter(s -> s.startsWith(args[2])).toList();
         }
         return List.of();
     }
@@ -186,29 +190,6 @@ public final class CommandeAdmin implements TabExecutor {
             this.plugin.messages().envoyer(expediteur, "erreur.rechargement", Map.of(
                     "fichier", separation > 0 ? message.substring(0, separation) : "?",
                     "erreur", separation > 0 ? message.substring(separation + 3) : message));
-        }
-    }
-
-    /** Reprise des shops ChestShop : start (la lancer), status (où elle en est), report (rapport par pancarte). */
-    private void migration(CommandSender expediteur, String[] args) {
-        String quoi = args.length < 2 ? "status" : args[1].toLowerCase();
-        switch (quoi) {
-            case "start" -> {
-                if (this.plugin.conversion() == null) {
-                    this.plugin.messages().envoyer(expediteur, "erreur.migration-sans-chestshop");
-                } else {
-                    this.plugin.conversion().demarrer(expediteur);
-                }
-            }
-            case "report" -> this.plugin.annoncesMigration().rapport(expediteur);
-            case "status" -> {
-                if (this.plugin.conversion() == null) {
-                    this.plugin.messages().envoyer(expediteur, "erreur.migration-sans-chestshop");
-                } else {
-                    this.plugin.messages().envoyer(expediteur, "info.migration-etat", this.plugin.conversion().etat());
-                }
-            }
-            default -> this.plugin.messages().envoyer(expediteur, "info.usage", Map.of("usage", "/shshopjoueur migration <start|status|report>"));
         }
     }
 
