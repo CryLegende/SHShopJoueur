@@ -2,10 +2,12 @@ package org.Cry_Legende.sHShopJoueur;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
+import org.Cry_Legende.socle.FichierYaml;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -207,7 +209,7 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
         if (xp < 0) {
             throw new IllegalArgumentException("coffre.prix.xp ne peut pas être négatif");
         }
-        long centimes = prix.contains("shcoins", true) ? centimes(prix, "shcoins") : 0;
+        long centimes = prix.contains("shcoins") ? centimes(prix, "shcoins") : 0;
         return new PrixCoffre(Collections.unmodifiableMap(objets), xp, centimes);
     }
 
@@ -217,10 +219,9 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
             throw new IllegalArgumentException("niveaux : section absente");
         }
         List<Niveau> niveaux = new ArrayList<>();
-        for (int numero = 1; section.contains(String.valueOf(numero), true)
-                && section.isConfigurationSection(String.valueOf(numero)); numero++) {
+        for (int numero = 1; section.isConfigurationSection(String.valueOf(numero)); numero++) {
             ConfigurationSection n = section.getConfigurationSection(String.valueOf(numero));
-            int capacite = capacite(c, n, numero);
+            int capacite = capacite(n, numero);
             if (capacite < 1 || capacite > CAPACITE_MAXIMUM) {
                 throw new IllegalArgumentException("niveaux." + numero + ".capacite doit aller de 1 à " + CAPACITE_MAXIMUM);
             }
@@ -239,21 +240,26 @@ public record Settings(String serveur, BaseConfig base, long prixMaxCentimes,
      * Capacité d'un niveau ; un fichier du serveur écrit avant la réserve (niveaux en lignes) prend celle du même niveau
      * dans la copie du jar.
      */
-    private static int capacite(ConfigurationSection c, ConfigurationSection niveau, int numero) {
-        if (niveau.contains("capacite", true)) {
+    private static int capacite(ConfigurationSection niveau, int numero) {
+        if (niveau.contains("capacite")) {
             return niveau.getInt("capacite");
         }
-        org.bukkit.configuration.Configuration defauts = c.getRoot() == null ? null : c.getRoot().getDefaults();
         String cle = "niveaux." + numero + ".capacite";
-        if (defauts != null && defauts.contains(cle)) {
-            return defauts.getInt(cle);
+        try {
+            // lue dans le jar même : le socle ne mélange jamais un niveau du serveur avec celui qui est livré
+            String livre = FichierYaml.duJar("config.yml");
+            if (livre != null && FichierYaml.valeur(FichierYaml.lire("config.yml", livre), cle) instanceof Number capacite) {
+                return capacite.intValue();
+            }
+        } catch (IOException e) {
+            throw new IllegalArgumentException(cle + " : valeur absente (copie du jar : " + e.getMessage() + ")", e);
         }
         throw new IllegalArgumentException(cle + " : valeur absente");
     }
 
     /**
-     * Une liste lue en entier depuis un seul fichier : celle du serveur si elle y est écrite, sinon celle du jar. Les
-     * entrées ne se mélangent jamais (retirer un niveau ou un objet du prix dans le fichier du serveur le retire vraiment).
+     * Une liste lue en entier depuis un seul fichier : celle du serveur si elle y est écrite, sinon celle du jar. Le socle
+     * ne les mélange jamais (retirer un niveau ou un objet du prix dans le fichier du serveur le retire vraiment).
      */
     private static ConfigurationSection sectionEntiere(ConfigurationSection c, String cle) {
         if (c.contains(cle, true) || c.getRoot() == null || c.getRoot().getDefaults() == null) {

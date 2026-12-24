@@ -19,8 +19,16 @@ class SettingsTest {
         }
     }
 
-    /** Un fichier du serveur, la copie du jar en valeurs par défaut (comme le rend FichierConfig). */
+    /**
+     * Un fichier du serveur, la copie du jar en valeurs par défaut, sauf les sections de contenu qu'il écrit lui-même (comme
+     * le rend FichierConfig).
+     */
     static YamlConfiguration avecDefauts(YamlConfiguration serveur, YamlConfiguration livre) {
+        for (String contenu : new String[]{"niveaux", "coffre.prix"}) {
+            if (serveur.isSet(contenu)) {
+                livre.set(contenu, null);
+            }
+        }
         serveur.setDefaults(livre);
         return serveur;
     }

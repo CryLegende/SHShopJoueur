@@ -937,7 +937,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                     : yaml(Files.readString(new File(getDataFolder(), nom).toPath(), StandardCharsets.UTF_8), separateur));
         } catch (Exception e) {
             String message = String.valueOf(e.getMessage());
-            Exception nommee = message.startsWith(nom + " : ") ? e : new Exception(nom + " : " + message, e);
+            Exception nommee = message.startsWith(nom) ? e : new Exception(nom + " : " + message, e);
             if (this.settings != null || nom.equals("config.yml")) {
                 throw nommee;
             }
