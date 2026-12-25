@@ -894,9 +894,18 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
      * jour du jeu qui change la forme des objets, ne doivent pas faire perdre aux shops leur propre stock.
      */
     private void recalculerIdentites() {
+        // beaucoup de shops vendent le même objet : il n'est relu qu'une fois, un rechargement fige trois fois moins le serveur
+        java.util.Map<java.nio.ByteBuffer, String> lus = new java.util.HashMap<>();
         int changes = this.registre.recalculerIdentites(shop -> {
+            java.nio.ByteBuffer objet = java.nio.ByteBuffer.wrap(shop.objet());
+            String deja = lus.get(objet);
+            if (deja != null) {
+                return deja;
+            }
             try {
-                return this.lecteur.identite(org.bukkit.inventory.ItemStack.deserializeBytes(shop.objet())).cle();
+                String cle = this.lecteur.identite(org.bukkit.inventory.ItemStack.deserializeBytes(objet.array())).cle();
+                lus.put(objet, cle);
+                return cle;
             } catch (RuntimeException e) {
                 getLogger().warning("Objet du shop " + shop.id() + " illisible, identité enregistrée gardée : " + e.getMessage());
                 return null;
