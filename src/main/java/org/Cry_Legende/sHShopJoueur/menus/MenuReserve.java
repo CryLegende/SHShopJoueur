@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
@@ -120,16 +121,18 @@ public final class MenuReserve extends Menu {
         poser(config.caseDe("deposer"), bouton(config.objet("deposer", "objet"), m.texte("menus.reserve.deposer-nom", Map.of()),
                 m.lignes(this.plugin.pages().ouvertes(this.joueur) ? "menus.reserve.deposer-description-pages"
                         : "menus.reserve.deposer-description", Map.of())), clic -> deposer(IntStream.range(0, 36).boxed().toList(), true));
-        // réserve vide : rien à retirer, ces trois boutons se voilent
+        // réserve vide : rien à retirer, ces trois boutons se voilent et le disent
         UnaryOperator<ItemStack> retrait = total == 0 ? b -> Voile.poser(this.joueur, b, null) : b -> b;
+        Function<String, List<Component>> dit = cle -> total == 0
+                ? m.lignes("menus.boutique.impossible-description", Map.of("raison", m.brut("erreur.reserve-vide", Map.of()))) : m.lignes(cle, Map.of());
         poser(config.caseDe("retirer-pile"), retrait.apply(bouton(config.objet("retirer-pile", "objet"),
-                m.texte("menus.reserve.retirer-pile-nom", Map.of()), m.lignes("menus.reserve.retirer-pile-description", Map.of()))),
+                m.texte("menus.reserve.retirer-pile-nom", Map.of()), dit.apply("menus.reserve.retirer-pile-description"))),
                 clic -> retirerUnePile());
         poser(config.caseDe("retirer-tout"), retrait.apply(bouton(config.objet("retirer-tout", "objet"),
-                m.texte("menus.reserve.retirer-tout-nom", Map.of()), m.lignes("menus.reserve.retirer-tout-description", Map.of()))),
+                m.texte("menus.reserve.retirer-tout-nom", Map.of()), dit.apply("menus.reserve.retirer-tout-description"))),
                 clic -> retirer(TOUT, null));
         poser(config.caseDe("retirer-nombre"), retrait.apply(bouton(config.objet("retirer-nombre", "objet"),
-                m.texte("menus.reserve.retirer-nombre-nom", Map.of()), m.lignes("menus.reserve.retirer-nombre-description", Map.of()))),
+                m.texte("menus.reserve.retirer-nombre-nom", Map.of()), dit.apply("menus.reserve.retirer-nombre-description"))),
                 clic -> demanderNombre());
     }
 
