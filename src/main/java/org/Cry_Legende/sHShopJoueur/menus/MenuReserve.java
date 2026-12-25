@@ -12,6 +12,7 @@ import org.Cry_Legende.sHShopJoueur.prix.Prix;
 import org.Cry_Legende.sHShopJoueur.stock.Pile;
 import org.Cry_Legende.sHShopJoueur.stock.Reserve;
 import org.Cry_Legende.sHShopJoueur.stock.Stock;
+import org.Cry_Legende.socle.Voile;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -26,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
+import java.util.function.UnaryOperator;
 
 /**
  * La réserve d'un shop vue par qui la gère : son contenu sur sa capacité, ses variantes (une pile retirée d'un clic),
@@ -118,15 +120,26 @@ public final class MenuReserve extends Menu {
         poser(config.caseDe("deposer"), bouton(config.objet("deposer", "objet"), m.texte("menus.reserve.deposer-nom", Map.of()),
                 m.lignes(this.plugin.pages().ouvertes(this.joueur) ? "menus.reserve.deposer-description-pages"
                         : "menus.reserve.deposer-description", Map.of())), clic -> deposer(IntStream.range(0, 36).boxed().toList(), true));
-        poser(config.caseDe("retirer-pile"), bouton(config.objet("retirer-pile", "objet"),
-                m.texte("menus.reserve.retirer-pile-nom", Map.of()), m.lignes("menus.reserve.retirer-pile-description", Map.of())),
+        // réserve vide : rien à retirer, ces trois boutons se voilent
+        UnaryOperator<ItemStack> retrait = total == 0 ? b -> Voile.poser(this.joueur, b, null) : b -> b;
+        poser(config.caseDe("retirer-pile"), retrait.apply(bouton(config.objet("retirer-pile", "objet"),
+                m.texte("menus.reserve.retirer-pile-nom", Map.of()), m.lignes("menus.reserve.retirer-pile-description", Map.of()))),
                 clic -> retirerUnePile());
-        poser(config.caseDe("retirer-tout"), bouton(config.objet("retirer-tout", "objet"),
-                m.texte("menus.reserve.retirer-tout-nom", Map.of()), m.lignes("menus.reserve.retirer-tout-description", Map.of())),
+        poser(config.caseDe("retirer-tout"), retrait.apply(bouton(config.objet("retirer-tout", "objet"),
+                m.texte("menus.reserve.retirer-tout-nom", Map.of()), m.lignes("menus.reserve.retirer-tout-description", Map.of()))),
                 clic -> retirer(TOUT, null));
-        poser(config.caseDe("retirer-nombre"), bouton(config.objet("retirer-nombre", "objet"),
-                m.texte("menus.reserve.retirer-nombre-nom", Map.of()), m.lignes("menus.reserve.retirer-nombre-description", Map.of())),
+        poser(config.caseDe("retirer-nombre"), retrait.apply(bouton(config.objet("retirer-nombre", "objet"),
+                m.texte("menus.reserve.retirer-nombre-nom", Map.of()), m.lignes("menus.reserve.retirer-nombre-description", Map.of()))),
                 clic -> demanderNombre());
+    }
+
+    /** Ouvert, le menu voile dans l'inventaire du joueur ce que ce shop ne prend pas. */
+    @Override
+    public void ouvrir(Player qui) {
+        super.ouvrir(qui);
+        if (qui.getOpenInventory().getTopInventory().getHolder(false) == this) {
+            this.plugin.voile().montrer(qui, objet -> this.plugin.lecteur().identite(objet).cle().equals(this.shop.identite()));
+        }
     }
 
     /**

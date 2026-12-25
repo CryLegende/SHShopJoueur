@@ -32,6 +32,7 @@ import org.Cry_Legende.sHShopJoueur.stock.Stocks;
 import org.Cry_Legende.sHShopJoueur.objets.FichiersDuClient;
 import org.Cry_Legende.sHShopJoueur.objets.LecteurObjet;
 import org.Cry_Legende.sHShopJoueur.objets.MoteurIdentite;
+import org.Cry_Legende.socle.VoileObjets;
 import org.Cry_Legende.socle.noms.FichiersDuJeu;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -90,6 +91,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
     private volatile org.Cry_Legende.socle.noms.RechercheFloue rechercheFloue;
     private volatile org.Cry_Legende.sHShopJoueur.etiquette.Composition.Textes textesEtiquettes;
     private org.Cry_Legende.sHShopJoueur.etiquette.Etiquettes etiquettes;
+    private VoileObjets voile;
     private org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs entonnoirs;
     private org.Cry_Legende.sHShopJoueur.coffre.RachatsInterdits rachatsInterdits;
     private Fermeture fermeture;
@@ -353,6 +355,10 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         return this.etiquettes;
     }
 
+    public VoileObjets voile() {
+        return this.voile;
+    }
+
     public org.Cry_Legende.sHShopJoueur.stock.PontEntonnoirs entonnoirs() {
         return this.entonnoirs;
     }
@@ -549,6 +555,7 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this.dialogueCreation, this);
         getServer().getPluginManager().registerEvents(this.dialogueTexte, this);
         getServer().getPluginManager().registerEvents(new Menus(), this);
+        this.voile = new VoileObjets(this);
         getServer().getPluginManager().registerEvents(new Pose(this, this.creation::apresPose), this);
         this.dialogueConfirmation = new DialogueConfirmation(this.aveuglement, this::surLeFilDuServeur);
         this.vueStock = new VueStock(this);
@@ -823,6 +830,11 @@ public final class SHShopJoueur extends JavaPlugin implements Listener {
                 if (titulaire instanceof org.Cry_Legende.sHShopJoueur.menus.Menu) {
                     joueur.closeInventory();
                 }
+            }
+        });
+        arreter("objets voilés", () -> {
+            if (this.voile != null) {
+                this.voile.arreter();
             }
         });
         arreter("placeholders", this.retirerPlaceholders);

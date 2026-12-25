@@ -9,6 +9,7 @@ import org.Cry_Legende.sHShopJoueur.echanges.Retours;
 import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
 import org.Cry_Legende.sHShopJoueur.prix.Lots;
 import org.Cry_Legende.sHShopJoueur.prix.Prix;
+import org.Cry_Legende.socle.Voile;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -88,24 +89,31 @@ public final class MenuBoutique extends Menu {
             poser(cote.cases().getFirst(), bouton(config.impossible(), 1, Messages.depuisTexte(raison), List.of()), null);
             return;
         }
+        int leTout = Math.max(1, achat ? e.stock() : e.objetsClient());
         for (int i = 0; i < 4; i++) {
             int caseMenu = cote.cases().get(i);
             if (i == 2) {
-                nombre(config, cote, achat, refus, nomObjet, achat ? Lots.prixAchat(prixLot, lot, 1) : Lots.prixRachat(prixLot, lot, 1));
+                // « tout » passe pour ce qui est possible : s'il est refusé, aucun nombre ne passera
+                CalculEchange.Decision possible = refus != null ? null : decision(achat, leTout, e);
+                nombre(config, cote, achat, possible == null ? refus : possible.ok() ? null : possible.raison(), nomObjet,
+                        achat ? Lots.prixAchat(prixLot, lot, 1) : Lots.prixRachat(prixLot, lot, 1));
                 continue;
             }
             boolean tout = i == 3;
-            int demandes = tout ? Math.max(1, achat ? e.stock() : e.objetsClient()) : cote.quantites().get(i);
+            int demandes = tout ? leTout : cote.quantites().get(i);
             CalculEchange.Decision d = refus != null ? null : decision(achat, demandes, e);
             if (d == null || !d.ok()) {
                 CalculEchange.Raison raison = d == null ? refus : d.raison();
                 String nom = tout ? (achat ? "menus.boutique.acheter-tout-nom" : "menus.boutique.vendre-tout-nom")
                         : (achat ? "menus.boutique.acheter-nom" : "menus.boutique.vendre-nom");
+                // le bouton garde son objet et se voile ; un jeu qui ne dessine pas le voile montre l'objet gris
+                boolean voile = Voile.visible(this.client);
                 Component titre = Messages.gris(m.texte(nom, Map.of("objets", String.valueOf(demandes))));
                 List<Component> description = m.lignes("menus.boutique.impossible-description",
                         Map.of("raison", m.brut(Retours.cleRaison(raison), Map.of("objet", nomObjet))));
-                poser(caseMenu, bouton(tout ? config.impossibleTout() : config.impossible(), tout ? 1 : demandes, titre, description),
-                        clic -> this.plugin.settings().sonRefus().jouer(this.client));
+                ItemStack objet = bouton(tout ? voile ? cote.objetTout() : config.impossibleTout() : voile ? cote.objet() : config.impossible(),
+                        tout ? 1 : demandes, titre, description);
+                poser(caseMenu, Voile.poser(this.client, objet, null), clic -> this.plugin.settings().sonRefus().jouer(this.client));
                 continue;
             }
             Map<String, String> v = Map.of("objets", String.valueOf(d.objets()), "objet", nomObjet, "prix", Prix.ecrire(d.prix()));
@@ -126,8 +134,9 @@ public final class MenuBoutique extends Menu {
         Map<String, String> v = Map.of("objet", nomObjet, "prix", Prix.ecrire(prixUnite));
         int caseMenu = cote.cases().get(2);
         if (refus != null) {
-            poser(caseMenu, bouton(config.impossible(), 1, Messages.gris(m.texte(cle + "-nom", v)), m.lignes("menus.boutique.impossible-description",
-                    Map.of("raison", m.brut(Retours.cleRaison(refus), Map.of("objet", nomObjet))))), clic -> this.plugin.settings().sonRefus().jouer(this.client));
+            ItemStack objet = bouton(Voile.visible(this.client) ? cote.objetNombre() : config.impossible(), 1, Messages.gris(m.texte(cle + "-nom", v)),
+                    m.lignes("menus.boutique.impossible-description", Map.of("raison", m.brut(Retours.cleRaison(refus), Map.of("objet", nomObjet)))));
+            poser(caseMenu, Voile.poser(this.client, objet, null), clic -> this.plugin.settings().sonRefus().jouer(this.client));
             return;
         }
         poser(caseMenu, bouton(cote.objetNombre(), 1, m.texte(cle + "-nom", v), m.lignes(cle + "-description", v)), clic -> {

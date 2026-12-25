@@ -115,6 +115,7 @@ Utilisé sur : **Opale**.
   marque suit la limite. Texte vide ou qui ne donne pas un
   entier (un avertissement est écrit une fois dans la console) : pas de limite. Hors d'une île, sans SuperiorSkyblock2 ou
   avec `shshopjoueur.bypass.limite`, rien n'est limité.
+- **Ce qui ne marche pas se voit** : dans un shop, un achat ou une vente impossible garde son bouton, voilé de blanc, avec la raison. Dans la réserve, les objets de l'inventaire que le shop ne prend pas se voilent aussi, pour ce joueur seulement.
 
 ## Réserve illisible
 

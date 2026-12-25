@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShopJoueur.menus;
 
+import org.Cry_Legende.socle.Voile;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -37,7 +38,8 @@ public abstract class Menu implements InventoryHolder {
         if (caseMenu < 0 || caseMenu >= this.inventaire.getSize()) {
             return;
         }
-        this.inventaire.setItem(caseMenu, objet);
+        // les icônes restent nettes quand la réserve voile les objets du joueur
+        this.inventaire.setItem(caseMenu, objet == null ? null : Voile.net(objet));
         if (action == null) {
             this.actions.remove(caseMenu);
         } else {
@@ -135,6 +137,7 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public void ouvrir(Player joueur) {
+        Voile.montrer(joueur);
         joueur.openInventory(this.inventaire);
     }
 

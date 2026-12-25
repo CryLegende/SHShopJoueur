@@ -10,6 +10,7 @@ import org.Cry_Legende.sHShopJoueur.coffre.CoffreBoutique;
 import org.Cry_Legende.sHShopJoueur.coffre.Niveaux;
 import org.Cry_Legende.sHShopJoueur.echanges.ServiceEchanges;
 import org.Cry_Legende.sHShopJoueur.prix.Prix;
+import org.Cry_Legende.socle.Voile;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -236,9 +237,9 @@ public final class MenuMonShop extends Menu {
         long solde = this.plugin.economie().solde(payeur());
         Amelioration.Decision d = Amelioration.decider(settings.niveaux(), niveau, solde);
         if (d.raison() == Amelioration.Raison.MAXIMUM) {
-            poser(config.caseDe("ameliorer"), bouton(config.objet("ameliorer", "objet-maximum"),
+            poser(config.caseDe("ameliorer"), Voile.poser(this.joueur, bouton(config.objet("ameliorer", "objet-maximum"),
                     m.texte("menus.mon-shop.ameliorer-maximum-nom", Map.of()),
-                    m.lignes("menus.mon-shop.ameliorer-maximum-description", Map.of())), null);
+                    m.lignes("menus.mon-shop.ameliorer-maximum-description", Map.of())), null), null);
             return;
         }
         Settings.Niveau suivant = d.suivant();
