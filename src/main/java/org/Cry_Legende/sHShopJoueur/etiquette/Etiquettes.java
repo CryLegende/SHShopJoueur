@@ -65,6 +65,7 @@ public final class Etiquettes implements Listener {
     private static final int LARGEUR_DOUBLE = 186;
     private static final int ICONE = 13;
     private static final double PORTEE_VISEE = 6.0;
+    private static final int FOND_DU_JEU = 0x40000000;
     private static final long SOLDE_MS = 30_000;
     private static final int PREPARATION_PAR_TICK = 20;
 
@@ -593,7 +594,9 @@ public final class Etiquettes implements Listener {
         // largeur doublée pour la visée ; jamais 200, la valeur par défaut du jeu, qui ne serait pas envoyée au client ;
         // un fond gris derrière le texte agrandi pour qu'il se lise sur n'importe quel décor
         TextDisplay agrandie = entite(monde, vue.placement, texte, vue.echelle, vue.largeurLigne * 2 + 1);
-        agrandie.setBackgroundColor(Color.fromARGB(this.plugin.settings().fondVisee()));
+        int fond = this.plugin.settings().fondVisee();
+        // le fond du jeu, lui aussi, ne serait pas envoyé
+        agrandie.setBackgroundColor(Color.fromARGB(fond == FOND_DU_JEU ? fond + 1 : fond));
         return this.paquets.donnees(agrandie, vue.id);
     }
 
@@ -640,7 +643,8 @@ public final class Etiquettes implements Listener {
         entite.setBrightness(new Display.Brightness(15, 15));
         entite.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(echelle, echelle, echelle),
                 new Quaternionf()));
-        entite.setViewRange(this.plugin.settings().etiquettesDistance() / 64f);
+        // jamais exactement 64 blocs, la distance du jeu : elle ne serait pas envoyée, et une étiquette cachée par un mur le resterait
+        entite.setViewRange(Math.nextUp(this.plugin.settings().etiquettesDistance() / 64f));
         entite.setDisplayWidth(1f);
         entite.setDisplayHeight(1f);
         return entite;
