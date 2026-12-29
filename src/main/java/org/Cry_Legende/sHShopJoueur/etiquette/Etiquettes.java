@@ -21,6 +21,7 @@ import org.Cry_Legende.sHShopJoueur.objets.Icones;
 import org.Cry_Legende.sHShopJoueur.objets.Identite;
 import org.Cry_Legende.sHShopJoueur.prix.Lots;
 import org.Cry_Legende.sHShopJoueur.stock.Stock;
+import org.Cry_Legende.socle.Murs;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -54,6 +55,9 @@ import java.util.logging.Level;
  * les 10 ticks par shop) après un échange, un changement de stock, de prix, de pause ou de niveau, et seulement si ce
  * qu'il montre a changé. Le joueur qui vise un shop reçoit la même entité avec le texte agrandi ; les autres ne voient
  * rien bouger.
+ * <p>
+ * Derrière un mur, l'étiquette reste chez le joueur sans être dessinée et ne lui est plus tenue à jour ; le serveur le dit en
+ * avance sur ses pas ({@link Murs}), et il la retrouve à jour avant de passer le coin.
  */
 public final class Etiquettes implements Listener {
 
@@ -68,6 +72,9 @@ public final class Etiquettes implements Listener {
     private static final class Vue {
         final int id;
         final UUID uuid;
+        /** Ce qu'elle dit : un shop, ou un Coffre boutique pas encore réglé. */
+        volatile Shop shop;
+        volatile Attente attente;
         /** Version de tous : sans les points de niveau. */
         volatile Object apparition;
         volatile Object retrait;
@@ -124,11 +131,16 @@ public final class Etiquettes implements Listener {
     /** Étiquettes des Coffres boutique posés pas encore réglés, par place. */
     private final Map<CleBloc, Vue> vuesAttente = new ConcurrentHashMap<>();
     private final Map<UUID, Solde> soldes = new ConcurrentHashMap<>();
+    /** Ce que les murs cachent à chacun, et les étiquettes par le numéro sous lequel ils y sont connus : celui de leur entité. */
+    private final Murs murs;
+    private final Map<Integer, Vue> parNumero = new ConcurrentHashMap<>();
+    private List<?> sansDessin;
     private Iterator<Shop> preparation = List.<Shop>of().iterator();
     private volatile boolean echecSignale;
 
     public Etiquettes(SHShopJoueur plugin) {
         this.plugin = plugin;
+        this.murs = new Murs(plugin);
         Paquets p = null;
         try {
             p = new Paquets();
@@ -146,6 +158,7 @@ public final class Etiquettes implements Listener {
         this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::preparer, 1L, 1L);
         this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::redessinerMarques, 10L, 10L);
         this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::viser, 4L, 4L);
+        this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::voiler, 1L, 1L);
         this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, this::rafraichirRachats, 600L, 600L);
     }
 
@@ -155,7 +168,7 @@ public final class Etiquettes implements Listener {
             return;
         }
         for (Map.Entry<Long, Vue> e : this.vues.entrySet()) {
-            this.plugin.registre().parId(e.getKey()).ifPresent(shop -> envoyerAuxSpectateurs(shop, e.getValue().retrait));
+            this.plugin.registre().parId(e.getKey()).ifPresent(shop -> effacer(spectateurs(shop), e.getValue()));
         }
         this.vues.clear();
         List.copyOf(this.vuesAttente.keySet()).forEach(this::retirerAttente);
@@ -169,7 +182,7 @@ public final class Etiquettes implements Listener {
         Vue vue = construire(shop);
         if (vue != null) {
             for (Player joueur : spectateurs(shop)) {
-                envoyer(joueur, apparition(joueur, shop, vue));
+                montrer(joueur, vue, apparition(joueur, shop, vue));
             }
         }
     }
@@ -179,7 +192,8 @@ public final class Etiquettes implements Listener {
         Vue vue = this.vues.remove(shop.id());
         this.aRedessiner.remove(shop.id());
         if (vue != null && this.paquets != null) {
-            envoyerAuxSpectateurs(shop, vue.retrait);
+            this.parNumero.remove(vue.id);
+            effacer(spectateurs(shop), vue);
         }
     }
 
@@ -223,7 +237,7 @@ public final class Etiquettes implements Listener {
         for (Attente attente : this.plugin.coffresEnAttente().dansChunk(cleChunk)) {
             Vue vue = this.vuesAttente.get(attente.bloc());
             if (vue != null && vue.apparition != null) {
-                envoyer(joueur, apparitionAttente(joueur, attente, vue));
+                montrer(joueur, vue, apparitionAttente(joueur, attente, vue));
             } else {
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                     // un coffre cassé ou réglé pendant un arrêt : l'attente est oubliée
@@ -233,7 +247,7 @@ public final class Etiquettes implements Listener {
                     Vue construite = this.vuesAttente.containsKey(attente.bloc()) ? this.vuesAttente.get(attente.bloc())
                             : construireAttente(attente);
                     if (construite != null && joueur.isOnline()) {
-                        envoyer(joueur, apparitionAttente(joueur, attente, construite));
+                        montrer(joueur, construite, apparitionAttente(joueur, attente, construite));
                     }
                 });
             }
@@ -242,12 +256,12 @@ public final class Etiquettes implements Listener {
         for (Shop shop : shops) {
             Vue vue = this.vues.get(shop.id());
             if (vue != null && vue.apparition != null) {
-                envoyer(joueur, apparition(joueur, shop, vue));
+                montrer(joueur, vue, apparition(joueur, shop, vue));
             } else {
                 this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                     Vue construite = this.vues.containsKey(shop.id()) ? this.vues.get(shop.id()) : construire(shop);
                     if (construite != null && joueur.isOnline()) {
-                        envoyer(joueur, apparition(joueur, shop, construite));
+                        montrer(joueur, construite, apparition(joueur, shop, construite));
                     }
                 });
             }
@@ -263,13 +277,13 @@ public final class Etiquettes implements Listener {
         for (Shop shop : this.plugin.registre().dansChunk(cleChunk)) {
             Vue vue = this.vues.get(shop.id());
             if (vue != null) {
-                envoyer(evenement.getPlayer(), vue.retrait);
+                effacer(List.of(evenement.getPlayer()), vue);
             }
         }
         for (Attente attente : this.plugin.coffresEnAttente().dansChunk(cleChunk)) {
             Vue vue = this.vuesAttente.get(attente.bloc());
             if (vue != null) {
-                envoyer(evenement.getPlayer(), vue.retrait);
+                effacer(List.of(evenement.getPlayer()), vue);
             }
         }
     }
@@ -278,6 +292,7 @@ public final class Etiquettes implements Listener {
     public void depart(PlayerQuitEvent evenement) {
         this.visees.remove(evenement.getPlayer().getUniqueId());
         this.accroupis.remove(evenement.getPlayer().getUniqueId());
+        this.murs.oublier(evenement.getPlayer().getUniqueId());
     }
 
     // ------------------------------------------------------------------ tâches
@@ -317,12 +332,16 @@ public final class Etiquettes implements Listener {
                 boolean deplacee = placementAvant != null && !placementAvant.equals(vue.placement);
                 if (deplacee || echelleAvant != vue.echelle || avant == null) {
                     for (Player joueur : spectateurs(shop)) {
-                        envoyer(joueur, apparition(joueur, shop, vue));
+                        montrer(joueur, vue, apparition(joueur, shop, vue));
                     }
                     // l'étiquette renvoyée est la normale : qui vise ce shop retrouve la sienne
                     reviser(shop, vue);
                 } else if (!vue.texte.equals(avant) || !java.util.Objects.equals(vue.texteMembre, avantMembre)) {
                     for (Player joueur : spectateurs(shop)) {
+                        if (this.murs.cache(joueur, vue.id)) {
+                            // il l'aura en la revoyant
+                            continue;
+                        }
                         // comparés en valeur : deux Long du même numéro ne sont pas le même objet
                         envoyer(joueur, id.equals(this.visees.get(joueur.getUniqueId()))
                                 ? donneesVisee(joueur, shop, vue, this.accroupis.getOrDefault(joueur.getUniqueId(), false))
@@ -389,7 +408,7 @@ public final class Etiquettes implements Listener {
         if (avant != null && !avant.equals(maintenant)) {
             this.visees.remove(id);
             Vue vue = this.vues.get(avant);
-            if (vue != null && vue.donnees != null) {
+            if (vue != null && vue.donnees != null && !this.murs.cache(joueur, vue.id)) {
                 Optional<Shop> quitte = this.plugin.registre().parId(avant);
                 envoyer(joueur, quitte.isPresent() ? donnees(joueur, quitte.get(), vue) : vue.donnees);
             }
@@ -522,7 +541,9 @@ public final class Etiquettes implements Listener {
             vue.echelle = (float) page.echelle();
             vue.largeurLigne = page.largeurMax() + 4;
             vue.entrees = entrees;
+            vue.shop = shop;
             this.vues.put(shop.id(), vue);
+            this.parNumero.put(vue.id, vue);
             return vue;
         } catch (RuntimeException e) {
             signaler("Étiquette du shop " + shop.id() + " impossible à construire", e);
@@ -691,7 +712,7 @@ public final class Etiquettes implements Listener {
         Vue vue = construireAttente(attente);
         if (vue != null) {
             for (Player joueur : spectateurs(attente.bloc())) {
-                envoyer(joueur, apparitionAttente(joueur, attente, vue));
+                montrer(joueur, vue, apparitionAttente(joueur, attente, vue));
             }
         }
     }
@@ -700,9 +721,8 @@ public final class Etiquettes implements Listener {
     public void retirerAttente(CleBloc bloc) {
         Vue vue = this.vuesAttente.remove(bloc);
         if (vue != null && this.paquets != null) {
-            for (Player joueur : spectateurs(bloc)) {
-                envoyer(joueur, vue.retrait);
-            }
+            this.parNumero.remove(vue.id);
+            effacer(spectateurs(bloc), vue);
         }
     }
 
@@ -735,7 +755,9 @@ public final class Etiquettes implements Listener {
             vue.placement = placement;
             vue.echelle = echelle;
             vue.largeurLigne = LARGEUR_SIMPLE + 4;
+            vue.attente = attente;
             this.vuesAttente.put(attente.bloc(), vue);
+            this.parNumero.put(vue.id, vue);
             return vue;
         } catch (RuntimeException e) {
             this.plugin.getLogger().log(Level.WARNING, "Étiquette du Coffre boutique en " + attente.bloc() + " impossible à construire", e);
@@ -743,13 +765,49 @@ public final class Etiquettes implements Listener {
         }
     }
 
-    private void envoyerAuxSpectateurs(Shop shop, Object paquet) {
-        if (paquet == null) {
-            return;
+    /** L'étiquette apparaît chez ce joueur ; un mur peut l'y cacher (la place d'un coffre double, de quelque côté qu'il soit). */
+    private void montrer(Player joueur, Vue vue, Object apparition) {
+        envoyer(joueur, apparition);
+        Placement p = vue.placement;
+        this.murs.poser(joueur, vue.id, p.x() - 1, p.y(), p.z() - 1, p.x() + 1, p.y() + 1, p.z() + 1);
+    }
+
+    private void effacer(Collection<Player> joueurs, Vue vue) {
+        for (Player joueur : joueurs) {
+            envoyer(joueur, vue.retrait);
+            this.murs.retirer(joueur, vue.id);
         }
-        for (Player joueur : spectateurs(shop)) {
-            envoyer(joueur, paquet);
+    }
+
+    /** Chaque tick : une étiquette qu'un mur vient de cacher à un joueur n'est plus dessinée, celle qu'il va revoir revient à jour. */
+    private void voiler() {
+        for (Player joueur : this.plugin.getServer().getOnlinePlayers()) {
+            int[] numeros = this.murs.changements(joueur);
+            if (numeros.length == 0) {
+                continue;
+            }
+            List<Object> envois = new ArrayList<>(numeros.length);
+            for (int numero : numeros) {
+                Vue vue = this.parNumero.get(numero);
+                Object envoi = vue == null ? null
+                        : this.murs.cache(joueur, numero) ? this.paquets.donnees(sansDessin(joueur), numero)
+                        : vue.shop != null ? donnees(joueur, vue.shop, vue)
+                        : voitLaJauge(joueur, vue.attente.bloc(), vue.attente.proprietaire()) ? vue.donneesMembre : vue.donnees;
+                if (envoi != null) {
+                    envois.add(envoi);
+                }
+            }
+            if (!envois.isEmpty()) {
+                envoyer(joueur, this.paquets.ensemble(envois));
+            }
         }
+    }
+
+    private List<?> sansDessin(Player joueur) {
+        if (this.sansDessin == null) {
+            this.sansDessin = this.paquets.cachee(joueur.getWorld().createEntity(joueur.getLocation(), TextDisplay.class));
+        }
+        return this.sansDessin;
     }
 
     private void envoyer(Player joueur, Object paquet) {

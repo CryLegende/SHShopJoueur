@@ -45,7 +45,9 @@ Utilisé sur : **Opale**.
 - Une étiquette collée sur la face du coffre montre l'objet, le prix de vente, le prix de rachat et une jauge du niveau
   (I à VI). En visant le coffre, l'étiquette s'agrandit sur un fond gris (`etiquettes.fond-visee`) et donne le
   nom de l'île, le stock et les clics ; accroupi, elle dit ce que fait chaque clic (clic droit : en acheter 1, clic
-  gauche : en vendre un, selon ce que fait le shop ; réglages pour qui gère le shop).
+  gauche : en vendre un, selon ce que fait le shop ; réglages pour qui gère le shop). Derrière un mur,
+  l'étiquette n'est plus dessinée ni tenue à jour, et elle revient à jour avant que le joueur passe le coin (notre DivineMC,
+  213 et suivantes, dit ce que les murs cachent). Un réglage le coupe pour tous les plugins à la fois : `raytrace-entity-culling` dans `divinemc.yml`.
 - Le stock d'un shop est une réserve comptée à l'unité, quelle que soit la taille des piles : 192 objets au niveau I,
   576 au II, 1 728 au III, 3 456 au IV, 6 912 au V, 17 280 au VI (`niveaux` de config.yml).
 - Clic droit : le menu du shop (1, 64, un nombre précis tapé dans une fenêtre, ou tout). Accroupi + clic droit : 1 objet

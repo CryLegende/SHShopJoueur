@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHShopJoueur.etiquette;
 
 import org.Cry_Legende.socle.PontServeur;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
@@ -31,6 +32,20 @@ final class Paquets {
     /** Toutes les données d'une entité construite, pour l'entité déjà montrée sous ce numéro (texte changé) ; null si elle n'en a pas. */
     Object donnees(Entity entite, int id) {
         return this.pont.donnees(id, this.pont.valeurs(this.pont.handle(entite)));
+    }
+
+    /** Ce qui arrête de dessiner une étiquette sans que le joueur l'oublie, pour {@link #donnees(List, int)}. */
+    List<?> cachee(Display modele) {
+        return this.pont.portee(modele, 0);
+    }
+
+    Object donnees(List<?> valeurs, int id) {
+        return this.pont.donnees(id, valeurs);
+    }
+
+    /** Plusieurs paquets que le client applique dans la même image. */
+    Object ensemble(List<Object> paquets) {
+        return this.pont.lot(paquets);
     }
 
     Object retrait(int id) {
