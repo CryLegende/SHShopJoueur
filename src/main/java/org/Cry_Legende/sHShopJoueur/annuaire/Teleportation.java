@@ -11,6 +11,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerTeleportEvent;
 
 import java.util.List;
 
@@ -144,7 +145,7 @@ public final class Teleportation {
                         return;
                     }
                     Location arrivee = new Location(monde, p.x(), p.y(), p.z(), p.yaw(), 10f);
-                    joueur.teleportAsync(arrivee).whenComplete((ok, ex) -> this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
+                    joueur.teleportAsync(arrivee, PlayerTeleportEvent.TeleportCause.COMMAND).whenComplete((ok, ex) -> this.plugin.getServer().getScheduler().runTask(this.plugin, () -> {
                         if (ex != null || !Boolean.TRUE.equals(ok)) {
                             if (joueur.isOnline()) {
                                 refuser(joueur, "erreur.teleportation-ratee");
